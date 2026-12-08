@@ -1,0 +1,1657 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#070B14">
+<title>VELO — Painel de Gestão</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<script>try{const t=localStorage.getItem('velo-theme');if(t)document.documentElement.dataset.theme=t;if(localStorage.getItem('velo-collapsed')==='1')document.documentElement.classList.add('collapsed')}catch(e){}</script>
+<style>
+  :root{
+    --brand:#FFD60A;--brand-ink:#0A1F44;
+    --bg:#070B14;--bg2:#0B1120;--surface:#0F1626;--surface2:#141D31;--hover:#18233A;
+    --border:#1D2940;--border2:#26344F;--text:#E7EDF7;--muted:#8B9BB6;--faint:#5D6E8C;
+    --blue:#4F8CFF;--green:#22C55E;--red:#F04444;--amber:#F5A524;--violet:#A78BFA;--cyan:#22D3EE;
+    --shadow:0 1px 0 rgba(255,255,255,.03) inset,0 8px 24px rgba(0,0,0,.35);
+    --r:16px;
+  }
+  [data-theme=light]{
+    --bg:#EEF2F8;--bg2:#E6ECF5;--surface:#FFFFFF;--surface2:#F5F8FC;--hover:#EEF3FA;
+    --border:#DDE5F0;--border2:#CBD6E6;--text:#0A1F44;--muted:#52678A;--faint:#8A9BB6;
+    --shadow:0 1px 2px rgba(10,31,68,.06),0 8px 24px rgba(10,31,68,.06);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased;font-feature-settings:"tnum" 1,"cv11" 1}
+  h1,h2,h3,.num{font-family:'Space Grotesk',sans-serif;letter-spacing:-.01em}
+  .mono{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:12.5px}
+  button{font-family:inherit;cursor:pointer;color:inherit}
+  a{color:var(--blue)}
+  .hidden{display:none!important}
+  .ic{width:18px;height:18px;flex:0 0 auto;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  ::selection{background:var(--brand);color:var(--brand-ink)}
+  ::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:var(--border2);border-radius:10px;border:2px solid var(--bg)}::-webkit-scrollbar-track{background:transparent}
+
+  /* botões e campos */
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--border2);background:var(--surface2);color:var(--text);font-weight:600;font-size:14px;transition:background .15s,border-color .15s,transform .1s;white-space:nowrap}
+  .btn:hover{background:var(--hover);border-color:var(--faint)}
+  .btn:active{transform:translateY(1px)}
+  .btn.primary{background:var(--brand);color:var(--brand-ink);border-color:transparent}
+  .btn.primary:hover{filter:brightness(1.06)}
+  .btn.ok{background:rgba(34,197,94,.14);color:var(--green);border-color:rgba(34,197,94,.35)}
+  .btn.ok:hover{background:rgba(34,197,94,.24)}
+  .btn.bad{background:transparent;color:var(--red);border-color:rgba(240,68,68,.35)}
+  .btn.bad:hover{background:rgba(240,68,68,.1)}
+  .btn:disabled{opacity:.5;cursor:default}
+  .iconbtn{width:40px;height:40px;display:inline-flex;align-items:center;justify-content:center;border-radius:10px;border:1px solid transparent;background:transparent;color:var(--muted);position:relative;transition:.15s}
+  .iconbtn:hover{background:var(--surface2);color:var(--text);border-color:var(--border)}
+  input,select{font:inherit;font-size:14px;min-height:42px;padding:0 12px;border-radius:10px;border:1px solid var(--border2);background:var(--bg2);color:var(--text);transition:border-color .15s,box-shadow .15s;width:100%}
+  input:focus,select:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(79,140,255,.18)}
+  input::placeholder{color:var(--faint)}
+  input[type=checkbox]{accent-color:var(--brand)}
+  :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+
+  /* login */
+  #login{min-height:100vh;display:grid;grid-template-columns:1.1fr 1fr;background:var(--bg)}
+  .login-art{position:relative;overflow:hidden;padding:48px;display:flex;flex-direction:column;justify-content:space-between;background:radial-gradient(1200px 600px at -10% -10%,rgba(255,214,10,.22),transparent 55%),radial-gradient(900px 500px at 110% 110%,rgba(79,140,255,.25),transparent 55%),#0A1F44;color:#fff}
+  .login-art::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:44px 44px;mask-image:radial-gradient(ellipse at center,#000 30%,transparent 75%)}
+  .login-art>*{position:relative}
+  .login-art h2{font-size:clamp(30px,3.4vw,46px);line-height:1.05;margin:0 0 14px;max-width:14ch}
+  .login-art h2 em{font-style:normal;color:var(--brand)}
+  .login-art p{color:#B8C7E0;max-width:42ch;margin:0;line-height:1.55}
+  .feat{display:flex;flex-direction:column;gap:12px;margin-top:28px}
+  .feat div{display:flex;gap:12px;align-items:center;color:#D7E1F2;font-size:14px}
+  .feat span{width:34px;height:34px;border-radius:10px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);display:inline-flex;align-items:center;justify-content:center;color:var(--brand)}
+  .login-pane{display:flex;align-items:center;justify-content:center;padding:28px}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:30px;width:100%;max-width:400px;display:flex;flex-direction:column;gap:12px;box-shadow:var(--shadow)}
+  .card h3{margin:4px 0 0;font-size:24px}
+  .card label{font-weight:600;font-size:13px;color:var(--muted)}
+  .logo{display:flex;align-items:center;gap:12px}
+  .logo i{width:40px;height:40px;border-radius:12px;background:var(--brand);display:flex;align-items:center;justify-content:center;box-shadow:0 6px 20px rgba(255,214,10,.35);flex:0 0 auto}
+  .err{color:var(--red);font-size:14px;min-height:18px}
+  @media (max-width:860px){#login{grid-template-columns:1fr}.login-art{padding:32px 24px;min-height:auto}.feat{display:none}}
+
+  /* layout do app */
+  #app{display:flex;min-height:100vh}
+  #side{position:sticky;top:0;height:100vh;width:248px;flex:0 0 auto;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:16px 12px;gap:6px;transition:width .2s ease;z-index:30}
+  .brand{display:flex;align-items:center;gap:12px;padding:4px 8px 14px;border-bottom:1px solid var(--border);margin-bottom:6px;min-height:58px}
+  .brand b{font-family:'Space Grotesk';font-size:18px;letter-spacing:.02em}
+  .brand small{display:block;font-size:11px;color:var(--muted)}
+  #side nav{display:flex;flex-direction:column;gap:2px;overflow-y:auto;flex:1;margin:0 -4px;padding:0 4px}
+  .navgrp{font-size:10.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--faint);padding:14px 10px 6px;white-space:nowrap}
+  #side nav a{position:relative;display:flex;align-items:center;gap:12px;padding:10px 10px;border-radius:10px;color:var(--muted);text-decoration:none;cursor:pointer;font-size:14px;font-weight:500;white-space:nowrap;transition:background .15s,color .15s}
+  #side nav a:hover{background:var(--surface2);color:var(--text)}
+  #side nav a.on{background:linear-gradient(90deg,rgba(255,214,10,.14),rgba(255,214,10,.03));color:var(--text)}
+  #side nav a.on .ic{color:var(--brand)}
+  #side nav a.on::before{content:"";position:absolute;left:-4px;top:8px;bottom:8px;width:3px;border-radius:3px;background:var(--brand)}
+  .navbadge{margin-left:auto;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--red);color:#fff;font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 0 0 0 rgba(240,68,68,.6);animation:ping 1.6s infinite}
+  @keyframes ping{0%{box-shadow:0 0 0 0 rgba(240,68,68,.55)}80%,100%{box-shadow:0 0 0 8px rgba(240,68,68,0)}}
+  .side-foot{border-top:1px solid var(--border);padding-top:10px;display:flex;flex-direction:column;gap:6px}
+  .who{display:flex;align-items:center;gap:10px;padding:8px;border-radius:12px;background:var(--surface);border:1px solid var(--border);min-width:0}
+  .who .meta{min-width:0}
+  .who b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .who small{display:block;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .collapse-btn{display:flex;align-items:center;gap:12px;padding:9px 10px;border-radius:10px;border:0;background:transparent;color:var(--faint);font-size:13px;white-space:nowrap}
+  .collapse-btn:hover{background:var(--surface2);color:var(--text)}
+  html.collapsed #side{width:76px}
+  html.collapsed #side .lbl,html.collapsed .navgrp,html.collapsed .brand .meta,html.collapsed .who .meta{display:none}
+  html.collapsed .navgrp{display:block;height:10px;padding:0;overflow:hidden;font-size:0;border-top:1px solid var(--border);margin:8px 8px 4px}
+  html.collapsed #side nav a{justify-content:center}
+  html.collapsed .navbadge{position:absolute;top:2px;right:2px;margin:0;min-width:16px;height:16px;font-size:10px;padding:0 4px}
+  html.collapsed .brand{justify-content:center;padding-left:0;padding-right:0}
+  html.collapsed .who{justify-content:center;padding:6px;background:transparent;border-color:transparent}
+  html.collapsed .collapse-btn{justify-content:center}
+  html.collapsed .collapse-btn .ic{transform:scaleX(-1)}
+
+  .shell{flex:1;min-width:0;display:flex;flex-direction:column}
+  .topbar{position:sticky;top:0;z-index:20;height:64px;display:flex;align-items:center;gap:10px;padding:0 24px;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:saturate(1.4) blur(12px);-webkit-backdrop-filter:saturate(1.4) blur(12px);border-bottom:1px solid var(--border)}
+  .crumb{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted);min-width:0}
+  .crumb b{color:var(--text);font-weight:600;white-space:nowrap}
+  .live{display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 12px;border-radius:999px;background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.28);color:var(--green);font-size:12px;font-weight:600;white-space:nowrap}
+  .live i{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 0 rgba(34,197,94,.6);animation:pingg 1.8s infinite}
+  @keyframes pingg{0%{box-shadow:0 0 0 0 rgba(34,197,94,.55)}80%,100%{box-shadow:0 0 0 7px rgba(34,197,94,0)}}
+  .search-trigger{margin-left:auto;display:inline-flex;align-items:center;gap:10px;height:38px;padding:0 10px 0 12px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--faint);font-size:13px;min-width:220px}
+  .search-trigger:hover{border-color:var(--border2);color:var(--muted)}
+  .search-trigger kbd{margin-left:auto}
+  kbd{font-family:'JetBrains Mono',monospace;font-size:11px;padding:2px 6px;border-radius:6px;border:1px solid var(--border2);background:var(--surface2);color:var(--muted)}
+  .dot-badge{position:absolute;top:4px;right:4px;min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:var(--red);color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;border:2px solid var(--bg)}
+  #menuBtn{display:none}
+
+  main{padding:24px;display:flex;flex-direction:column;gap:20px;max-width:1440px;width:100%;margin:0 auto}
+  .top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px}
+  .top h1{margin:0;font-size:28px;font-weight:700}
+  .sub{font-size:13px;color:var(--muted);margin-top:4px}
+  #refresh .ic{transition:transform .6s}
+  #refresh.spin .ic{animation:spin .8s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  /* blocos */
+  section,.panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:20px;box-shadow:var(--shadow)}
+  section h2,.panel h2{margin:0 0 14px;font-size:17px;font-weight:600;display:flex;align-items:center;gap:10px}
+  section h2 .ic{color:var(--faint)}
+  .view{display:flex;flex-direction:column;gap:20px;animation:rise .35s ease both}
+  @keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  .kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+  .kpi{position:relative;overflow:hidden;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px;box-shadow:var(--shadow)}
+  section .kpi{background:var(--surface2);box-shadow:none}
+  section .kpis{grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}
+  section .kpi .num{font-size:21px}
+  .kpi .l,.kpi .small{font-size:12px;color:var(--muted);font-weight:500}
+  .kpi .num{font-size:24px;font-weight:700;margin-top:6px}
+
+  .hero{display:grid;grid-template-columns:1.05fr 1.25fr 1fr;gap:16px}
+  .hcard{position:relative;overflow:hidden;background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:20px;box-shadow:var(--shadow);animation:rise .4s ease both}
+  .hcard:nth-child(2){animation-delay:.05s}.hcard:nth-child(3){animation-delay:.1s}
+  .hcard .hd{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;color:var(--muted);font-weight:600}
+  .chip{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 9px;border-radius:999px;font-size:11.5px;font-weight:700;background:var(--surface2);border:1px solid var(--border);color:var(--muted)}
+  .goal{display:flex;gap:18px;align-items:center;margin-top:12px}
+  .ring{position:relative;width:128px;height:128px;flex:0 0 auto}
+  .ring svg{transform:rotate(-90deg)}
+  .ring .track{stroke:var(--surface2)}
+  .ring .bar{stroke:url(#gGoal);transition:stroke-dashoffset 1s cubic-bezier(.2,.8,.2,1)}
+  .ring .c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .ring .c b{font-family:'Space Grotesk';font-size:30px;line-height:1}
+  .ring .c small{font-size:11px;color:var(--muted);margin-top:4px}
+  .goal-meta{display:flex;flex-direction:column;gap:10px;font-size:13px;color:var(--muted)}
+  .goal-meta b{color:var(--text);font-size:15px}
+  .hc-today{background:radial-gradient(500px 220px at 100% 0%,rgba(255,214,10,.12),transparent 60%),var(--surface)}
+  .big{font-family:'Space Grotesk';font-size:42px;font-weight:700;margin:14px 0 4px;line-height:1}
+  .split{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px}
+  .split div{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:10px 12px}
+  .split small{display:block;font-size:11.5px;color:var(--muted)}
+  .split b{font-family:'Space Grotesk';font-size:17px}
+  .livelist{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+  .liverow{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;background:var(--surface2);border:1px solid var(--border)}
+  .liverow .ib{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center}
+  .liverow .tx{flex:1;font-size:13px;color:var(--muted)}
+  .liverow b{font-family:'Space Grotesk';font-size:20px}
+  .liverow.danger{background:rgba(240,68,68,.1);border-color:rgba(240,68,68,.35)}
+  .liverow.danger b,.liverow.danger .tx{color:var(--red)}
+  .tone-g{background:rgba(34,197,94,.14);color:var(--green)}.tone-b{background:rgba(79,140,255,.14);color:var(--blue)}.tone-r{background:rgba(240,68,68,.14);color:var(--red)}.tone-y{background:rgba(255,214,10,.14);color:var(--brand)}.tone-v{background:rgba(167,139,250,.14);color:var(--violet)}.tone-a{background:rgba(245,165,36,.14);color:var(--amber)}
+  [data-theme=light] .tone-y{color:#A16207}
+
+  .grid2{display:grid;grid-template-columns:1.6fr 1fr;gap:16px}
+  .chart{display:flex;align-items:flex-end;gap:10px;height:200px;padding-top:24px}
+  .col{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;height:100%;justify-content:flex-end;min-width:0}
+  .col .b{width:100%;max-width:46px;border-radius:9px 9px 4px 4px;background:linear-gradient(180deg,var(--brand),rgba(255,214,10,.35));position:relative;min-height:4px;transform-origin:bottom;animation:grow .7s cubic-bezier(.2,.8,.2,1) both}
+  .col .b.zero{background:var(--surface2)}
+  .col .b span{position:absolute;top:-22px;left:50%;transform:translateX(-50%);font-size:12px;font-weight:700;font-family:'Space Grotesk'}
+  .col small{font-size:11.5px;color:var(--muted);white-space:nowrap}
+  .col.today small{color:var(--text);font-weight:700}
+  @keyframes grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+  .legend{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:14px;padding-top:12px;border-top:1px dashed var(--border)}
+  .mix{display:flex;flex-direction:column;gap:12px}
+  .mix .r{display:grid;grid-template-columns:92px 1fr 34px;align-items:center;gap:10px;font-size:13px;color:var(--muted)}
+  .mix .t{height:8px;border-radius:99px;background:var(--surface2);overflow:hidden}
+  .mix .t i{display:block;height:100%;border-radius:99px;animation:growx .8s ease both;transform-origin:left}
+  .mix b{text-align:right;color:var(--text);font-family:'Space Grotesk'}
+  @keyframes growx{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+
+  .tools{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+  .tools select{width:auto;min-width:200px}
+  .search{position:relative;flex:1 1 240px}
+  .search .ic{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--faint);width:16px;height:16px}
+  .search input{padding-left:38px}
+  .scroll{overflow-x:auto;margin:0 -20px;padding:0 20px}
+  table{width:100%;border-collapse:separate;border-spacing:0}
+  th{text-align:left;font-weight:600;color:var(--faint);font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;padding:10px 12px;border-bottom:1px solid var(--border);white-space:nowrap}
+  td{padding:12px;border-bottom:1px solid var(--border);font-size:14px;white-space:nowrap;vertical-align:middle}
+  tbody tr{transition:background .12s}
+  tbody tr:hover td{background:var(--hover)}
+  tbody tr:last-child td{border-bottom:0}
+  td .btn{min-height:32px;padding:0 11px;font-size:13px;border-radius:9px}
+  .person{display:flex;align-items:center;gap:10px}
+  .av{width:32px;height:32px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex:0 0 auto;color:hsl(var(--h) 85% 72%);background:hsl(var(--h) 60% 50% / .16);border:1px solid hsl(var(--h) 60% 50% / .3)}
+  [data-theme=light] .av{color:hsl(var(--h) 60% 36%)}
+  .tag{display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 8px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid transparent;white-space:nowrap}
+  .tag::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+  .t-pending{background:rgba(245,165,36,.12);color:var(--amber);border-color:rgba(245,165,36,.28)}
+  .t-approved{background:rgba(34,197,94,.12);color:var(--green);border-color:rgba(34,197,94,.28)}
+  .t-blocked{background:rgba(240,68,68,.12);color:var(--red);border-color:rgba(240,68,68,.3)}
+  .t-on{background:rgba(79,140,255,.12);color:var(--blue);border-color:rgba(79,140,255,.3)}
+  .t-muted{background:var(--surface2);color:var(--muted);border-color:var(--border)}
+  .t-violet{background:rgba(167,139,250,.12);color:var(--violet);border-color:rgba(167,139,250,.3)}
+  .plate{display:inline-block;font-family:'JetBrains Mono',monospace;font-size:11.5px;padding:2px 7px;border-radius:6px;background:var(--surface2);border:1px solid var(--border2);color:var(--text);letter-spacing:.04em}
+  .small{font-size:12px;color:var(--muted)}
+  .empty{padding:36px 18px!important;color:var(--muted);text-align:center;white-space:normal}
+  .empty .ic{width:30px;height:30px;color:var(--faint);display:block;margin:0 auto 10px;stroke-width:1.6}
+  .row-actions{display:flex;gap:6px}
+  .neg{color:var(--red)!important;font-weight:700}
+  tr.hot td{background:rgba(240,68,68,.08)}
+  tr.hot td:first-child{box-shadow:inset 3px 0 0 var(--red)}
+  .lv-bronze{background:rgba(205,127,50,.14);color:#E0A06A;border-color:rgba(205,127,50,.3)} .lv-prata{background:rgba(160,174,196,.14);color:#B8C4D6;border-color:rgba(160,174,196,.3)} .lv-ouro{background:rgba(255,214,10,.14);color:var(--brand);border-color:rgba(255,214,10,.3)} .lv-diamante{background:rgba(34,211,238,.14);color:var(--cyan);border-color:rgba(34,211,238,.3)}
+  [data-theme=light] .lv-bronze{color:#8A4B17}[data-theme=light] .lv-prata{color:#3D4C63}[data-theme=light] .lv-ouro{color:#92400E}[data-theme=light] .lv-diamante{color:#075985}
+  pre{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:12px;font-size:13px;overflow-x:auto;font-family:'JetBrains Mono',monospace}
+  p.small{line-height:1.55}
+
+  .banner{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;background:linear-gradient(90deg,#DC2626,#B91C1C);color:#fff;border-radius:14px;padding:12px 16px;box-shadow:0 10px 30px rgba(220,38,38,.35);animation:rise .3s ease}
+  .banner b{display:flex;align-items:center;gap:10px}
+  .banner .btn{background:#fff;color:#B91C1C;border:none}
+  .warn{display:flex;gap:10px;align-items:flex-start;background:rgba(245,165,36,.1);border:1px solid rgba(245,165,36,.3);color:var(--amber);border-radius:14px;padding:12px 16px;font-size:14px;line-height:1.5}
+  .warn b{color:var(--text)}
+
+  .form{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px;align-items:end;margin-bottom:16px;padding:16px;border-radius:14px;background:var(--surface2);border:1px solid var(--border)}
+  .form label{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:600;color:var(--muted)}
+  .form label.wide{grid-column:span 2}
+  .form label.chk{flex-direction:row;align-items:center;gap:10px;min-height:42px;font-size:14px;color:var(--text)}
+  .form label.chk input{min-height:auto;width:18px;height:18px}
+  .form-actions{display:flex;gap:8px;grid-column:1/-1}
+  @media (max-width:560px){.form label.wide{grid-column:auto}}
+
+  #toast{position:fixed;right:20px;bottom:20px;z-index:80;display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--border2);color:var(--text);padding:12px 16px;border-radius:14px;font-size:14px;max-width:380px;box-shadow:0 20px 50px rgba(0,0,0,.45);animation:toast .3s cubic-bezier(.2,.8,.2,1)}
+  #toast::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--brand);flex:0 0 auto}
+  @keyframes toast{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:none}}
+
+  /* paleta de comandos */
+  #cmdk{position:fixed;inset:0;z-index:90;background:rgba(3,6,12,.6);backdrop-filter:blur(4px);display:flex;align-items:flex-start;justify-content:center;padding:12vh 16px 16px}
+  .cmd{width:100%;max-width:560px;background:var(--surface);border:1px solid var(--border2);border-radius:16px;box-shadow:0 30px 80px rgba(0,0,0,.5);overflow:hidden;animation:rise .2s ease}
+  .cmd .in{display:flex;align-items:center;gap:10px;padding:0 16px;border-bottom:1px solid var(--border)}
+  .cmd .in input{border:0;background:transparent;min-height:54px;box-shadow:none;font-size:15px;padding:0}
+  .cmd ul{list-style:none;margin:0;padding:8px;max-height:50vh;overflow-y:auto}
+  .cmd li{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;cursor:pointer;color:var(--muted);font-size:14px}
+  .cmd li small{margin-left:auto;color:var(--faint);font-size:12px}
+  .cmd li.sel{background:var(--surface2);color:var(--text)}
+  .cmd li.sel .ic{color:var(--brand)}
+  .cmd .ft{display:flex;gap:14px;padding:10px 16px;border-top:1px solid var(--border);font-size:12px;color:var(--faint)}
+
+  #overlay{display:none}
+  @media (max-width:1180px){.hero{grid-template-columns:1fr 1fr}.hero .hcard:nth-child(3){grid-column:1/-1}.grid2{grid-template-columns:1fr}}
+  @media (max-width:900px){
+    #side{position:fixed;left:0;top:0;bottom:0;transform:translateX(-102%);transition:transform .25s ease;width:270px!important;box-shadow:20px 0 60px rgba(0,0,0,.4)}
+    html.collapsed #side .lbl,html.collapsed .navgrp,html.collapsed .brand .meta,html.collapsed .who .meta{display:revert}
+    body.menu #side{transform:none}
+    body.menu #overlay{display:block;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:25}
+    #menuBtn{display:inline-flex}
+    .collapse-btn{display:none}
+    .search-trigger{min-width:0}.search-trigger .lbl,.search-trigger kbd{display:none}
+    .topbar{padding:0 14px}
+    main{padding:16px}
+    .hero{grid-template-columns:1fr}
+    .live .lbl{display:none}
+  }
+  @media (max-width:600px){.topbar>.live{display:none}}
+  @media (max-width:520px){.crumb .sep,.crumb .root{display:none}.big{font-size:34px}.split{grid-template-columns:1fr 1fr 1fr}.goal{flex-direction:column;align-items:flex-start}}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ícones (Lucide) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs><linearGradient id="gGoal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFD60A"/><stop offset="1" stop-color="#F59E0B"/></linearGradient></defs>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="M12 8v4M12 16h.01"/></symbol>
+  <symbol id="i-id" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M15 8h2M15 12h2M7 16h10"/></symbol>
+  <symbol id="i-route" viewBox="0 0 24 24"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></symbol>
+  <symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></symbol>
+  <symbol id="i-zap" viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></symbol>
+  <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 9l-3 3 3 3"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+  <symbol id="i-money" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></symbol>
+  <symbol id="i-gauge" viewBox="0 0 24 24"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></symbol>
+  <symbol id="i-radio" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49M7.76 16.24a6 6 0 0 1 0-8.49M19.07 4.93a10 10 0 0 1 0 14.14M4.93 19.07a10 10 0 0 1 0-14.14"/></symbol>
+  <symbol id="i-car" viewBox="0 0 24 24"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.3h6c0-1 .4-1.8 1-2.3A7 7 0 0 0 12 2z"/></symbol>
+  <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></symbol>
+  <symbol id="i-trend" viewBox="0 0 24 24"><path d="M22 7 13.5 15.5 8.5 10.5 2 17"/><path d="M16 7h6v6"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-pie" viewBox="0 0 24 24"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-v" viewBox="0 0 24 24"><path d="M4 5l8 14 8-14"/></symbol>
+</svg>
+
+<!-- LOGIN -->
+<div id="login" class="hidden">
+  <div class="login-art">
+    <div class="logo"><i><svg class="ic" style="width:22px;height:22px;stroke:#0A1F44;stroke-width:2.8"><use href="#i-v"/></svg></i>
+      <div><div style="font-family:'Space Grotesk';font-weight:700;font-size:20px">VELO</div><div style="font-size:12px;color:#B8C7E0">Painel de Gestão</div></div></div>
+    <div>
+      <h2>A operação da VELO <em>em tempo real.</em></h2>
+      <p>Aprove motoristas, acompanhe corridas, responda a alertas de SOS e feche o acerto semanal num só lugar.</p>
+      <div class="feat">
+        <div><span><svg class="ic"><use href="#i-shield"/></svg></span>Alertas de emergência na hora, com som</div>
+        <div><span><svg class="ic"><use href="#i-zap"/></svg></span>Dinâmica automática por quadra</div>
+        <div><span><svg class="ic"><use href="#i-wallet"/></svg></span>Acerto semanal com Giro-Back e Velo Carry</div>
+      </div>
+    </div>
+    <div style="font-size:12px;color:#7F93B5">© VELO · Mobilidade</div>
+  </div>
+  <div class="login-pane">
+    <form class="card" id="loginForm">
+      <h3>Entrar</h3>
+      <div class="small" style="margin-bottom:6px">Use a mesma conta criada no app Velo. Só administradores acessam o painel.</div>
+      <label for="email">E-mail</label>
+      <input id="email" type="email" autocomplete="email" required placeholder="voce@exemplo.com">
+      <label for="senha">Senha</label>
+      <input id="senha" type="password" autocomplete="current-password" required placeholder="••••••••">
+      <button class="btn primary" type="submit" id="loginBtn" style="margin-top:6px;min-height:44px">Entrar no painel</button>
+      <div class="err" id="loginErr" role="alert"></div>
+    </form>
+  </div>
+</div>
+
+<!-- SEM PERMISSÃO -->
+<div id="noadmin" class="hidden" style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px">
+  <div class="card" style="max-width:560px">
+    <h3 style="margin:0">Sua conta ainda não é administradora</h3>
+    <div class="small" id="noadminWho"></div>
+    <div>No Supabase (projeto VeloDriver → SQL Editor), rode a query <b>Velo 03 - Tornar admin</b> com o seu e-mail:</div>
+    <pre>update public.profiles set role = 'admin'
+where id = (select id from auth.users where email = 'SEU-EMAIL');</pre>
+    <div style="display:flex;gap:8px"><button class="btn primary" id="retryAdmin">Já rodei, entrar</button><button class="btn" id="logout2">Sair</button></div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app" class="hidden">
+  <aside id="side">
+    <div class="brand"><div class="logo"><i><svg class="ic" style="stroke:#0A1F44;stroke-width:2.8"><use href="#i-v"/></svg></i>
+      <div class="meta"><b>VELO</b><small>Painel de Gestão</small></div></div></div>
+    <nav aria-label="Menu">
+      <div class="navgrp">Operação</div>
+      <a data-view="geral" data-label="Visão geral" class="on"><svg class="ic"><use href="#i-grid"/></svg><span class="lbl">Visão geral</span></a>
+      <a data-view="mapa" data-label="Mapa ao vivo"><svg class="ic"><use href="#i-radio"/></svg><span class="lbl">Mapa ao vivo</span></a>
+      <a data-view="atendimento" data-label="Atendimento"><svg class="ic"><use href="#i-inbox"/></svg><span class="lbl">Atendimento</span><span id="supCount" class="navbadge hidden" style="background:var(--amber);animation:none"></span></a>
+      <a data-view="sugestoes" data-label="Sugestões"><svg class="ic"><use href="#i-bulb"/></svg><span class="lbl">Sugestões</span><span id="sugCount" class="navbadge hidden" style="background:var(--amber);animation:none"></span></a>
+      <a data-view="alertas" data-label="Alertas"><svg class="ic"><use href="#i-shield"/></svg><span class="lbl">Alertas</span><span id="alertCount" class="navbadge hidden"></span></a>
+      <a data-view="corridas" data-label="Corridas"><svg class="ic"><use href="#i-route"/></svg><span class="lbl">Corridas</span></a>
+      <a data-view="dinamica" data-label="Dinâmica"><svg class="ic"><use href="#i-zap"/></svg><span class="lbl">Dinâmica</span></a>
+      <div class="navgrp">Pessoas</div>
+      <a data-view="motoristas" data-label="Motoristas"><svg class="ic"><use href="#i-id"/></svg><span class="lbl">Motoristas</span><span id="pendCount" class="navbadge hidden" style="background:var(--amber);animation:none"></span></a>
+      <a data-view="selfies" data-label="Selfie do dia"><svg class="ic"><use href="#i-id"/></svg><span class="lbl">Selfie do dia</span><span id="selfieCount" class="navbadge hidden" style="background:var(--amber);animation:none"></span></a>
+      <a data-view="passageiros" data-label="Passageiros"><svg class="ic"><use href="#i-users"/></svg><span class="lbl">Passageiros</span></a>
+      <div class="navgrp">Financeiro</div>
+      <a data-view="acerto" data-label="Acerto semanal"><svg class="ic"><use href="#i-wallet"/></svg><span class="lbl">Acerto semanal</span></a>
+      <a data-view="carry" data-label="Velo Carry"><svg class="ic"><use href="#i-wrench"/></svg><span class="lbl">Velo Carry</span></a>
+      <a data-view="tarifa" data-label="Tarifa e regras"><svg class="ic"><use href="#i-sliders"/></svg><span class="lbl">Tarifa e regras</span></a>
+    </nav>
+    <div class="side-foot">
+      <div class="who" id="whoCard"><span class="av" id="whoAv" style="--h:45">VE</span><div class="meta"><b id="whoName">—</b><small id="who"></small></div></div>
+      <button class="collapse-btn" id="collapseBtn" type="button" aria-label="Recolher menu"><svg class="ic"><use href="#i-panel"/></svg><span class="lbl">Recolher menu</span></button>
+    </div>
+  </aside>
+  <div id="overlay"></div>
+
+  <div class="shell">
+    <header class="topbar">
+      <button class="iconbtn" id="menuBtn" type="button" aria-label="Abrir menu"><svg class="ic"><use href="#i-menu"/></svg></button>
+      <div class="crumb"><span class="root">VELO</span><svg class="ic sep" style="width:14px;height:14px"><use href="#i-chev"/></svg><b id="crumb">Visão geral</b></div>
+      <span class="live" title="Atualiza sozinho a cada 20 s e na hora quando chega um SOS"><i></i><span class="lbl">Ao vivo</span>&nbsp;<span id="livePill">—</span></span>
+      <button class="search-trigger" id="cmdBtn" type="button"><svg class="ic" style="width:16px;height:16px"><use href="#i-search"/></svg><span class="lbl">Ir para…</span><kbd>Ctrl K</kbd></button>
+      <button class="iconbtn" id="bell" type="button" aria-label="Alertas"><svg class="ic"><use href="#i-bell"/></svg><span id="bellCount" class="dot-badge hidden"></span></button>
+      <button class="iconbtn" id="themeBtn" type="button" aria-label="Alternar tema"><svg class="ic"><use id="themeIc" href="#i-sun"/></svg></button>
+      <button class="iconbtn" id="logout" type="button" aria-label="Sair" title="Sair"><svg class="ic"><use href="#i-logout"/></svg></button>
+    </header>
+
+    <main>
+      <div id="alertBanner" class="banner hidden" role="alert">
+        <b><svg class="ic"><use href="#i-alert"/></svg><span id="alertBannerText"></span></b>
+        <button class="btn" id="alertBannerBtn">Ver alertas</button>
+      </div>
+      <div id="setupWarn" class="warn hidden">
+        <svg class="ic" style="margin-top:2px"><use href="#i-alert"/></svg>
+        <div>Algumas funções novas ainda não estão no servidor. No Supabase (projeto VeloDriver → SQL Editor), rode as queries
+        <b>Velo 07</b>, <b>Velo 08</b> e <b>Velo 09</b>, nesta ordem.</div>
+      </div>
+      <div class="top">
+        <div><h1 id="title">Visão geral</h1><div class="sub" id="updated">Carregando…</div></div>
+        <button class="btn" id="refresh"><svg class="ic"><use href="#i-refresh"/></svg>Atualizar</button>
+      </div>
+
+      <div id="v-geral" class="view">
+        <div class="hero" id="hero"></div>
+        <div class="grid2">
+          <section>
+            <h2><svg class="ic"><use href="#i-trend"/></svg>Corridas concluídas — últimos 7 dias</h2>
+            <div class="chart" id="chart"></div>
+            <div class="legend" id="chartLegend"></div>
+          </section>
+          <section>
+            <h2><svg class="ic"><use href="#i-pie"/></svg>Status das últimas corridas</h2>
+            <div class="mix" id="mix"></div>
+          </section>
+        </div>
+        <section>
+          <h2><svg class="ic"><use href="#i-clock"/></svg>Motoristas aguardando aprovação</h2>
+          <div class="scroll"><table><thead><tr><th>Motorista</th><th>Telefone</th><th>CNH / EAR</th><th>Veículo</th><th>Cadastro</th><th>Ação</th></tr></thead><tbody id="pendTable"></tbody></table></div>
+        </section>
+      </div>
+
+      <div id="v-mapa" class="view hidden">
+        <section>
+          <h2><svg class="ic"><use href="#i-radio"/></svg>Mapa ao vivo</h2>
+          <p class="small" style="margin-top:-6px">Motoristas online e corridas em andamento. Atualiza a cada 20 s enquanto esta tela está aberta. Só motoristas online aparecem; offline não são rastreados.</p>
+          <div id="mapStats" class="small" style="display:flex;gap:16px;flex-wrap:wrap;margin:6px 0 10px"></div>
+          <div id="liveMap" style="height:68vh;min-height:360px;border-radius:12px;overflow:hidden;border:1px solid var(--line,#ddd)"></div>
+          <div id="mapIssues"></div>
+        </section>
+      </div>
+      <div id="v-atendimento" class="view hidden">
+        <section>
+          <h2><svg class="ic"><use href="#i-inbox"/></svg>Atendimento humano</h2>
+          <p class="small" style="margin-top:-6px">Mensagens de motoristas e passageiros pelo "Fale com a VELO". Responda assinando com seu nome: o usuário recebe notificação no celular.</p>
+          <div style="display:grid;grid-template-columns:minmax(220px,320px) 1fr;gap:14px;min-height:60vh">
+            <div id="supList" style="border:1px solid var(--line,#ddd);border-radius:12px;overflow:auto;max-height:70vh"></div>
+            <div style="border:1px solid var(--line,#ddd);border-radius:12px;display:flex;flex-direction:column;max-height:70vh">
+              <div id="supHead" class="small" style="padding:10px 14px;border-bottom:1px solid var(--line,#eee)">Escolha uma conversa</div>
+              <div id="supMsgs" style="flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:8px"></div>
+              <form id="supForm" style="display:flex;gap:8px;padding:10px;border-top:1px solid var(--line,#eee);flex-wrap:wrap">
+                <input id="supAgent" placeholder="Seu nome" style="width:130px" maxlength="40">
+                <textarea id="supText" placeholder="Escreva a resposta" rows="2" style="flex:1;min-width:200px" maxlength="1000"></textarea>
+                <button class="btn ok" type="submit">Enviar</button>
+                <button class="btn" type="button" id="supClose">Encerrar</button>
+              </form>
+            </div>
+          </div>
+        </section>
+      </div>
+      <div id="v-sugestoes" class="view hidden">
+        <section>
+          <h2><svg class="ic"><use href="#i-bulb"/></svg>Sugestões de melhoria</h2>
+          <p class="small" style="margin-top:-6px">Ideias enviadas por motoristas e passageiros em "Sugerir melhoria". Toda segunda às 08:00 o resumo da semana anterior é montado automaticamente. Ao marcar <b>Aprovada</b> ou <b>Lançada</b>, quem sugeriu recebe notificação no celular.</p>
+          <div class="kpis" id="sugKpis"></div>
+          <div id="sugWeeks" class="small" style="margin:10px 0 14px"></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px">
+            <select id="sugStatus"><option value="">Todas as situações</option><option value="nova" selected>Novas</option><option value="em_analise">Em análise</option><option value="aprovada">Aprovadas</option><option value="lancada">Lançadas</option><option value="recusada">Recusadas</option></select>
+            <select id="sugCat"><option value="">Todas as categorias</option><option value="mapa">Mapa</option><option value="botoes">Botões e telas</option><option value="corrida">Corrida</option><option value="pagamento">Pagamento</option><option value="cadastro">Cadastro e conta</option><option value="outro">Outro</option></select>
+            <select id="sugDays"><option value="7">Últimos 7 dias</option><option value="30">Últimos 30 dias</option><option value="90" selected>Últimos 90 dias</option><option value="365">Último ano</option></select>
+            <input id="sugAgent" placeholder="Seu nome" style="width:140px" maxlength="40">
+          </div>
+          <div class="scroll"><table><thead><tr><th>Quando</th><th>Quem</th><th>Categoria</th><th>Sugestão</th><th>Situação</th><th>Resposta ao usuário</th><th></th></tr></thead><tbody id="sugTable"></tbody></table></div>
+        </section>
+      </div>
+      <div id="v-alertas" class="view hidden">
+        <section>
+          <h2><svg class="ic"><use href="#i-shield"/></svg>Alertas de emergência</h2>
+          <p class="small" style="margin-top:-6px">Aparecem aqui na hora em que alguém toca em SOS no app. Ligue para a pessoa e, se necessário, para o 190.</p>
+          <div class="scroll"><table><thead><tr><th>Quando</th><th>Status</th><th>Quem</th><th>Telefone</th><th>Corrida</th><th>Localização</th><th>Ação</th></tr></thead><tbody id="alertTable"></tbody></table></div>
+        </section>
+      </div>
+
+      <div id="v-motoristas" class="view hidden">
+        <div class="kpis" id="drvKpis"></div>
+        <section>
+          <div class="tools">
+            <select id="fStatus" aria-label="Filtrar status">
+              <option value="all">Todos</option><option value="pending" selected>Aguardando aprovação</option>
+              <option value="approved">Aprovados</option><option value="blocked">Bloqueados</option>
+            </select>
+            <div class="search"><svg class="ic"><use href="#i-search"/></svg><input id="fBusca" placeholder="Buscar nome, telefone ou placa" aria-label="Buscar motorista"></div>
+          </div>
+          <div class="scroll"><table><thead><tr><th>Motorista</th><th>Telefone</th><th>CNH</th><th>EAR</th><th>Veículo</th><th>Status</th><th>Nível</th><th>Nota</th><th>Cadastro</th><th>Ações</th></tr></thead><tbody id="drvTable"></tbody></table></div>
+        </section>
+      </div>
+
+      <div id="v-corridas" class="view hidden">
+        <section>
+          <h2><svg class="ic"><use href="#i-route"/></svg>Últimas 100 corridas</h2>
+          <div class="scroll"><table><thead><tr><th>Data</th><th>Status</th><th>Passageiro</th><th>Motorista</th><th>Trajeto</th><th>Km</th><th>Valor</th><th>Comissão</th><th>Giro-Back</th><th>Pagamento</th><th>Teste</th></tr></thead><tbody id="rideTable"></tbody></table></div>
+        </section>
+      </div>
+
+      <div id="v-selfies" class="view hidden">
+        <section>
+          <h2><svg class="ic"><use href="#i-id"/></svg>Selfie do dia</h2>
+          <p class="small" style="margin-top:-6px">Uma vez por dia, antes do primeiro "Ficar online", o motorista tira uma selfie. Compare com a foto do cadastro. Recusar tira o motorista do ar na hora.</p>
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0 14px">
+            <label class="small" for="selfieMode">Regra:</label>
+            <select id="selfieMode">
+              <option value="review_after">Conferir depois (o motorista fica online na hora)</option>
+              <option value="approve_first">Aprovar antes (só fica online depois da aprovação)</option>
+              <option value="off">Desligada</option>
+            </select>
+            <input id="selfieDay" type="date">
+          </div>
+          <div id="selfieList"></div>
+        </section>
+      </div>
+      <div id="v-passageiros" class="view hidden">
+        <section>
+          <h2><svg class="ic"><use href="#i-users"/></svg>Passageiros cadastrados</h2>
+          <div class="scroll"><table><thead><tr><th>Nome</th><th>Telefone</th><th>Cadastro</th><th>Corridas</th></tr></thead><tbody id="paxTable"></tbody></table></div>
+        </section>
+      </div>
+
+      <div id="v-acerto" class="view hidden">
+        <section>
+          <h2><svg class="ic"><use href="#i-wallet"/></svg>Acerto semanal</h2>
+          <p class="small" style="margin-top:-6px">Saldo = Giro-Back − comissão − parcelas do Velo Carry. Saldo positivo: a VELO paga o motorista. Negativo: o motorista paga a VELO via Pix. Feche a semana na segunda-feira.</p>
+          <div class="tools">
+            <select id="weekSel" aria-label="Semana"></select>
+            <button class="btn primary" id="closeWeek">Fechar esta semana</button>
+          </div>
+          <div class="kpis" id="weekKpis" style="margin-bottom:16px"></div>
+          <div class="scroll"><table><thead><tr><th>Motorista</th><th>Corridas</th><th>Recebido</th><th>Comissão</th><th>Giro-Back</th><th>Velo Carry</th><th>Saldo</th><th>Status</th><th>Ação</th></tr></thead><tbody id="stmtTable"></tbody></table></div>
+        </section>
+        <section style="margin-top:16px">
+          <h2><svg class="ic"><use href="#i-wallet"/></svg>Saldo devedor e acerto em atraso</h2>
+          <p class="small" style="margin-top:-6px">O motorista nunca paga antes de trabalhar: a comissão vai para o acerto semanal. Aqui você define o que acontece quando uma semana fechada não é acertada no prazo. A semana atual nunca bloqueia.</p>
+          <form id="debtForm" class="form" style="margin-bottom:14px">
+            <label>Regra
+              <select name="mode">
+                <option value="off">Desligado (não faz nada)</option>
+                <option value="warn">Só avisar o motorista</option>
+                <option value="block">Avisar e pausar novas corridas acima do limite</option>
+              </select>
+            </label>
+            <label>Limite em atraso (R$)<input name="limit" type="number" min="0" step="0.01"></label>
+            <label>Tolerância depois de fechar a semana (dias)<input name="grace" type="number" min="0" max="30" step="1"></label>
+            <label>Chave Pix da VELO (para o motorista pagar)<input name="pix_key" maxlength="77" placeholder="ex.: e-mail, celular ou chave aleatória"></label>
+            <label>Nome que aparece no Pix<input name="pix_name" maxlength="25" placeholder="VELO"></label>
+            <button class="btn primary" type="submit">Salvar regra</button>
+          </form>
+          <div class="scroll"><table><thead><tr><th>Motorista</th><th>Telefone</th><th>Semana atual (estimativa)</th><th>Semanas fechadas a acertar</th><th>Em atraso</th><th>Situação</th></tr></thead><tbody id="debtTable"></tbody></table></div>
+        </section>
+      </div>
+
+      <div id="v-carry" class="view hidden">
+        <section>
+          <h2><svg class="ic"><use href="#i-wrench"/></svg>Parceiros</h2>
+          <form id="partnerForm" class="form">
+            <input type="hidden" name="id">
+            <label>Nome<input name="name" required></label>
+            <label>Categoria<select name="category">
+              <option value="oficina">Oficina</option><option value="lava_jato">Lava-jato</option><option value="locadora">Locadora</option>
+              <option value="loja">Loja</option><option value="alimentacao">Alimentação</option><option value="outro">Outro</option></select></label>
+            <label>Telefone<input name="phone"></label>
+            <label>Endereço<input name="address"></label>
+            <label>Comissão VELO (%)<input name="commission_pct" type="number" min="0" max="50" step="0.5" value="10"></label>
+            <label class="chk"><input name="active" type="checkbox" checked> Ativo</label>
+            <div class="form-actions"><button class="btn primary" type="submit">Salvar parceiro</button><button class="btn" type="reset">Limpar</button></div>
+          </form>
+          <div class="scroll"><table><thead><tr><th>Parceiro</th><th>Categoria</th><th>Telefone</th><th>Comissão</th><th>Status</th><th></th></tr></thead><tbody id="partnerTable"></tbody></table></div>
+        </section>
+        <section>
+          <h2><svg class="ic"><use href="#i-check"/></svg>Planos e serviços</h2>
+          <form id="planForm" class="form">
+            <input type="hidden" name="id">
+            <label>Parceiro<select name="partner_id" id="planPartner" required></select></label>
+            <label>Título<input name="title" required placeholder="Ex.: Revisão completa"></label>
+            <label class="wide">Descrição<input name="description" placeholder="O que inclui, desconto para motorista VELO"></label>
+            <label>Valor (R$)<input name="price" type="number" min="1" step="0.01" required></label>
+            <label>Cobrança<select name="billing"><option value="one_time">Serviço parcelado</option><option value="monthly">Mensalidade</option></select></label>
+            <label>Parcelas semanais<input name="installments" type="number" min="1" max="12" value="1"></label>
+            <label>Carência (dias)<input name="grace_days" type="number" min="0" max="180" value="0"></label>
+            <label class="chk"><input name="active" type="checkbox" checked> Ativo</label>
+            <div class="form-actions"><button class="btn primary" type="submit">Salvar plano</button><button class="btn" type="reset">Limpar</button></div>
+          </form>
+          <p class="small">Mensalidade: cada mês é cobrado em 2 metades, em 2 semanas seguidas. Mudar um plano vale só para novas adesões.</p>
+          <div class="scroll"><table><thead><tr><th>Plano</th><th>Parceiro</th><th>Valor</th><th>Cobrança</th><th>Carência</th><th>Status</th><th></th></tr></thead><tbody id="planTable"></tbody></table></div>
+        </section>
+        <section>
+          <h2><svg class="ic"><use href="#i-id"/></svg>Adesões dos motoristas</h2>
+          <div class="scroll"><table><thead><tr><th>Data</th><th>Motorista</th><th>Plano</th><th>Status</th><th>Pago</th><th>A pagar</th><th>Benefício desde</th><th></th></tr></thead><tbody id="subTable"></tbody></table></div>
+        </section>
+      </div>
+
+      <div id="v-dinamica" class="view hidden">
+        <section>
+          <h2><svg class="ic"><use href="#i-zap"/></svg>Dinâmica automática</h2>
+          <p class="small" style="margin-top:-6px">Como na Uber e na 99: valor fixo em reais somado à corrida em áreas com mais gente procurando do que motoristas livres.
+            A cidade é dividida em quadras de ~1 km; o mapa é recalculado a cada 6 minutos. O adicional vai inteiro para o motorista (sem comissão). Moto recebe metade.</p>
+          <div class="kpis" id="surgeKpis" style="margin-bottom:16px"></div>
+          <form id="surgeForm" class="form">
+            <label class="chk"><input name="enabled" type="checkbox"> Dinâmica ligada</label>
+            <label>Mínimo de pessoas na quadra<input name="min_demand" type="number" min="1" max="50"></label>
+            <label>Teto do adicional (R$)<input name="max" type="number" min="0" max="50" step="0.5"></label>
+            <label class="wide">Faixas (procura ÷ motoristas → R$)<input name="steps" placeholder="1.2=1; 1.8=2; 2.5=3.5; 3.5=5"></label>
+            <div class="form-actions"><button class="btn primary" type="submit">Salvar e recalcular agora</button></div>
+          </form>
+          <p class="small">Exemplo da faixa "1.8=2": quando há 1,8 pessoa procurando para cada motorista livre, a corrida ganha +R$ 2,00.</p>
+          <h2 style="margin-top:18px">Áreas com dinâmica agora</h2>
+          <div class="scroll"><table><thead><tr><th>Adicional</th><th>Pessoas procurando</th><th>Motoristas livres</th><th>Local</th></tr></thead><tbody id="surgeTable"></tbody></table></div>
+        </section>
+        <section>
+          <h2><svg class="ic"><use href="#i-alert"/></svg>Zonas especiais (eventos, chuva, jogo)</h2>
+          <form id="zoneForm" class="form">
+            <label class="wide">Nome<input name="label" required placeholder="Ex.: Show no Nogueirão"></label>
+            <label>Latitude<input name="lat" type="number" step="any" required placeholder="-5.19"></label>
+            <label>Longitude<input name="lng" type="number" step="any" required placeholder="-37.34"></label>
+            <label>Raio (km)<input name="radius_km" type="number" min="0.2" max="10" step="0.1" value="1"></label>
+            <label>Adicional (R$)<input name="amount" type="number" min="0.5" max="50" step="0.5" required></label>
+            <label>Começa<input name="starts_at" type="datetime-local"></label>
+            <label>Termina<input name="ends_at" type="datetime-local" required></label>
+            <div class="form-actions"><button class="btn primary" type="submit">Criar zona</button></div>
+          </form>
+          <p class="small">Dica: no Google Maps, toque e segure no local para copiar latitude e longitude.</p>
+          <div class="scroll"><table><thead><tr><th>Zona</th><th>Adicional</th><th>Raio</th><th>Período</th><th></th></tr></thead><tbody id="zoneTable"></tbody></table></div>
+        </section>
+      </div>
+
+      <div id="v-tarifa" class="view hidden">
+        <section>
+          <h2><svg class="ic"><use href="#i-sliders"/></svg>Tarifa, Giro-Back e regras do Velo Carry</h2>
+          <form id="fareForm" class="form">
+            <label>Bandeirada (R$)<input name="base_fare_cents" type="number" min="0" step="0.01" data-money></label>
+            <label>Por km (R$)<input name="per_km_cents" type="number" min="0" step="0.01" data-money></label>
+            <label>Por minuto (R$)<input name="per_min_cents" type="number" min="0" step="0.01" data-money></label>
+            <label>Corrida mínima (R$)<input name="min_fare_cents" type="number" min="0" step="0.01" data-money></label>
+            <label>Comissão VELO (%)<input name="commission_pct" type="number" min="0" max="50" step="0.5"></label>
+            <label>Raio de busca (km)<input name="search_radius_km" type="number" min="1" max="30" step="0.5"></label>
+            <label>Giro-Back por km (R$)<input name="giroback_per_km_cents" type="number" min="0" step="0.01" data-money></label>
+            <label>Giro-Back por minuto (R$)<input name="giroback_per_min_cents" type="number" min="0" step="0.01" data-money></label>
+            <label>Teto semanal do Carry (% dos ganhos)<input name="carry_cap_pct" type="number" min="0" max="50" step="0.5"></label>
+            <label>Ganho mínimo na semana para descontar (R$)<input name="carry_min_week_cents" type="number" min="0" step="0.01" data-money></label>
+            <div class="form-actions"><button class="btn primary" type="submit">Salvar</button></div>
+          </form>
+          <p class="small">A nova tarifa vale para os próximos pedidos. O Giro-Back novo vale para corridas finalizadas depois de salvar. Avise os motoristas com 7 dias de antecedência, como dizem os termos.</p>
+        </section>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- paleta Ctrl+K -->
+<div id="cmdk" class="hidden" role="dialog" aria-modal="true" aria-label="Ir para">
+  <div class="cmd">
+    <div class="in"><svg class="ic" style="color:var(--faint)"><use href="#i-search"/></svg><input id="cmdIn" placeholder="Ir para… (motoristas, acerto, dinâmica)" autocomplete="off"><kbd>Esc</kbd></div>
+    <ul id="cmdList"></ul>
+    <div class="ft"><span><kbd>↑</kbd> <kbd>↓</kbd> navegar</span><span><kbd>Enter</kbd> abrir</span></div>
+  </div>
+</div>
+
+<div id="toast" class="hidden" role="status"></div>
+
+<script type="module">
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+const SUPABASE_URL = 'https://cbltbesetfejymhkjkmz.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_Sz4tD_Bk-YXCPE9OeUD6Mw_Ke5-sgyo';
+const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const $ = (id) => document.getElementById(id);
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const brl = (c) => ((c || 0) / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const dt = (s) => (s ? new Date(s).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—');
+const dm = (d) => (d ? d.slice(8, 10) + '/' + d.slice(5, 7) : '—');
+const E = (form, name) => form.elements.namedItem(name);
+const one = (x) => (Array.isArray(x) ? x[0] : x) || null;
+const short = (a) => (a ? esc(a.split(',').slice(0, 2).join(',')) : '—');
+const ic = (n, s = '') => `<svg class="ic" ${s ? `style="${s}"` : ''}><use href="#i-${n}"/></svg>`;
+const initials = (n) => { const w = String(n || '').trim().split(/\s+/).filter(Boolean); return w.length ? (w[0][0] + (w.length > 1 ? w[w.length - 1][0] : '')).toUpperCase() : '?'; };
+const hue = (n) => { let h = 0; for (const c of String(n || '')) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
+const person = (name, sub = '') => `<div class="person"><span class="av" style="--h:${hue(name)}">${esc(initials(name))}</span><div><b>${esc(name || '—')}</b>${sub ? `<div class="small">${sub}</div>` : ''}</div></div>`;
+const emptyRow = (cols, msg, icon = 'inbox') => `<tr><td colspan="${cols}" class="empty">${ic(icon)}${msg}</td></tr>`;
+const STATUS = { pending: 'Aguardando', approved: 'Aprovado', blocked: 'Bloqueado' };
+const RIDE = { requested: 'Procurando', accepted: 'Aceita', arriving: 'A caminho', in_progress: 'Em viagem', completed: 'Concluída', cancelled: 'Cancelada' };
+const RIDE_TAG = { requested: 't-pending', accepted: 't-on', arriving: 't-on', in_progress: 't-violet', completed: 't-approved', cancelled: 't-muted' };
+const RIDE_COLOR = { requested: 'var(--amber)', accepted: 'var(--blue)', arriving: 'var(--cyan)', in_progress: 'var(--violet)', completed: 'var(--green)', cancelled: 'var(--faint)' };
+const LEVEL = { bronze: 'Bronze', prata: 'Prata', ouro: 'Ouro', diamante: 'Diamante' };
+const CAT = { oficina: 'Oficina', lava_jato: 'Lava-jato', locadora: 'Locadora', loja: 'Loja', alimentacao: 'Alimentação', outro: 'Outro' };
+const SUB = { active: 'Ativo', suspended: 'Suspenso', cancelled: 'Cancelado', finished: 'Quitado' };
+const VIEWS = ['geral', 'mapa', 'atendimento', 'sugestoes', 'alertas', 'selfies', 'motoristas', 'corridas', 'passageiros', 'acerto', 'carry', 'dinamica', 'tarifa'];
+const GOAL = 50;
+
+let drivers = [], rides = [], pax = [], alerts = [], levels = {}, partners = [], plans = [], subs = [], statements = [], fare = null;
+let docsByDriver = {};
+let allRides = [];
+let view = 'geral', timer = null, channel = null, knownAlerts = null;
+
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.classList.remove('hidden');
+  t.style.animation = 'none'; void t.offsetWidth; t.style.animation = '';
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.add('hidden'), 4000);
+}
+function show(id) { ['login', 'noadmin', 'app'].forEach((x) => $(x).classList.toggle('hidden', x !== id)); }
+const driverName = (id) => drivers.find((d) => d.id === id)?.profile?.full_name || '—';
+
+/* semanas: segunda-feira em Fortaleza (UTC-3) */
+function mondayOf(date) {
+  const d = new Date(date.getTime() - 3 * 3600e3);
+  const day = (d.getUTCDay() + 6) % 7;
+  d.setUTCDate(d.getUTCDate() - day);
+  return d.toISOString().slice(0, 10);
+}
+function addDays(iso, n) { const d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+function fillWeeks() {
+  const cur = mondayOf(new Date());
+  const opts = [];
+  for (let i = 1; i <= 10; i++) { const w = addDays(cur, -7 * i); opts.push(`<option value="${w}">${dm(w)} a ${dm(addDays(w, 6))}${i === 1 ? ' (semana passada)' : ''}</option>`); }
+  $('weekSel').innerHTML = opts.join('');
+}
+
+async function boot() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) return show('login');
+  const { data: prof } = await sb.from('profiles').select('full_name, role').eq('id', session.user.id).single();
+  if (!prof || prof.role !== 'admin') {
+    $('noadminWho').textContent = 'Logado como ' + session.user.email;
+    return show('noadmin');
+  }
+  const nm = prof.full_name || session.user.email;
+  $('whoName').textContent = nm;
+  $('who').textContent = session.user.email;
+  $('whoAv').textContent = initials(nm); $('whoAv').style.setProperty('--h', hue(nm));
+  $('whoCard').title = nm + ' · ' + session.user.email;
+  show('app');
+  fillWeeks();
+  await loadAll();
+  clearInterval(timer); timer = setInterval(loadAll, 20000);
+  listenAlerts();
+}
+
+/* alerta novo chega na hora pelo Realtime */
+function listenAlerts() {
+  if (channel) sb.removeChannel(channel);
+  channel = sb.channel('panic').on('postgres_changes', { event: '*', schema: 'public', table: 'panic_alerts' }, () => loadAll()).subscribe();
+}
+
+// a coluna cnh_number não é mais lida direto da tabela (Velo 16); a CNH vem de admin_driver_cnh
+const DRV_COLS = 'id, status, cnh_has_ear, is_online, lat, lng, location_updated_at, rating_avg, rating_count, created_at';
+const DRV_REL = ', profile:profiles!drivers_id_fkey(full_name, phone, created_at), vehicles(plate, model, color, year)';
+async function loadDriversSafe() {
+  const q = await sb.from('drivers').select(DRV_COLS + DRV_REL).order('created_at', { ascending: false });
+  if (!q.error) return q;
+  return sb.from('drivers').select('*' + DRV_REL).order('created_at', { ascending: false });
+}
+
+async function loadAll() {
+  $('refresh').classList.add('spin');
+  const [d, cnhs, r, p, f, a, lv, pa, pl, su, st, dd] = await Promise.all([
+    loadDriversSafe(),
+    sb.rpc('admin_driver_cnh'),
+    sb.from('rides').select('*, passenger:profiles!rides_passenger_id_fkey(full_name), driver:drivers!rides_driver_id_fkey(profile:profiles!drivers_id_fkey(full_name))').order('created_at', { ascending: false }).limit(100),
+    sb.from('profiles').select('id, full_name, phone, created_at').eq('role', 'passenger').order('created_at', { ascending: false }),
+    sb.from('fare_settings').select('*').single(),
+    sb.from('panic_alerts').select('*, user:profiles!panic_alerts_user_id_fkey(full_name, phone), ride:rides(origin_address, dest_address, status)').order('created_at', { ascending: false }).limit(100),
+    sb.rpc('admin_driver_levels'),
+    sb.from('carry_partners').select('*').order('name'),
+    sb.from('carry_plans').select('*, partner:carry_partners(name)').order('created_at', { ascending: false }),
+    sb.from('carry_subscriptions').select('*, plan:carry_plans(title, partner:carry_partners(name)), carry_installments(amount_cents, status)').order('created_at', { ascending: false }).limit(300),
+    sb.from('weekly_statements').select('*').eq('week_start', $('weekSel').value),
+    sb.from('driver_documents').select('driver_id, doc_type, status, expires_at')
+  ]);
+  const err = d.error || r.error || p.error;
+  if (err) toast('Erro ao carregar: ' + err.message);
+  $('setupWarn').classList.toggle('hidden', !(a.error || lv.error || pa.error || r.data?.[0]?.giroback_cents === undefined && r.data?.length));
+  drivers = d.data || [];
+  if (!cnhs.error) { const m = Object.fromEntries((cnhs.data || []).map((x) => [x.driver_id, x.cnh_number])); drivers.forEach((x) => { if (m[x.id] !== undefined) x.cnh_number = m[x.id]; }); }
+  allRides = r.data || []; rides = allRides.filter((x) => !x.is_test); pax = p.data || []; fare = f.data || null;
+  alerts = a.data || []; partners = pa.data || []; plans = pl.data || []; subs = su.data || []; statements = st.data || [];
+  levels = Object.fromEntries((lv.data || []).map((x) => [x.driver_id, x]));
+  docsByDriver = {};
+  (dd?.data || []).forEach((x) => { (docsByDriver[x.driver_id] ||= []).push(x); });
+  notifyNewAlerts();
+  renderKpis(); renderPending(); renderAlerts(); renderDrivers(); renderRides(); renderPax();
+  renderStatements(); renderPartners(); renderPlans(); renderSubs(); renderFare();
+  loadSurge();
+  loadSelfies();
+  loadSupport();
+  const now = new Date().toLocaleTimeString('pt-BR');
+  $('updated').textContent = 'Atualizado ' + now + ' · atualiza sozinho a cada 20 s';
+  $('livePill').textContent = now.slice(0, 5);
+  setTimeout(() => $('refresh').classList.remove('spin'), 300);
+}
+
+function notifyNewAlerts() {
+  const open = alerts.filter((x) => x.status === 'open');
+  const ids = new Set(open.map((x) => x.id));
+  if (knownAlerts && open.some((x) => !knownAlerts.has(x.id))) {
+    toast('NOVO ALERTA DE EMERGÊNCIA! Abra a aba Alertas.');
+    try { const c = new AudioContext(); const o = c.createOscillator(); o.frequency.value = 880; o.connect(c.destination); o.start(); setTimeout(() => { o.stop(); c.close(); }, 700); } catch { /* sem som */ }
+  }
+  knownAlerts = ids;
+  for (const id of ['alertCount', 'bellCount']) { $(id).textContent = open.length; $(id).classList.toggle('hidden', !open.length); }
+  $('alertBanner').classList.toggle('hidden', !open.length);
+  $('alertBannerText').textContent = open.length === 1 ? '1 alerta de emergência aberto' : `${open.length} alertas de emergência abertos`;
+  document.title = (open.length ? `(${open.length}) SOS · ` : '') + 'VELO — Painel de Gestão';
+}
+
+/* ---------------- visão geral ---------------- */
+function renderKpis() {
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const done = rides.filter((x) => x.status === 'completed' && new Date(x.completed_at) >= today);
+  const approved = drivers.filter((x) => x.status === 'approved').length;
+  const pending = drivers.filter((x) => x.status === 'pending').length;
+  const blocked = drivers.filter((x) => x.status === 'blocked').length;
+  const online = drivers.filter((x) => x.is_online).length;
+  const live = rides.filter((x) => ['requested', 'accepted', 'arriving', 'in_progress'].includes(x.status)).length;
+  const openAlerts = alerts.filter((x) => x.status === 'open').length;
+  const fat = done.reduce((s, x) => s + x.fare_cents, 0);
+  const com = done.reduce((s, x) => s + x.commission_cents, 0);
+  const gb = done.reduce((s, x) => s + (x.giroback_cents || 0), 0);
+  const pct = Math.min(1, approved / GOAL), C = 2 * Math.PI * 54;
+  $('pendCount').textContent = pending; $('pendCount').classList.toggle('hidden', !pending);
+
+  $('hero').innerHTML = `
+    <div class="hcard">
+      <div class="hd"><span>Meta do piloto</span><span class="chip">${Math.round(pct * 100)}%</span></div>
+      <div class="goal">
+        <div class="ring"><svg width="128" height="128" viewBox="0 0 128 128"><circle class="track" cx="64" cy="64" r="54" fill="none" stroke-width="12"/>
+          <circle class="bar" cx="64" cy="64" r="54" fill="none" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C * (1 - pct)).toFixed(1)}"/></svg>
+          <div class="c"><b>${approved}</b><small>de ${GOAL} motoristas</small></div></div>
+        <div class="goal-meta">
+          <div><b>${Math.max(0, GOAL - approved)}</b> vagas para fechar o piloto</div>
+          <div><span class="tag t-pending">${pending} aguardando</span></div>
+          <div><span class="tag t-blocked">${blocked} bloqueados</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="hcard hc-today">
+      <div class="hd"><span>Faturamento hoje</span><span class="chip">${ic('route', 'width:13px;height:13px')} ${done.length} corrida${done.length === 1 ? '' : 's'}</span></div>
+      <div class="big">${brl(fat)}</div>
+      <div class="small">${done.length ? 'Ticket médio ' + brl(Math.round(fat / done.length)) : 'Nenhuma corrida concluída hoje ainda'}</div>
+      <div class="split">
+        <div><small>Comissão VELO</small><b>${brl(com)}</b></div>
+        <div><small>Giro-Back</small><b>${brl(gb)}</b></div>
+        <div><small>Passageiros</small><b>${pax.length}</b></div>
+      </div>
+    </div>
+    <div class="hcard">
+      <div class="hd"><span>Agora</span><span class="live" style="height:24px"><i></i>ao vivo</span></div>
+      <div class="livelist">
+        <div class="liverow"><span class="ib tone-g">${ic('radio')}</span><span class="tx">Motoristas online</span><b>${online}</b></div>
+        <div class="liverow"><span class="ib tone-v">${ic('car')}</span><span class="tx">Corridas em andamento</span><b>${live}</b></div>
+        <div class="liverow ${openAlerts ? 'danger' : ''}"><span class="ib tone-r">${ic('shield')}</span><span class="tx">Alertas SOS abertos</span><b>${openAlerts}</b></div>
+      </div>
+    </div>`;
+
+  /* gráfico 7 dias (com base nas últimas 100 corridas carregadas) */
+  const days = [];
+  for (let i = 6; i >= 0; i--) { const d0 = new Date(today); d0.setDate(d0.getDate() - i); days.push(d0); }
+  const series = days.map((d0) => {
+    const d1 = new Date(d0); d1.setDate(d1.getDate() + 1);
+    const list = rides.filter((x) => x.status === 'completed' && x.completed_at && new Date(x.completed_at) >= d0 && new Date(x.completed_at) < d1);
+    return { d: d0, n: list.length, v: list.reduce((s, x) => s + x.fare_cents, 0) };
+  });
+  const max = Math.max(1, ...series.map((s) => s.n));
+  const wd = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+  $('chart').innerHTML = series.map((s, i) => `<div class="col ${i === 6 ? 'today' : ''}" title="${s.n} corrida(s) · ${brl(s.v)}">
+    <div class="b ${s.n ? '' : 'zero'}" style="height:${s.n ? Math.max(6, (s.n / max) * 100) : 3}%;animation-delay:${i * 40}ms"><span>${s.n || ''}</span></div>
+    <small>${i === 6 ? 'hoje' : wd[s.d.getDay()] + ' ' + String(s.d.getDate()).padStart(2, '0')}</small></div>`).join('');
+  const tot = series.reduce((a, s) => a + s.n, 0), totV = series.reduce((a, s) => a + s.v, 0);
+  $('chartLegend').innerHTML = `<span><b style="color:var(--text)">${tot}</b> corridas · <b style="color:var(--text)">${brl(totV)}</b> em 7 dias</span><span>base: últimas 100 corridas</span>`;
+
+  /* mix de status */
+  const cnt = {}; rides.forEach((x) => { cnt[x.status] = (cnt[x.status] || 0) + 1; });
+  const mmax = Math.max(1, ...Object.values(cnt));
+  $('mix').innerHTML = rides.length ? Object.keys(RIDE).map((k) => `<div class="r"><span>${RIDE[k]}</span><span class="t"><i style="width:${((cnt[k] || 0) / mmax) * 100}%;background:${RIDE_COLOR[k]}"></i></span><b>${cnt[k] || 0}</b></div>`).join('')
+    : `<div class="empty">${ic('inbox')}Nenhuma corrida ainda.</div>`;
+
+  /* KPIs da aba motoristas */
+  const k = [['Aprovados', approved + ' / ' + GOAL, 'tone-g', 'check'], ['Aguardando', pending, 'tone-a', 'clock'], ['Bloqueados', blocked, 'tone-r', 'shield'], ['Online agora', online, 'tone-b', 'radio']];
+  $('drvKpis').innerHTML = k.map(([l, v, t, i]) => `<div class="kpi" style="display:flex;gap:12px;align-items:center"><span class="ib ${t}" style="width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center">${ic(i)}</span><div><div class="l">${l}</div><div class="num" style="margin-top:2px">${esc(v)}</div></div></div>`).join('');
+}
+
+function actions(dv) {
+  const id = esc(dv.id);
+  return `<div class="row-actions"><button class="btn" data-docs="${id}">Detalhes</button></div>` + actionsStatus(dv);
+}
+function actionsStatus(dv) {
+  const id = esc(dv.id);
+  if (dv.status === 'pending') return `<div class="row-actions"><button class="btn ok" data-act="approved" data-id="${id}">${ic('check', 'width:15px;height:15px')}Aprovar</button><button class="btn bad" data-act="blocked" data-id="${id}">Recusar</button></div>`;
+  if (dv.status === 'approved') return `<div class="row-actions"><button class="btn bad" data-act="blocked" data-id="${id}">Bloquear</button></div>`;
+  return `<div class="row-actions"><button class="btn" data-act="approved" data-id="${id}">Reativar</button></div>`;
+}
+function vehicle(dv) {
+  const v = one(dv.vehicles);
+  return v ? `${esc(v.model)} ${esc(v.color)} ${esc(v.year || '')}<div style="margin-top:3px"><span class="plate">${esc(v.plate)}</span></div>` : '<span class="small">Sem veículo</span>';
+}
+
+function renderPending() {
+  const list = drivers.filter((x) => x.status === 'pending');
+  $('pendTable').innerHTML = list.length ? list.map((dv) => `<tr>
+    <td>${person(dv.profile?.full_name)}</td><td class="mono">${esc(dv.profile?.phone || '—')}</td>
+    <td><span class="mono">${esc(dv.cnh_number || '—')}</span><div style="margin-top:3px">${dv.cnh_has_ear ? '<span class="tag t-approved">EAR: sim</span>' : '<span class="tag t-blocked">EAR: não</span>'}</div></td>
+    <td>${vehicle(dv)}</td><td>${dt(dv.created_at)}</td><td>${actions(dv)}</td></tr>`).join('')
+    : emptyRow(6, 'Nenhum motorista aguardando aprovação.', 'check');
+}
+
+function renderAlerts() {
+  $('alertTable').innerHTML = alerts.length ? alerts.map((x) => {
+    const map = x.lat != null ? `<a href="https://maps.google.com/?q=${x.lat},${x.lng}" target="_blank" rel="noopener">Abrir no mapa</a>` : '—';
+    const ride = x.ride ? `${short(x.ride.origin_address)} → ${short(x.ride.dest_address)}<div class="small">${RIDE[x.ride.status] || ''}</div>` : '—';
+    const tel = x.user?.phone ? `<a class="mono" href="tel:${esc(x.user.phone)}">${esc(x.user.phone)}</a>` : '—';
+    return `<tr class="${x.status === 'open' ? 'hot' : ''}">
+      <td>${dt(x.created_at)}</td>
+      <td>${x.status === 'open' ? '<span class="tag t-blocked">ABERTO</span>' : `<span class="tag t-approved">Resolvido</span><div class="small">${esc(x.note || '')}</div>`}</td>
+      <td>${person(x.user?.full_name, x.role === 'driver' ? 'Motorista' : 'Passageiro')}</td>
+      <td>${tel}</td><td>${ride}</td><td>${map}</td>
+      <td>${x.status === 'open' ? `<button class="btn ok" data-resolve="${esc(x.id)}">Resolver</button>` : dt(x.resolved_at)}</td></tr>`;
+  }).join('') : emptyRow(7, 'Nenhum alerta registrado. Tudo tranquilo por aqui.', 'shield');
+}
+
+function renderDrivers() {
+  const st = $('fStatus').value, q = $('fBusca').value.trim().toLowerCase();
+  const list = drivers.filter((dv) => (st === 'all' || dv.status === st) &&
+    (!q || [dv.profile?.full_name, dv.profile?.phone, one(dv.vehicles)?.plate].join(' ').toLowerCase().includes(q)));
+  $('drvTable').innerHTML = list.length ? list.map((dv) => {
+    const lv = levels[dv.id];
+    return `<tr>
+    <td>${person(dv.profile?.full_name, dv.is_online ? '<span class="tag t-on" style="margin-top:2px">online</span>' : '')}</td>
+    <td class="mono">${esc(dv.profile?.phone || '—')}</td><td class="mono">${esc(dv.cnh_number || '—')}</td>
+    <td>${dv.cnh_has_ear ? '<span class="tag t-approved">Sim</span>' : '<span class="tag t-blocked">Não</span>'}</td><td>${vehicle(dv)}</td>
+    <td><span class="tag t-${esc(dv.status)}">${STATUS[dv.status] || esc(dv.status)}</span>${docFlag(dv.id)}</td>
+    <td>${lv ? `<span class="tag lv-${esc(lv.level)}">${LEVEL[lv.level] || esc(lv.level)}</span><div class="small">${lv.rides} corridas · ${Number(lv.km).toFixed(0)} km</div>` : '—'}</td>
+    <td>${dv.rating_count ? '★ ' + Number(dv.rating_avg).toFixed(2) + ' <span class="small">(' + dv.rating_count + ')</span>' : '—'}</td>
+    <td>${dt(dv.created_at)}</td><td>${actions(dv)}</td></tr>`;
+  }).join('') : emptyRow(10, 'Nenhum motorista neste filtro.', 'search');
+}
+
+function renderRides() {
+  $('rideTable').innerHTML = allRides.length ? allRides.map((x) => `<tr${x.is_test ? ' style="opacity:.55"' : ''}>
+    <td>${dt(x.created_at)}</td><td><span class="tag ${RIDE_TAG[x.status] || 't-muted'}">${RIDE[x.status] || esc(x.status)}</span></td>
+    <td>${esc(x.passenger?.full_name || '—')}</td><td>${esc(x.driver?.profile?.full_name || '—')}</td>
+    <td>${short(x.origin_address)} <span class="small">→</span> ${short(x.dest_address)}</td><td>${Number(x.distance_km).toFixed(1)}</td>
+    <td><b>${brl(x.fare_cents)}</b></td><td>${brl(x.commission_cents)}</td>
+    <td>${x.giroback_cents ? brl(x.giroback_cents) + `<div class="small">${Number(x.meter_km || 0).toFixed(1)} km</div>` : '—'}</td>
+    <td><span class="tag ${x.payment_method === 'pix' ? 't-on' : 't-muted'}">${x.payment_method === 'pix' ? 'Pix' : 'Dinheiro'}</span></td>
+    <td>${x.is_test === undefined ? '' : `<button class="btn" data-ride-test="${esc(x.id)}" data-val="${x.is_test ? '0' : '1'}">${x.is_test ? 'Teste · contar' : 'Marcar teste'}</button>`}</td></tr>`).join('')
+    : emptyRow(11, 'Nenhuma corrida ainda.', 'route');
+}
+
+function renderPax() {
+  const count = {}; rides.forEach((x) => { count[x.passenger_id] = (count[x.passenger_id] || 0) + 1; });
+  $('paxTable').innerHTML = pax.length ? pax.map((p) => `<tr><td>${person(p.full_name)}</td><td class="mono">${esc(p.phone || '—')}</td><td>${dt(p.created_at)}</td><td><b>${count[p.id] || 0}</b></td></tr>`).join('')
+    : emptyRow(4, 'Nenhum passageiro ainda.', 'users');
+}
+
+/* ---------------- acerto semanal ---------------- */
+function renderStatements() {
+  const pay = statements.filter((s) => s.balance_cents > 0).reduce((a, s) => a + s.balance_cents, 0);
+  const rec = statements.filter((s) => s.balance_cents < 0).reduce((a, s) => a - s.balance_cents, 0);
+  const k = [
+    ['Motoristas no acerto', statements.length],
+    ['Comissão da semana', brl(statements.reduce((a, s) => a + s.commission_cents, 0))],
+    ['Giro-Back da semana', brl(statements.reduce((a, s) => a + s.giroback_cents, 0))],
+    ['Velo Carry descontado', brl(statements.reduce((a, s) => a + s.carry_cents, 0))],
+    ['VELO paga aos motoristas', brl(pay)],
+    ['Motoristas pagam à VELO', brl(rec)]
+  ];
+  $('weekKpis').innerHTML = k.map(([l, v]) => `<div class="kpi"><div class="l">${esc(l)}</div><div class="num">${esc(v)}</div></div>`).join('');
+  $('closeWeek').textContent = statements.length ? 'Fechar de novo (inclui quem faltou)' : 'Fechar esta semana';
+  $('stmtTable').innerHTML = statements.length ? statements
+    .slice().sort((a, b) => driverName(a.driver_id).localeCompare(driverName(b.driver_id)))
+    .map((s) => `<tr>
+      <td>${person(driverName(s.driver_id))}</td><td>${s.rides_count}</td><td>${brl(s.gross_cents)}</td>
+      <td>${brl(s.commission_cents)}</td><td>${brl(s.giroback_cents)}</td>
+      <td>${brl(s.carry_cents)}<div class="small">teto ${brl(s.carry_cap_cents)}</div></td>
+      <td><b style="color:${s.balance_cents >= 0 ? 'var(--green)' : 'var(--amber)'}">${brl(Math.abs(s.balance_cents))}</b><div class="small">${s.balance_cents > 0 ? 'VELO paga' : s.balance_cents < 0 ? 'Motorista paga' : 'Zerado'}</div></td>
+      <td>${s.status === 'settled' ? '<span class="tag t-approved">Acertado</span>' : '<span class="tag t-pending">Em aberto</span>'}</td>
+      <td>${s.status === 'open' ? `<button class="btn" data-settle="${esc(s.id)}">Marcar como acertado</button>` : dt(s.settled_at)}</td></tr>`).join('')
+    : emptyRow(9, 'Semana ainda não fechada. Clique em "Fechar esta semana".', 'wallet');
+}
+
+/* ---------------- Velo Carry ---------------- */
+function renderPartners() {
+  $('planPartner').innerHTML = partners.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('') || '<option value="">Cadastre um parceiro primeiro</option>';
+  $('partnerTable').innerHTML = partners.length ? partners.map((p) => `<tr>
+    <td>${person(p.name, esc(p.address || ''))}</td><td>${CAT[p.category] || esc(p.category)}</td>
+    <td class="mono">${esc(p.phone || '—')}</td><td>${Number(p.commission_pct)}%</td>
+    <td>${p.active ? '<span class="tag t-approved">Ativo</span>' : '<span class="tag t-blocked">Inativo</span>'}</td>
+    <td><button class="btn" data-edit-partner="${esc(p.id)}">Editar</button></td></tr>`).join('')
+    : emptyRow(6, 'Nenhum parceiro cadastrado.', 'wrench');
+}
+function billingText(p) {
+  if (p.billing === 'monthly') return 'Mensal · 2 metades';
+  return p.installments > 1 ? `${p.installments}x semanais` : 'À vista no acerto';
+}
+function renderPlans() {
+  $('planTable').innerHTML = plans.length ? plans.map((p) => `<tr>
+    <td><b>${esc(p.title)}</b><div class="small">${esc(p.description || '')}</div></td><td>${esc(p.partner?.name || '—')}</td>
+    <td><b>${brl(p.price_cents)}</b></td><td>${billingText(p)}</td><td>${p.grace_days ? p.grace_days + ' dias' : '—'}</td>
+    <td>${p.active ? '<span class="tag t-approved">Ativo</span>' : '<span class="tag t-blocked">Inativo</span>'}</td>
+    <td><button class="btn" data-edit-plan="${esc(p.id)}">Editar</button></td></tr>`).join('')
+    : emptyRow(7, 'Nenhum plano cadastrado.');
+}
+function renderSubs() {
+  $('subTable').innerHTML = subs.length ? subs.map((s) => {
+    const inst = s.carry_installments || [];
+    const paid = inst.filter((i) => i.status === 'paid').reduce((a, i) => a + i.amount_cents, 0);
+    const due = inst.filter((i) => i.status === 'pending').reduce((a, i) => a + i.amount_cents, 0);
+    const open = s.status === 'active' || s.status === 'suspended';
+    return `<tr><td>${dt(s.created_at)}</td><td>${person(driverName(s.driver_id))}</td>
+      <td>${esc(s.plan?.title || '—')}<div class="small">${esc(s.plan?.partner?.name || '')}</div></td>
+      <td><span class="tag ${s.status === 'suspended' ? 't-pending' : s.status === 'cancelled' ? 't-blocked' : 't-approved'}">${SUB[s.status]}</span></td>
+      <td>${brl(paid)}</td><td>${brl(due)}</td><td>${s.benefits_from ? dm(s.benefits_from) : 'Após 1º pagamento'}</td>
+      <td>${open ? `<button class="btn bad" data-cancel-sub="${esc(s.id)}">Cancelar</button>` : ''}</td></tr>`;
+  }).join('') : emptyRow(8, 'Nenhuma adesão ainda.');
+}
+
+/* ---------------- tarifa ---------------- */
+function renderFare() {
+  if (!fare || document.activeElement?.closest('#fareForm')) return;
+  for (const el of $('fareForm').elements) {
+    if (!el.name || fare[el.name] === undefined) continue;
+    el.value = el.hasAttribute('data-money') ? (fare[el.name] / 100).toFixed(2) : Number(fare[el.name]);
+  }
+}
+
+/* ---------------- ações ---------------- */
+/* ---------------- documentos do motorista (Velo 16) ---------------- */
+const DOC_LABEL = { cnh: 'CNH com EAR', crlv: 'Documento do veículo (CRLV)', selfie: 'Foto de perfil', antecedentes: 'Antecedentes criminais', residencia: 'Comprovante de residência' };
+const DOC_REQ = ['cnh', 'crlv', 'selfie'];
+const DOC_ST = { pending: ['Em análise', 't-pending'], approved: ['Aprovado', 't-approved'], rejected: ['Recusado', 't-blocked'] };
+let docsDriver = null;
+function docsDialog() {
+  let d = document.getElementById('docsDlg');
+  if (d) return d;
+  d = document.createElement('dialog');
+  d.id = 'docsDlg';
+  d.style.cssText = 'max-width:720px;width:92vw;border:1px solid var(--line,#ddd);border-radius:14px;padding:20px;background:var(--card,#fff);color:inherit';
+  document.body.appendChild(d);
+  return d;
+}
+function daysTo(d) { return d ? Math.ceil((new Date(d + 'T12:00:00') - new Date()) / 86400000) : null; }
+function expiryTag(d) {
+  const n = daysTo(d);
+  if (n == null) return '';
+  if (n < 0) return '<span class="tag t-blocked">VENCIDO</span>';
+  if (n <= 30) return `<span class="tag t-pending">vence em ${n} dia${n === 1 ? '' : 's'}</span>`;
+  return '';
+}
+function docFlag(driverId) {
+  const docs = docsByDriver[driverId] || [];
+  if (docs.some((x) => daysTo(x.expires_at) != null && daysTo(x.expires_at) < 0)) return '<div style="margin-top:3px"><span class="tag t-blocked">Doc. vencido</span></div>';
+  if (docs.some((x) => x.status === 'pending')) return '<div style="margin-top:3px"><span class="tag t-pending">Doc. p/ analisar</span></div>';
+  if (docs.some((x) => daysTo(x.expires_at) != null && daysTo(x.expires_at) <= 30)) return '<div style="margin-top:3px"><span class="tag t-pending">Doc. vencendo</span></div>';
+  return '';
+}
+async function openDocs(driverId) {
+  docsDriver = driverId;
+  const dv = drivers.find((x) => x.id === driverId);
+  const dlg = docsDialog();
+  dlg.innerHTML = '<p>Carregando documentos…</p>';
+  if (!dlg.open) dlg.showModal();
+  const { data, error } = await sb.rpc('admin_driver_documents', { p_driver_id: driverId });
+  if (error) {
+    dlg.innerHTML = `<p>Erro: ${esc(error.message)}</p><p class="small">Rode no Supabase o SQL "Velo 12" e o "Velo 16".</p><button class="btn" data-docs-close="1">Fechar</button>`;
+    return;
+  }
+  const docs = data || [];
+  const urls = {};
+  await Promise.all(docs.map(async (x) => {
+    const r = await sb.storage.from('driver-docs').createSignedUrl(x.file_path, 600);
+    urls[x.id] = r.data?.signedUrl || null;
+  }));
+  const have = new Set(docs.filter((x) => x.status !== 'rejected').map((x) => x.doc_type));
+  const missing = DOC_REQ.filter((t) => !have.has(t)).map((t) => DOC_LABEL[t]);
+  const rows = docs.map((x) => {
+    const [lb, tg] = DOC_ST[x.status] || [x.status, 't-muted'];
+    const url = urls[x.id];
+    const isImg = url && !/\.pdf$/i.test(x.file_path);
+    return `<div style="display:flex;gap:14px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line,#eee)">
+      ${isImg ? `<a href="${esc(url)}" target="_blank" rel="noopener"><img src="${esc(url)}" alt="${esc(DOC_LABEL[x.doc_type] || x.doc_type)}" style="width:120px;height:90px;object-fit:cover;border-radius:8px"></a>` : ''}
+      <div style="flex:1">
+        <b>${esc(DOC_LABEL[x.doc_type] || x.doc_type)}</b> <span class="tag ${tg}">${lb}</span>
+        <div class="small">Enviado ${dt(x.submitted_at)}${x.expires_at ? ' · vence ' + esc(x.expires_at.split('-').reverse().join('/')) : ''} ${expiryTag(x.expires_at)}</div>
+        ${x.note ? `<div class="small">Motivo: ${esc(x.note)}</div>` : ''}
+        <div class="row-actions" style="margin-top:8px">
+          ${url ? `<a class="btn" href="${esc(url)}" target="_blank" rel="noopener">Abrir</a>` : '<span class="small">Arquivo indisponível</span>'}
+          ${x.status !== 'approved' ? `<button class="btn ok" data-doc-ok="${esc(x.id)}">Aprovar</button>` : ''}
+          ${x.status !== 'rejected' ? `<button class="btn bad" data-doc-no="${esc(x.id)}">Recusar</button>` : ''}
+        </div>
+      </div></div>`;
+  }).join('');
+  const v = one(dv?.vehicles);
+  const cnh = docs.find((x) => x.doc_type === 'cnh');
+  const crlv = docs.find((x) => x.doc_type === 'crlv');
+  const info = (k, val) => `<div><div class="small">${k}</div><b>${val}</b></div>`;
+  const details = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:14px 0;padding:14px;border:1px solid var(--line,#eee);border-radius:10px">
+      ${info('Status', `<span class="tag t-${esc(dv?.status)}">${STATUS[dv?.status] || esc(dv?.status || '—')}</span>`)}
+      ${info('Telefone', esc(dv?.profile?.phone || '—'))}
+      ${info('Cadastrado em', dt(dv?.profile?.created_at || dv?.created_at))}
+      ${info('Nº da CNH', esc(dv?.cnh_number || '—'))}
+      ${info('CNH com EAR', dv?.cnh_has_ear ? 'Sim' : '<span style="color:var(--red,#d33)">Não informado</span>')}
+      ${info('Validade da CNH', cnh?.expires_at ? esc(cnh.expires_at.split('-').reverse().join('/')) + ' ' + expiryTag(cnh.expires_at) : '—')}
+      ${info('Veículo', v ? `${esc(v.model)} ${esc(v.color)} ${esc(v.year || '')}` : 'Sem veículo')}
+      ${info('Placa', v ? `<span class="plate">${esc(v.plate)}</span>` : '—')}
+      ${info('Validade do CRLV', crlv?.expires_at ? esc(crlv.expires_at.split('-').reverse().join('/')) + ' ' + expiryTag(crlv.expires_at) : '—')}
+      ${info('Nota', dv?.rating_count ? '★ ' + Number(dv.rating_avg).toFixed(2) + ` (${dv.rating_count})` : '—')}
+    </div>`;
+  dlg.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+      <h3 style="margin:0">Motorista · ${esc(dv?.profile?.full_name || 'motorista')}</h3>
+      <button class="btn" data-docs-close="1">Fechar</button></div>
+    ${details}<h4 style="margin:6px 0">Documentos</h4>
+    <p class="small">${missing.length ? 'Falta enviar: <b>' + esc(missing.join(', ')) + '</b>. Sem eles não dá para aprovar o motorista.' : 'Documentos obrigatórios enviados. Ao aprovar o motorista, os que estão em análise são aprovados junto.'}</p>
+    ${rows || '<p class="small">Nenhum documento enviado ainda.</p>'}`;
+}
+
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+
+  if (b.dataset.docs) return openDocs(b.dataset.docs);
+  if (b.dataset.selfieOk || b.dataset.selfieNo) {
+    const ok = Boolean(b.dataset.selfieOk);
+    let note = null;
+    if (!ok) { note = prompt('Motivo da recusa (o motorista sai do ar):'); if (!note) return; }
+    b.disabled = true;
+    const { error } = await sb.rpc('admin_review_daily_check', { p_id: b.dataset.selfieOk || b.dataset.selfieNo, p_approve: ok, p_note: note });
+    if (error) { toast('Erro: ' + error.message); b.disabled = false; return; }
+    toast(ok ? 'Selfie aprovada.' : 'Selfie recusada. O motorista saiu do ar.');
+    return loadSelfies();
+  }
+  if (b.dataset.rideTest) {
+    const on = b.dataset.val === '1';
+    if (!confirm(on ? 'Marcar esta corrida como teste? Ela deixa de contar no acerto e nos números.' : 'Voltar a contar esta corrida no acerto e nos números?')) return;
+    b.disabled = true;
+    const { error } = await sb.rpc('admin_set_ride_test', { p_ride_id: b.dataset.rideTest, p_test: on });
+    if (error) { toast('Erro: ' + error.message); b.disabled = false; return; }
+    toast(on ? 'Corrida marcada como teste.' : 'Corrida volta a contar.');
+    return loadAll();
+  }
+  if (b.dataset.docsClose) { docsDialog().close(); return; }
+  if (b.dataset.docOk || b.dataset.docNo) {
+    const ok = Boolean(b.dataset.docOk);
+    let note = null;
+    if (!ok) { note = prompt('Motivo da recusa (o motorista vê esta mensagem):'); if (!note) return; }
+    b.disabled = true;
+    const { error } = await sb.rpc('admin_review_document', { p_id: b.dataset.docOk || b.dataset.docNo, p_approve: ok, p_note: note });
+    if (error) { toast('Erro: ' + error.message); b.disabled = false; return; }
+    toast(ok ? 'Documento aprovado.' : 'Documento recusado. O motorista vai ver o motivo.');
+    return openDocs(docsDriver);
+  }
+
+  if (b.dataset.act) {
+    const dv = drivers.find((x) => x.id === b.dataset.id);
+    const name = dv?.profile?.full_name || 'motorista';
+    const act = b.dataset.act;
+    if (act === 'blocked' && !confirm(`Bloquear ${name}? Ele fica offline e não recebe corridas.`)) return;
+    if (act === 'approved' && dv && !dv.cnh_has_ear && !confirm(`${name} informou que a CNH NÃO tem EAR. Aprovar mesmo assim?`)) return;
+    b.disabled = true;
+    const { error } = await sb.rpc('admin_set_driver_status', { p_driver_id: b.dataset.id, p_status: act });
+    if (error) { toast('Erro: ' + error.message); b.disabled = false; return; }
+    toast(act === 'approved' ? `${name} aprovado. Já pode ficar online.` : `${name} bloqueado.`);
+    return loadAll();
+  }
+  if (b.dataset.resolve) {
+    const note = prompt('O que foi feito? (ex.: liguei, estava tudo bem)');
+    if (note === null) return;
+    b.disabled = true;
+    const { error } = await sb.rpc('admin_resolve_panic', { p_id: b.dataset.resolve, p_note: note });
+    if (error) { toast('Erro: ' + error.message); b.disabled = false; return; }
+    toast('Alerta resolvido.');
+    return loadAll();
+  }
+  if (b.dataset.settle) {
+    if (!confirm('Confirma que o acerto desta semana foi pago (Pix enviado ou recebido)?')) return;
+    b.disabled = true;
+    const { error } = await sb.rpc('admin_settle_statement', { p_id: b.dataset.settle });
+    if (error) { toast('Erro: ' + error.message); b.disabled = false; return; }
+    toast('Acerto marcado como pago.');
+    return loadAll();
+  }
+  if (b.dataset.cancelSub) {
+    if (!confirm('Cancelar esta adesão? As próximas mensalidades deixam de ser geradas.')) return;
+    const drop = confirm('Apagar também as parcelas que ainda não foram pagas?\n\nOK = perdoar o saldo devedor\nCancelar = manter a cobrança do que já foi usado');
+    const { error } = await sb.rpc('admin_cancel_subscription', { p_id: b.dataset.cancelSub, p_drop_pending: drop });
+    if (error) return toast('Erro: ' + error.message);
+    toast('Adesão cancelada.');
+    return loadAll();
+  }
+  if (b.dataset.editPartner) {
+    const p = partners.find((x) => x.id === b.dataset.editPartner);
+    const f = $('partnerForm');
+    E(f, 'id').value = p.id; E(f, 'name').value = p.name; E(f, 'category').value = p.category; E(f, 'phone').value = p.phone || '';
+    E(f, 'address').value = p.address || ''; E(f, 'commission_pct').value = Number(p.commission_pct); E(f, 'active').checked = p.active;
+    return f.scrollIntoView({ behavior: 'smooth' });
+  }
+  if (b.dataset.editPlan) {
+    const p = plans.find((x) => x.id === b.dataset.editPlan);
+    const f = $('planForm');
+    E(f, 'id').value = p.id; E(f, 'partner_id').value = p.partner_id; E(f, 'title').value = p.title; E(f, 'description').value = p.description || '';
+    E(f, 'price').value = (p.price_cents / 100).toFixed(2); E(f, 'billing').value = p.billing; E(f, 'installments').value = p.installments;
+    E(f, 'grace_days').value = p.grace_days; E(f, 'active').checked = p.active;
+    return f.scrollIntoView({ behavior: 'smooth' });
+  }
+});
+
+$('closeWeek').addEventListener('click', async () => {
+  const w = $('weekSel').value;
+  if (!confirm(`Fechar a semana de ${dm(w)} a ${dm(addDays(w, 6))}?\n\nO sistema calcula o acerto de cada motorista e desconta as parcelas do Velo Carry. Quem já tem acerto nessa semana não é recalculado.`)) return;
+  $('closeWeek').disabled = true;
+  const { data, error } = await sb.rpc('close_week', { p_week: w });
+  $('closeWeek').disabled = false;
+  if (error) return toast('Erro: ' + error.message);
+  toast(data ? `Semana fechada: ${data} acerto(s) gerado(s).` : 'Nenhum acerto novo para gerar nesta semana.');
+  loadAll();
+});
+$('weekSel').addEventListener('change', loadAll);
+
+$('partnerForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = e.target;
+  const p = { id: E(f, 'id').value || null, name: E(f, 'name').value, category: E(f, 'category').value, phone: E(f, 'phone').value, address: E(f, 'address').value,
+    commission_pct: Number(E(f, 'commission_pct').value), active: E(f, 'active').checked };
+  const { error } = await sb.rpc('admin_save_partner', { p });
+  if (error) return toast('Erro: ' + error.message);
+  toast('Parceiro salvo.'); f.reset(); E(f, 'id').value = ''; loadAll();
+});
+$('planForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = e.target;
+  const p = { id: E(f, 'id').value || null, partner_id: E(f, 'partner_id').value, title: E(f, 'title').value, description: E(f, 'description').value,
+    price_cents: Math.round(Number(E(f, 'price').value) * 100), billing: E(f, 'billing').value,
+    installments: E(f, 'billing').value === 'monthly' ? 2 : Number(E(f, 'installments').value), grace_days: Number(E(f, 'grace_days').value), active: E(f, 'active').checked };
+  const { error } = await sb.rpc('admin_save_plan', { p });
+  if (error) return toast('Erro: ' + error.message);
+  toast('Plano salvo.'); f.reset(); E(f, 'id').value = ''; loadAll();
+});
+$('partnerForm').addEventListener('reset', (e) => { E(e.target, 'id').value = ''; });
+$('planForm').addEventListener('reset', (e) => { E(e.target, 'id').value = ''; });
+
+$('fareForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const p = {};
+  for (const el of e.target.elements) {
+    if (!el.name || el.value === '') continue;
+    p[el.name] = el.hasAttribute('data-money') ? Math.round(Number(el.value) * 100) : Number(el.value);
+  }
+  if (!confirm('Salvar a nova tarifa e as regras? Vale para os próximos pedidos.')) return;
+  const { error } = await sb.rpc('admin_update_settings', { p });
+  if (error) return toast('Erro: ' + error.message);
+  document.activeElement?.blur();
+  toast('Tarifa e regras salvas.'); loadAll();
+});
+
+/* ---------- Dinâmica ---------- */
+let surge = null;
+async function loadSurge() {
+  const { data, error } = await sb.rpc('admin_surge_overview');
+  if (error) { $('surgeKpis').innerHTML = '<div class="small">Rode o SQL "Velo 14 - Dinâmica" no Supabase para usar esta aba.</div>'; return; }
+  surge = data;
+  $('surgeKpis').innerHTML = [
+    ['Situação', data.enabled ? 'Ligada' : 'Desligada'],
+    ['Áreas com dinâmica', (data.zones || []).length + (data.manual || []).length],
+    ['Corridas com dinâmica hoje', data.rides_today_with_surge],
+    ['Pago aos motoristas hoje', brl(data.surge_today_cents)],
+  ].map(([k, v], i) => `<div class="kpi"><div class="small">${k}</div><div class="num" style="font-size:22px${i === 0 ? `;color:${data.enabled ? 'var(--green)' : 'var(--muted)'}` : ''}">${esc(v)}</div></div>`).join('');
+  const f = $('surgeForm');
+  if (!f.contains(document.activeElement)) {
+    E(f, 'enabled').checked = data.enabled; E(f, 'min_demand').value = data.min_demand; E(f, 'max').value = data.max_cents / 100;
+    E(f, 'steps').value = (data.steps || []).map((x) => `${x[0]}=${x[1] / 100}`).join('; ');
+  }
+  $('surgeTable').innerHTML = (data.zones || []).map((z) => `<tr><td><span class="tag t-pending">+${brl(z.amount_cents)}</span></td><td>${z.demand}</td><td>${z.supply}</td>
+    <td><a target="_blank" rel="noopener" href="https://www.google.com/maps?q=${z.cell_lat},${z.cell_lng}">ver no mapa</a></td></tr>`).join('')
+    || emptyRow(4, 'Nenhuma área com dinâmica neste momento.', 'zap');
+  $('zoneTable').innerHTML = (data.manual || []).map((m) => `<tr><td><b>${esc(m.label)}</b></td><td><span class="tag t-pending">+${brl(m.amount_cents)}</span></td><td>${m.radius_km} km</td>
+    <td>${new Date(m.starts_at).toLocaleString('pt-BR')} → ${new Date(m.ends_at).toLocaleString('pt-BR')}</td>
+    <td><button class="btn bad" data-end-zone="${m.id}">Encerrar</button></td></tr>`).join('')
+    || emptyRow(5, 'Nenhuma zona especial ativa.', 'zap');
+}
+$('surgeForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = e.target;
+  const steps = E(f, 'steps').value.split(/[;\n]/).map((x) => x.trim()).filter(Boolean).map((x) => {
+    const [r, v] = x.replace(',', '.').split('=');
+    return [Number(r), Math.round(Number(String(v).replace(',', '.')) * 100)];
+  });
+  if (steps.some(([r, v]) => !(r >= 1) || !(v >= 0))) return toast('Faixas inválidas. Use o formato 1.2=1; 1.8=2');
+  const p = { enabled: E(f, 'enabled').checked, min_demand: Number(E(f, 'min_demand').value), max_cents: Math.round(Number(E(f, 'max').value) * 100), steps };
+  const { error } = await sb.rpc('admin_save_surge', { p });
+  if (error) return toast('Erro: ' + error.message);
+  document.activeElement?.blur(); toast('Dinâmica salva e recalculada.'); loadSurge();
+});
+$('zoneForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = e.target;
+  const p = { label: E(f, 'label').value, lat: Number(E(f, 'lat').value), lng: Number(E(f, 'lng').value), radius_km: Number(E(f, 'radius_km').value),
+    amount_cents: Math.round(Number(E(f, 'amount').value) * 100),
+    starts_at: E(f, 'starts_at').value ? new Date(E(f, 'starts_at').value).toISOString() : null,
+    ends_at: new Date(E(f, 'ends_at').value).toISOString() };
+  const { error } = await sb.rpc('admin_save_surge_zone', { p });
+  if (error) return toast('Erro: ' + error.message);
+  toast('Zona criada. Os motoristas já veem no mapa.'); f.reset(); loadSurge();
+});
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-end-zone]');
+  if (!b) return;
+  if (!confirm('Encerrar esta zona agora?')) return;
+  const { error } = await sb.rpc('admin_end_surge_zone', { p_id: b.dataset.endZone });
+  if (error) return toast('Erro: ' + error.message);
+  toast('Zona encerrada.'); loadSurge();
+});
+
+/* ---------------- selfie do dia (Velo 20) ---------------- */
+async function loadSelfies() {
+  const day = $('selfieDay').value || null;
+  const { data, error } = await sb.rpc('admin_daily_checks', { p_day: day });
+  if (error) { $('selfieList').innerHTML = `<p class="small">Rode no Supabase o SQL "Velo 20 - Selfie do dia". (${esc(error.message)})</p>`; return; }
+  if (fare?.daily_selfie_mode && document.activeElement !== $('selfieMode')) $('selfieMode').value = fare.daily_selfie_mode;
+  const list = data || [];
+  const pend = list.filter((x) => x.status === 'pending').length;
+  $('selfieCount').textContent = pend; $('selfieCount').classList.toggle('hidden', !pend);
+  if (!list.length) { $('selfieList').innerHTML = '<p class="small">Nenhuma selfie neste dia.</p>'; return; }
+  const sign = async (path) => (path ? (await sb.storage.from('driver-docs').createSignedUrl(path, 600)).data?.signedUrl : null);
+  const rows = await Promise.all(list.map(async (x) => {
+    const [today, prof] = await Promise.all([sign(x.file_path), sign(x.profile_selfie)]);
+    const img = (u, lb) => u ? `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="${lb}" style="width:110px;height:110px;object-fit:cover;border-radius:10px"></a><div class="small" style="text-align:center">${lb}</div>` : `<div class="small" style="width:110px">${lb}: sem foto</div>`;
+    const tag = x.status === 'approved' ? '<span class="tag t-approved">Aprovada</span>' : x.status === 'rejected' ? '<span class="tag t-blocked">Recusada</span>' : '<span class="tag t-pending">Para conferir</span>';
+    return `<div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;padding:12px 0;border-top:1px solid var(--line,#eee)">
+      <div>${img(today, 'Hoje')}</div><div>${img(prof, 'Cadastro')}</div>
+      <div style="flex:1;min-width:180px"><b>${esc(x.driver_name || 'Motorista')}</b> ${tag}<div class="small">Enviada ${dt(x.created_at)}</div>${x.note ? `<div class="small">Motivo: ${esc(x.note)}</div>` : ''}
+        <div class="row-actions" style="margin-top:8px">${x.status !== 'approved' ? `<button class="btn ok" data-selfie-ok="${esc(x.id)}">Aprovar</button>` : ''}${x.status !== 'rejected' ? `<button class="btn bad" data-selfie-no="${esc(x.id)}">Recusar</button>` : ''}</div></div></div>`;
+  }));
+  $('selfieList').innerHTML = rows.join('');
+}
+$('selfieMode').addEventListener('change', async (e) => {
+  const { error } = await sb.rpc('admin_set_selfie_mode', { p_mode: e.target.value });
+  toast(error ? 'Erro: ' + error.message : 'Regra da selfie atualizada.');
+  if (!error && fare) fare.daily_selfie_mode = e.target.value;
+});
+$('selfieDay').addEventListener('change', loadSelfies);
+
+/* ---------------- atendimento (Velo 22) ---------------- */
+let supThreads = [], supCurrent = null, supTimer = null;
+try { $('supAgent').value = localStorage.getItem('velo-agent') || ''; } catch { /* ok */ }
+async function loadSupport() {
+  const { data, error } = await sb.rpc('admin_support_threads');
+  if (error) { $('supList').innerHTML = `<p class="small" style="padding:12px">Rode no Supabase o SQL "Velo 22 - Atendimento". (${esc(error.message)})</p>`; return; }
+  supThreads = data || [];
+  const unread = supThreads.reduce((a, t) => a + (t.unread_agent || 0), 0);
+  $('supCount').textContent = unread; $('supCount').classList.toggle('hidden', !unread);
+  $('supList').innerHTML = supThreads.length ? supThreads.map((t) => `<div data-sup="${esc(t.id)}" style="padding:10px 12px;border-bottom:1px solid var(--line,#eee);cursor:pointer;${t.id === supCurrent ? 'background:var(--hover,rgba(0,205,149,.08))' : ''}">
+      <div style="display:flex;justify-content:space-between;gap:6px"><b>${esc(t.name || 'Usuário')}</b>${t.unread_agent ? `<span class="tag t-pending">${t.unread_agent}</span>` : ''}</div>
+      <div class="small">${t.role === 'driver' ? 'Motorista' : 'Passageiro'} · ${esc(t.phone || '')} · ${dt(t.last_message_at)}${t.status === 'closed' ? ' · encerrada' : ''}</div>
+      <div class="small" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(t.last_preview || '')}</div></div>`).join('')
+    : '<p class="small" style="padding:12px">Nenhuma conversa ainda.</p>';
+  if (supCurrent) openSupport(supCurrent, true);
+}
+async function openSupport(id, silent) {
+  supCurrent = id;
+  const t = supThreads.find((x) => x.id === id);
+  $('supHead').innerHTML = t ? `<b>${esc(t.name || 'Usuário')}</b> · ${t.role === 'driver' ? 'Motorista' : 'Passageiro'} · ${esc(t.phone || 'sem telefone')}` : '';
+  const { data, error } = await sb.rpc('admin_support_messages', { p_thread: id });
+  if (error) { if (!silent) toast('Erro: ' + error.message); return; }
+  const box = $('supMsgs');
+  const atEnd = box.scrollTop + box.clientHeight >= box.scrollHeight - 20;
+  box.innerHTML = (data || []).map((m) => `<div style="max-width:80%;align-self:${m.from_agent ? 'flex-end' : 'flex-start'};background:${m.from_agent ? 'var(--green,#00CD95)' : 'var(--card2,rgba(127,127,127,.12))'};color:${m.from_agent ? '#06281f' : 'inherit'};padding:8px 12px;border-radius:14px">
+      ${m.from_agent ? `<div class="small" style="font-weight:600">${esc(m.agent_name || 'Equipe')}</div>` : ''}${esc(m.body).replace(/\n/g, '<br>')}<div class="small" style="text-align:right;opacity:.7">${dt(m.created_at)}</div></div>`).join('');
+  if (!silent || atEnd) box.scrollTop = box.scrollHeight;
+  if (!silent) loadSupport();
+}
+$('supList').addEventListener('click', (e) => { const el = e.target.closest('[data-sup]'); if (el) openSupport(el.dataset.sup); });
+$('supForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!supCurrent) return toast('Escolha uma conversa.');
+  const agent = $('supAgent').value.trim(), body = $('supText').value.trim();
+  if (!agent) return toast('Escreva seu nome para assinar.');
+  if (!body) return;
+  try { localStorage.setItem('velo-agent', agent); } catch { /* ok */ }
+  const { error } = await sb.rpc('admin_support_reply', { p_thread: supCurrent, p_body: body, p_agent_name: agent });
+  if (error) return toast('Erro: ' + error.message);
+  $('supText').value = '';
+  openSupport(supCurrent);
+});
+$('supClose').addEventListener('click', async () => {
+  if (!supCurrent) return;
+  const { error } = await sb.rpc('admin_support_close', { p_thread: supCurrent });
+  toast(error ? 'Erro: ' + error.message : 'Conversa encerrada. Se o usuário escrever de novo, ela reabre.');
+  loadSupport();
+});
+
+/* ---------------- sugestões de melhoria (Velo 24) ---------------- */
+const SUG_CAT = { mapa: 'Mapa', botoes: 'Botões e telas', corrida: 'Corrida', pagamento: 'Pagamento', cadastro: 'Cadastro e conta', outro: 'Outro' };
+const SUG_ST = { nova: ['Nova', 't-pending'], em_analise: ['Em análise', 't-on'], aprovada: ['Aprovada', 't-approved'], lancada: ['Lançada', 't-violet'], recusada: ['Recusada', 't-muted'] };
+let sugRows = [];
+try { $('sugAgent').value = localStorage.getItem('velo-agent') || ''; } catch { /* ok */ }
+async function loadSuggestions() {
+  const [list, dig] = await Promise.all([
+    sb.rpc('admin_suggestions', { p_status: $('sugStatus').value || null, p_days: Number($('sugDays').value) }),
+    sb.rpc('admin_suggestion_digests'),
+  ]);
+  if (list.error) { $('sugTable').innerHTML = `<tr><td colspan="7" class="small">Rode no Supabase o SQL "Velo 24 - Sugestoes de melhoria". (${esc(list.error.message)})</td></tr>`; return; }
+  const cat = $('sugCat').value;
+  sugRows = (list.data || []).filter((r) => !cat || r.category === cat);
+  const weeks = dig.data || [];
+  const cur = weeks.find((w) => w.current_week) || { total: 0, drivers: 0, passengers: 0, pending: 0, by_category: {} };
+  $('sugCount').textContent = cur.pending; $('sugCount').classList.toggle('hidden', !cur.pending);
+  const top = Object.entries(cur.by_category || {}).sort((a, b) => b[1] - a[1])[0];
+  $('sugKpis').innerHTML = [
+    ['Esta semana', cur.total], ['De motoristas', cur.drivers], ['De passageiros', cur.passengers],
+    ['Aguardando análise', cur.pending], ['Mais pedida', top ? `${SUG_CAT[top[0]] || top[0]} (${top[1]})` : '—'],
+  ].map(([l, v]) => `<div class="kpi"><div class="l">${esc(l)}</div><div class="num">${esc(v)}</div></div>`).join('');
+  const past = weeks.filter((w) => !w.current_week);
+  $('sugWeeks').innerHTML = past.length
+    ? '<b>Resumos semanais:</b> ' + past.map((w) => `${new Date(w.week_start + 'T12:00').toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}–${new Date(w.week_end + 'T12:00').toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}: <b>${w.total}</b> (${Object.entries(w.by_category || {}).map(([k, n]) => `${esc(SUG_CAT[k] || k)} ${n}`).join(', ') || 'nenhuma'})`).join(' · ')
+    : 'O primeiro resumo semanal automático sai na próxima segunda-feira às 08:00.';
+  $('sugTable').innerHTML = sugRows.length ? sugRows.map((r) => `<tr data-sug="${esc(r.id)}">
+      <td class="small">${dt(r.created_at)}<div>${esc(r.app_version || '')}</div></td>
+      <td><b>${esc(r.name || 'Usuário')}</b><div class="small">${r.role === 'driver' ? 'Motorista' : 'Passageiro'} · ${esc(r.phone || '')}</div></td>
+      <td>${esc(SUG_CAT[r.category] || r.category)}</td>
+      <td style="max-width:360px">${esc(r.body).replace(/\n/g, '<br>')}${r.screenshot_path ? `<div><a href="#" data-shot="${esc(r.screenshot_path)}">Ver print</a></div>` : ''}</td>
+      <td><span class="tag ${(SUG_ST[r.status] || ['', 't-muted'])[1]}">${esc((SUG_ST[r.status] || [r.status])[0])}</span>
+        <div style="margin-top:6px"><select data-st>${Object.entries(SUG_ST).map(([k, [l]]) => `<option value="${k}" ${k === r.status ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+        ${r.reviewed_by ? `<div class="small">por ${esc(r.reviewed_by)}</div>` : ''}</td>
+      <td><textarea data-note rows="2" maxlength="300" placeholder="Opcional: aparece para o usuário" style="width:100%;min-width:180px">${esc(r.admin_note || '')}</textarea></td>
+      <td><button class="btn ok" data-save type="button">Salvar</button></td></tr>`).join('')
+    : '<tr><td colspan="7" class="small">Nenhuma sugestão com esses filtros.</td></tr>';
+}
+$('sugTable').addEventListener('click', async (e) => {
+  const shot = e.target.closest('[data-shot]');
+  if (shot) {
+    e.preventDefault();
+    const r = await sb.storage.from('suggestions').createSignedUrl(shot.dataset.shot, 600);
+    if (r.error) return toast('Erro: ' + r.error.message);
+    window.open(r.data.signedUrl, '_blank', 'noopener');
+    return;
+  }
+  const btn = e.target.closest('[data-save]');
+  if (!btn) return;
+  const tr = btn.closest('tr');
+  const agent = $('sugAgent').value.trim();
+  if (!agent) return toast('Escreva seu nome no campo "Seu nome".');
+  try { localStorage.setItem('velo-agent', agent); } catch { /* ok */ }
+  const st = tr.querySelector('[data-st]').value;
+  btn.disabled = true;
+  const { error } = await sb.rpc('admin_set_suggestion_status', { p_id: tr.dataset.sug, p_status: st, p_note: tr.querySelector('[data-note]').value, p_agent_name: agent });
+  btn.disabled = false;
+  if (error) return toast('Erro: ' + error.message);
+  toast(st === 'aprovada' || st === 'lancada' ? 'Salvo. Quem sugeriu foi avisado no celular.' : 'Salvo.');
+  loadSuggestions();
+});
+['sugStatus', 'sugCat', 'sugDays'].forEach((id) => $(id).addEventListener('change', loadSuggestions));
+
+/* ---------------- saldo devedor (Velo 25) ---------------- */
+async function loadDebts() {
+  const [cfg, list] = await Promise.all([
+    sb.from('fare_settings').select('debt_mode,debt_limit_cents,debt_grace_days,velo_pix_key,velo_pix_name').eq('id', 1).single(),
+    sb.rpc('admin_driver_debts'),
+  ]);
+  if (list.error) { $('debtTable').innerHTML = `<tr><td colspan="6" class="small">Rode no Supabase o SQL "Velo 25 - Chamadas preferencias e saldo devedor". (${esc(list.error.message)})</td></tr>`; return; }
+  const f = $('debtForm');
+  if (cfg.data) {
+    f.mode.value = cfg.data.debt_mode; f.limit.value = (cfg.data.debt_limit_cents / 100).toFixed(2);
+    f.grace.value = cfg.data.debt_grace_days; f.pix_key.value = cfg.data.velo_pix_key || ''; f.pix_name.value = cfg.data.velo_pix_name || '';
+  }
+  const R = (c) => 'R$ ' + (c / 100).toFixed(2).replace('.', ',');
+  const rows = list.data || [];
+  $('debtTable').innerHTML = rows.length ? rows.map((d) => `<tr><td><b>${esc(d.name || 'Motorista')}</b></td><td>${esc(d.phone || '')}</td>
+      <td>${R(d.current_week_cents)}</td><td>${R(d.closed_open_cents)}</td>
+      <td>${d.overdue_cents ? `<b style="color:var(--red)">${R(d.overdue_cents)}</b>` : '—'}</td>
+      <td>${d.blocked ? '<span class="tag t-blocked">Corridas pausadas</span>' : d.overdue_cents ? '<span class="tag t-pending">Em atraso</span>' : '<span class="tag t-approved">Em dia</span>'}</td></tr>`).join('')
+    : '<tr><td colspan="6" class="small">Nenhum motorista com valor a acertar.</td></tr>';
+}
+$('debtForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = e.target;
+  const { error } = await sb.rpc('admin_set_debt_rules', {
+    p_mode: f.mode.value, p_limit_cents: Math.round(Number(f.limit.value || 0) * 100), p_grace_days: Number(f.grace.value || 0),
+    p_pix_key: f.pix_key.value, p_pix_name: f.pix_name.value,
+  });
+  toast(error ? 'Erro: ' + error.message : 'Regra salva.');
+  loadDebts();
+});
+
+/* ---------------- mapa ao vivo ---------------- */
+let liveMap = null, liveMarkers = [], liveTimer = null;
+function loadMapLib() {
+  if (window.maplibregl) return Promise.resolve();
+  return new Promise((ok, fail) => {
+    const css = document.createElement('link');
+    css.rel = 'stylesheet'; css.href = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css';
+    document.head.appendChild(css);
+    const js = document.createElement('script');
+    js.src = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js';
+    js.onload = ok; js.onerror = fail;
+    document.head.appendChild(js);
+  });
+}
+function pin(color, label) {
+  const el = document.createElement('div');
+  el.style.cssText = `width:16px;height:16px;border-radius:50%;background:${color};border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)`;
+  el.title = label;
+  return el;
+}
+async function refreshLiveMap() {
+  if (!liveMap) return;
+  const [dq, rq] = await Promise.all([
+    sb.from('drivers').select('id, lat, lng, location_updated_at, profile:profiles!drivers_id_fkey(full_name), vehicles(plate, model, color)').eq('is_online', true).not('lat', 'is', null),
+    sb.from('rides').select('id, status, driver_id, origin_lat, origin_lng, origin_address').in('status', ['requested', 'accepted', 'arriving', 'in_progress'])
+  ]);
+  liveMarkers.forEach((m) => m.remove()); liveMarkers = [];
+  const busy = new Set((rq.data || []).filter((x) => x.driver_id).map((x) => x.driver_id));
+  const online = dq.data || [];
+  online.forEach((d) => {
+    const v = one(d.vehicles);
+    const inRide = busy.has(d.id);
+    const label = `${d.profile?.full_name || 'Motorista'}${v ? ' · ' + v.model + ' ' + v.plate : ''}`;
+    const m = new maplibregl.Marker({ element: pin(inRide ? '#F5A524' : '#00CD95', label) })
+      .setLngLat([d.lng, d.lat])
+      .setPopup(new maplibregl.Popup({ offset: 12 }).setHTML(`<b>${esc(label)}</b><br>${inRide ? 'Em corrida' : 'Livre'} · posição ${dt(d.location_updated_at)}`))
+      .addTo(liveMap);
+    liveMarkers.push(m);
+  });
+  const waiting = (rq.data || []).filter((x) => x.status === 'requested');
+  waiting.forEach((x) => {
+    const m = new maplibregl.Marker({ element: pin('#3B82F6', 'Passageiro esperando') })
+      .setLngLat([x.origin_lng, x.origin_lat])
+      .setPopup(new maplibregl.Popup({ offset: 12 }).setHTML(`<b>Passageiro esperando</b><br>${esc(x.origin_address || '')}`))
+      .addTo(liveMap);
+    liveMarkers.push(m);
+  });
+  // avisos dos motoristas (Velo 21)
+  const rr = await sb.rpc('admin_road_reports');
+  const RR = { transito: ['Trânsito', '#E5394A'], policia: ['Polícia', '#3D5AFE'], acidente: ['Acidente', '#E5394A'], perigo: ['Perigo', '#FFA800'], fechamento: ['Rua fechada', '#FFA800'], faixa: ['Faixa fechada', '#FFA800'], mapa: ['Problema no mapa', '#9B59B6'], tempo: ['Mau tempo', '#3D5AFE'] };
+  const activeRR = (rr.data || []).filter((x) => x.active);
+  activeRR.forEach((x) => {
+    const [lb, cor] = RR[x.kind] || [x.kind, '#888'];
+    const el = document.createElement('div');
+    el.style.cssText = `width:14px;height:14px;transform:rotate(45deg);background:${cor};border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4)`;
+    el.title = lb;
+    const m = new maplibregl.Marker({ element: el }).setLngLat([x.lng, x.lat])
+      .setPopup(new maplibregl.Popup({ offset: 10 }).setHTML(`<b>${esc(lb)}</b><br>por ${esc(x.reporter || 'motorista')} · ${dt(x.created_at)}${x.note ? '<br>' + esc(x.note) : ''}<br>${x.confirms} confirmação(ões)`))
+      .addTo(liveMap);
+    liveMarkers.push(m);
+  });
+  const mapIssues = (rr.data || []).filter((x) => x.kind === 'mapa' && x.active);
+  $('mapIssues').innerHTML = mapIssues.length ? '<h4 style="margin:14px 0 6px">Problemas no mapa avisados pelos motoristas</h4>' + mapIssues.map((x) => `<div class="small" style="padding:6px 0;border-top:1px solid var(--line,#eee)"><b>${esc(x.reporter || 'Motorista')}</b> · ${dt(x.created_at)} · <a href="https://www.openstreetmap.org/?mlat=${x.lat}&mlon=${x.lng}#map=18/${x.lat}/${x.lng}" target="_blank" rel="noopener">ver no mapa</a>${x.note ? ' · ' + esc(x.note) : ''}</div>`).join('') : '';
+  $('mapStats').innerHTML = `<span><b style="color:#E5394A">◆</b> Avisos na rua: <b>${activeRR.filter((x) => x.kind !== 'mapa').length}</b></span><span><b style="color:#00CD95">●</b> Livres: <b>${online.length - busy.size}</b></span>
+    <span><b style="color:#F5A524">●</b> Em corrida: <b>${busy.size}</b></span>
+    <span><b style="color:#3B82F6">●</b> Esperando motorista: <b>${waiting.length}</b></span>
+    <span>Atualizado ${new Date().toLocaleTimeString('pt-BR')}</span>`;
+}
+async function openLiveMap() {
+  try { await loadMapLib(); } catch { $('mapStats').textContent = 'Não foi possível carregar o mapa. Verifique a internet.'; return; }
+  if (!liveMap) {
+    const dark = document.documentElement.dataset.theme === 'dark';
+    liveMap = new maplibregl.Map({
+      container: 'liveMap',
+      style: `https://tiles.openfreemap.org/styles/${dark ? 'dark' : 'positron'}`,
+      center: [-35.21, -5.81], zoom: 11.5
+    });
+    liveMap.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+  } else liveMap.resize();
+  refreshLiveMap();
+  clearInterval(liveTimer);
+  liveTimer = setInterval(() => { if (view === 'mapa' && !document.hidden) refreshLiveMap(); }, 20000);
+}
+
+/* ---------------- navegação e interface ---------------- */
+const navLinks = () => document.querySelectorAll('#side nav a[data-view]');
+function go(v) {
+  view = v;
+  navLinks().forEach((x) => x.classList.toggle('on', x.dataset.view === v));
+  VIEWS.forEach((x) => $('v-' + x).classList.toggle('hidden', x !== v));
+  const label = document.querySelector(`#side nav a[data-view="${v}"]`).dataset.label;
+  $('title').textContent = label; $('crumb').textContent = label;
+  document.body.classList.remove('menu');
+  try { history.replaceState(null, '', '#' + v); } catch { /* ok */ }
+  window.scrollTo({ top: 0 });
+  if (v === 'mapa') openLiveMap(); else clearInterval(liveTimer);
+  clearInterval(supTimer);
+  if (v === 'sugestoes') loadSuggestions();
+  if (v === 'acerto') loadDebts();
+  if (v === 'atendimento') { loadSupport(); supTimer = setInterval(() => { if (!document.hidden) loadSupport(); }, 15000); }
+}
+navLinks().forEach((a) => { a.title = a.dataset.label; a.addEventListener('click', () => go(a.dataset.view)); });
+$('alertBannerBtn').addEventListener('click', () => go('alertas'));
+$('bell').addEventListener('click', () => go('alertas'));
+$('fStatus').addEventListener('change', renderDrivers);
+$('fBusca').addEventListener('input', renderDrivers);
+$('refresh').addEventListener('click', loadAll);
+$('menuBtn').addEventListener('click', () => document.body.classList.add('menu'));
+$('overlay').addEventListener('click', () => document.body.classList.remove('menu'));
+$('collapseBtn').addEventListener('click', () => {
+  const on = document.documentElement.classList.toggle('collapsed');
+  try { localStorage.setItem('velo-collapsed', on ? '1' : '0'); } catch { /* ok */ }
+});
+function syncThemeIcon() { $('themeIc').setAttribute('href', document.documentElement.dataset.theme === 'light' ? '#i-moon' : '#i-sun'); }
+$('themeBtn').addEventListener('click', () => {
+  const t = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+  document.documentElement.dataset.theme = t; syncThemeIcon();
+  try { localStorage.setItem('velo-theme', t); } catch { /* ok */ }
+});
+syncThemeIcon();
+const startView = location.hash.slice(1);
+if (VIEWS.includes(startView)) go(startView);
+
+/* paleta Ctrl+K */
+let cmdSel = 0, cmdItems = [];
+function cmdRender() {
+  const q = $('cmdIn').value.trim().toLowerCase();
+  cmdItems = [...navLinks()].map((a) => ({ v: a.dataset.view, l: a.dataset.label, i: a.querySelector('use').getAttribute('href') }))
+    .filter((x) => !q || x.l.toLowerCase().includes(q) || x.v.includes(q));
+  cmdSel = Math.min(cmdSel, Math.max(0, cmdItems.length - 1));
+  $('cmdList').innerHTML = cmdItems.map((x, i) => `<li data-v="${x.v}" class="${i === cmdSel ? 'sel' : ''}"><svg class="ic"><use href="${x.i}"/></svg>${esc(x.l)}${x.v === view ? '<small>aberta</small>' : ''}</li>`).join('')
+    || '<li>Nada encontrado</li>';
+}
+function cmdOpen() { $('cmdk').classList.remove('hidden'); $('cmdIn').value = ''; cmdSel = 0; cmdRender(); $('cmdIn').focus(); }
+function cmdClose() { $('cmdk').classList.add('hidden'); }
+$('cmdBtn').addEventListener('click', cmdOpen);
+$('cmdIn').addEventListener('input', () => { cmdSel = 0; cmdRender(); });
+$('cmdList').addEventListener('click', (e) => { const li = e.target.closest('li[data-v]'); if (li) { go(li.dataset.v); cmdClose(); } });
+$('cmdk').addEventListener('click', (e) => { if (e.target.id === 'cmdk') cmdClose(); });
+document.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && !$('app').classList.contains('hidden')) { e.preventDefault(); cmdOpen(); return; }
+  if ($('cmdk').classList.contains('hidden')) return;
+  if (e.key === 'Escape') cmdClose();
+  else if (e.key === 'ArrowDown') { e.preventDefault(); cmdSel = (cmdSel + 1) % Math.max(1, cmdItems.length); cmdRender(); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); cmdSel = (cmdSel - 1 + cmdItems.length) % Math.max(1, cmdItems.length); cmdRender(); }
+  else if (e.key === 'Enter' && cmdItems[cmdSel]) { go(cmdItems[cmdSel].v); cmdClose(); }
+});
+
+$('loginForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  $('loginBtn').disabled = true; $('loginErr').textContent = '';
+  const { error } = await sb.auth.signInWithPassword({ email: $('email').value.trim(), password: $('senha').value });
+  $('loginBtn').disabled = false;
+  if (error) { $('loginErr').textContent = /invalid/i.test(error.message) ? 'E-mail ou senha incorretos.' : error.message; return; }
+  $('senha').value = '';
+  boot();
+});
+const out = async () => { clearInterval(timer); if (channel) sb.removeChannel(channel); await sb.auth.signOut(); show('login'); };
+$('logout').addEventListener('click', out);
+$('logout2').addEventListener('click', out);
+$('retryAdmin').addEventListener('click', boot);
+
+boot();
+</script>
+</body>
+</html>

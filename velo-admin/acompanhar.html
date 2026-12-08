@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Acompanhar corrida · VELO</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+  :root { --ink:#111418; --muted:#5C6573; --brand:#007F5B; --bright:#00CD95; --border:#E2E5EA; --surface:#F6F7F9; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:#fff; }
+  #map { position:absolute; inset:0 0 auto 0; height:62vh; }
+  .sheet { position:absolute; left:0; right:0; bottom:0; min-height:40vh; background:#fff; border-radius:20px 20px 0 0;
+           box-shadow:0 -6px 24px rgba(0,0,0,.12); padding:18px 18px 28px; z-index:1000; }
+  .logo { font-weight:800; letter-spacing:-.5px; font-size:22px; }
+  .status { display:inline-block; margin-top:6px; padding:6px 12px; border-radius:999px; background:#E3F5EE; color:var(--brand); font-weight:700; font-size:14px; }
+  .status.done { background:var(--surface); color:var(--muted); }
+  .row { display:flex; gap:12px; align-items:center; margin-top:16px; }
+  .avatar { width:44px; height:44px; border-radius:50%; background:var(--ink); color:#fff; display:grid; place-items:center; font-weight:700; }
+  .plate { margin-left:auto; border:2px solid var(--ink); border-radius:6px; padding:4px 8px; font-weight:800; letter-spacing:1px; }
+  .route { margin-top:16px; border-top:1px solid var(--border); padding-top:12px; font-size:15px; line-height:1.6; }
+  .muted { color:var(--muted); font-size:13px; }
+  .center { text-align:center; padding-top:30vh; }
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div class="sheet" id="sheet"><div class="logo">velo</div><p class="muted">Carregando a corrida…</p></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+  // Chave pública (publishable) — só lê o que a função get_shared_ride libera.
+  const SUPABASE_URL = 'https://cbltbesetfejymhkjkmz.supabase.co';
+  const KEY = 'sb_publishable_Sz4tD_Bk-YXCPE9OeUD6Mw_Ke5-sgyo';
+  const token = new URLSearchParams(location.search).get('t');
+  const LABEL = { requested:'Procurando motorista', accepted:'Motorista a caminho', arriving:'Motorista chegou',
+                  in_progress:'Em viagem', completed:'Corrida finalizada', cancelled:'Corrida cancelada' };
+  const sheet = document.getElementById('sheet');
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  const map = L.map('map', { zoomControl:false, attributionControl:true }).setView([-5.79, -35.21], 13);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom:19, attribution:'© OpenStreetMap' }).addTo(map);
+  const dot = (color, size) => L.divIcon({ className:'', iconSize:[size,size],
+    html:`<div style="width:${size}px;height:${size}px;border-radius:50%;background:${color};border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3)"></div>` });
+  let mOrigin, mDest, mCar, fitted = false;
+
+  function place(marker, lat, lng, icon) {
+    if (lat == null || lng == null) return marker;
+    if (marker) { marker.setLatLng([lat, lng]); return marker; }
+    return L.marker([lat, lng], { icon }).addTo(map);
+  }
+
+  async function load() {
+    if (!token) { sheet.innerHTML = '<div class="logo">velo</div><p>Link inválido.</p>'; return; }
+    try {
+      const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/get_shared_ride`, {
+        method:'POST', headers:{ apikey:KEY, Authorization:`Bearer ${KEY}`, 'Content-Type':'application/json' },
+        body: JSON.stringify({ p_token: token })
+      });
+      const d = await r.json();
+      if (!r.ok || !d) {
+        sheet.innerHTML = '<div class="logo">velo</div><p>Este link expirou ou não existe.</p>';
+        clearInterval(timer); return;
+      }
+      const dr = d.driver || {}, vh = dr.vehicle || {};
+      const done = d.status === 'completed' || d.status === 'cancelled';
+      let html = `<div class="logo">velo</div><span class="status ${done ? 'done' : ''}">${esc(LABEL[d.status] || d.status)}</span>`;
+      if (dr.first_name) {
+        html += `<div class="row"><div class="avatar">${esc(dr.first_name[0])}</div>
+          <div><b>${esc(dr.first_name)}</b><div class="muted">${esc(vh.model || '')} ${esc(vh.color || '')}</div></div>
+          ${vh.plate ? `<div class="plate">${esc(vh.plate)}</div>` : ''}</div>`;
+      }
+      if (d.origin) html += `<div class="route">● ${esc(d.origin)}<br>■ ${esc(d.destination)}</div>`;
+      html += `<p class="muted">Atualiza sozinho a cada 10 segundos. O telefone do motorista não é exibido.</p>`;
+      sheet.innerHTML = html;
+      if (done) { clearInterval(timer); return; }
+
+      mOrigin = place(mOrigin, d.origin_lat, d.origin_lng, dot('#00CD95', 18));
+      mDest = place(mDest, d.dest_lat, d.dest_lng, dot('#111418', 18));
+      mCar = place(mCar, dr.lat, dr.lng, dot('#FFD200', 24));
+      if (!fitted) {
+        const pts = [mOrigin, mDest, mCar].filter(Boolean).map((m) => m.getLatLng());
+        if (pts.length) { map.fitBounds(L.latLngBounds(pts).pad(0.3)); fitted = true; }
+      } else if (mCar && d.status !== 'requested') {
+        map.panTo(mCar.getLatLng());
+      }
+    } catch (e) {
+      // sem internet: tenta de novo no próximo ciclo
+    }
+  }
+  const timer = setInterval(load, 10000);
+  load();
+</script>
+</body>
+</html>
