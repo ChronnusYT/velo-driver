@@ -1,0 +1,785 @@
+import { router } from "expo-router";
+import { useEffect, useRef, useState } from "react";
+import {
+  ActivityIndicator,
+  Alert,
+  KeyboardAvoidingView,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Vibration,
+  View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+
+import { PanicButton } from "@/components/panic-button";
+import { PixPayCard } from "@/components/pix-pay-card";
+import { RateRide } from "@/components/rate-ride";
+import { RideMap } from "@/components/ride-map";
+import {
+  Avatar,
+  Badge,
+  Button,
+  Card,
+  Icon,
+  Logo,
+  Plate,
+  RideSteps,
+  Route,
+  Row,
+  Segmented,
+  T,
+  colors,
+  fonts,
+  radius,
+} from "@/components/ui";
+import { useActiveRide } from "@/hooks/use-active-ride";
+import { useNavigation } from "@/hooks/use-navigation";
+import { useAuth } from "@/lib/auth";
+import { money, paymentLabel, shortAddress, statusLabel } from "@/lib/format";
+import { getCurrentPosition, reverseGeocode } from "@/lib/geo";
+import { fetchRouteVia, type RoutePlan } from "@/lib/route";
+import { errorMessage, supabase } from "@/lib/supabase";
+import { BelongingsReminder } from "@/components/belongings";
+import { CancelSheet, PASSENGER_REASONS } from "@/components/cancel-sheet";
+import { DraggableSheet } from "@/components/draggable-sheet";
+import { useSettings } from "@/lib/settings";
+import { clearTripDraft, getRecentPlaces, kmBetween, kmLabel, setTripDraft, useTripDraft } from "@/lib/trip-draft";
+import { shareRide } from "@/lib/share";
+import type { CategoryFare, FareEstimate, NearbyCar, PaymentMethod, Place } from "@/lib/types";
+
+export default function PassengerHome() {
+  const { session, profile } = useAuth();
+  const { ride, finishedRide, clearFinished, refresh } = useActiveRide(
+    session?.user.id,
+    "passenger",
+  );
+
+  const [origin, setOrigin] = useState<Place | null>(null);
+  // altura visível da barra de baixo (o mapa centraliza acima dela)
+  const [sheetVisible, setSheetVisible] = useState(260);
+  const [destination, setDestination] = useState<Place | null>(null);
+  // paradas no caminho (até 2), vindas da tela "Planeje sua viagem" (Velo 23)
+  const [stops, setStops] = useState<Place[]>([]);
+  const draft = useTripDraft();
+  const [recent, setRecent] = useState<Place[]>(() => getRecentPlaces());
+  const [estimateState, setEstimateState] = useState<{
+    key: string;
+    value: FareEstimate;
+  } | null>(null);
+  const prefs = useSettings();
+  const [payment, setPayment] = useState<PaymentMethod>(prefs.defaultPayment);
+  const [category, setCategory] = useState("carro");
+  const [faresState, setFaresState] = useState<{ key: string; list: CategoryFare[] } | null>(null);
+  const [cars, setCars] = useState<NearbyCar[]>([]);
+  const [busy, setBusy] = useState(false);
+
+  // posição atual = embarque
+  useEffect(() => {
+    getCurrentPosition()
+      .then(async (p) =>
+        setOrigin({ ...p, address: await reverseGeocode(p.lat, p.lng) }),
+      )
+      .catch((e) => Alert.alert("Localização", errorMessage(e)));
+  }, []);
+
+  // volta da tela "Planeje sua viagem": aplica embarque, paradas e destino escolhidos
+  useEffect(() => {
+    if (!draft.destination) return;
+    const t = setTimeout(() => {
+      if (draft.origin) setOrigin(draft.origin);
+      setStops(draft.stops);
+      setDestination(draft.destination);
+      setRecent(getRecentPlaces());
+    }, 0);
+    return () => clearTimeout(t);
+  }, [draft.version, draft.destination, draft.origin, draft.stops]);
+
+  function changeDestination() {
+    setDestination(null);
+    setStops([]);
+    clearTripDraft();
+  }
+
+  function openPlanner() {
+    if (origin) setTripDraft({ origin, stops: [], destination: null });
+    router.push("/destino");
+  }
+
+  // estimativa de preço (só vale para a origem/destino atuais)
+  const stopsKey = stops.map((p) => `${p.lat},${p.lng}`).join("|");
+  const routeKey =
+    origin && destination
+      ? `${origin.lat},${origin.lng}>${stopsKey}>${destination.lat},${destination.lng}`
+      : "";
+  const estimate =
+    estimateState && estimateState.key === routeKey
+      ? estimateState.value
+      : null;
+
+  useEffect(() => {
+    if (!origin || !destination) return;
+    const key = routeKey;
+    const args = {
+      p_origin_lat: origin.lat,
+      p_origin_lng: origin.lng,
+      p_dest_lat: destination.lat,
+      p_dest_lng: destination.lng,
+    };
+    // v3 (Velo 23) soma as paradas; sem ela, v2 (dinâmica) e depois v1
+    supabase.rpc("estimate_fares_v3", { ...args, p_stops: stops }).then(async ({ data, error }) => {
+      if (error && !stops.length) ({ data, error } = await supabase.rpc("estimate_fares_v2", args));
+      if (error && !stops.length) ({ data, error } = await supabase.rpc("estimate_fares", args));
+      if (!error && Array.isArray(data) && data.length) setFaresState({ key, list: data as CategoryFare[] });
+    });
+    supabase
+      .rpc("estimate_fare", {
+        p_origin_lat: origin.lat,
+        p_origin_lng: origin.lng,
+        p_dest_lat: destination.lat,
+        p_dest_lng: destination.lng,
+      })
+      .then(({ data }) => {
+        const row = Array.isArray(data) ? data[0] : data;
+        if (row) setEstimateState({ key, value: row as FareEstimate });
+      });
+  }, [origin, destination, stops, routeKey]);
+
+  const fares = faresState && faresState.key === routeKey ? faresState.list : null;
+  const chosen = fares?.find((f) => f.category === category) ?? null;
+  const price = chosen ? chosen.fare_cents : estimate?.fare_cents;
+
+  useEffect(() => {
+    if (!origin || ride) return;
+    const load = () =>
+      supabase.rpc("nearby_drivers", { p_lat: origin.lat, p_lng: origin.lng }).then(({ data, error }) => {
+        if (!error) setCars((data as NearbyCar[]) ?? []);
+      });
+    load();
+    const t = setInterval(load, 30000);
+    return () => clearInterval(t);
+  }, [origin, ride]);
+
+  // tempo até o carro livre mais próximo (25 km/h, ruas x 1,3)
+  const nearestMin = (() => {
+    if (!origin || !cars.length) return null;
+    const km = Math.min(
+      ...cars.map((c) => {
+        const r = Math.PI / 180;
+        const dLat = (c.lat - origin.lat) * r;
+        const dLng = (c.lng - origin.lng) * r;
+        const h = Math.sin(dLat / 2) ** 2 + Math.cos(origin.lat * r) * Math.cos(c.lat * r) * Math.sin(dLng / 2) ** 2;
+        return 12742 * Math.asin(Math.sqrt(h));
+      }),
+    );
+    return Math.max(1, Math.round(((km * 1.3) / 25) * 60));
+  })();
+
+  // rota real pelas ruas na tela de confirmação
+  const [preview, setPreview] = useState<{
+    key: string;
+    plan: RoutePlan;
+  } | null>(null);
+  useEffect(() => {
+    if (!origin || !destination || ride) return;
+    const key = routeKey;
+    let alive = true;
+    fetchRouteVia([origin, ...stops, destination]).then((plan) => {
+      if (alive && plan) setPreview({ key, plan });
+    });
+    return () => {
+      alive = false;
+    };
+  }, [origin, destination, ride, stops, routeKey]);
+  const previewPlan = preview && preview.key === routeKey ? preview.plan : null;
+
+  async function chooseOnMap(p: { lat: number; lng: number }) {
+    if (ride) return;
+    setDestination({ ...p, address: await reverseGeocode(p.lat, p.lng) });
+  }
+
+  async function requestRide() {
+    if (!origin || !destination) return;
+    setBusy(true);
+    // se o endereço de embarque ficou vazio ao abrir o app, busca de novo agora
+    let originAddress = origin.address;
+    if (!originAddress) {
+      originAddress = await reverseGeocode(origin.lat, origin.lng);
+      if (originAddress) setOrigin({ ...origin, address: originAddress });
+    }
+    const base = {
+      p_origin_lat: origin.lat,
+      p_origin_lng: origin.lng,
+      p_origin_address: originAddress,
+      p_dest_lat: destination.lat,
+      p_dest_lng: destination.lng,
+      p_dest_address: destination.address,
+      p_payment_method: payment,
+    };
+    let { error } = await supabase.rpc("request_ride_v3", { ...base, p_category: category, p_stops: stops });
+    // servidor sem o Velo 23 (paradas): pede pela v2, só se não houver parada
+    if (error && /request_ride_v3|PGRST202|function/i.test(error.message) && !stops.length) {
+      ({ error } = await supabase.rpc("request_ride_v2", { ...base, p_category: category }));
+    }
+    // servidor ainda sem a Velo 11: pede como Carro pela função antiga
+    if (error && /request_ride_v2|PGRST202|function/i.test(error.message) && category === "carro") {
+      ({ error } = await supabase.rpc("request_ride", base));
+    }
+    setBusy(false);
+    if (error && /pendência/i.test(error.message))
+      return Alert.alert("Corrida pendente", errorMessage(error), [
+        { text: "Agora não", style: "cancel" },
+        { text: "Ver Velo Cash", onPress: () => router.push("/velocash") },
+      ]);
+    if (error)
+      return Alert.alert("Não foi possível pedir", errorMessage(error));
+    setDestination(null);
+    setStops([]);
+    clearTripDraft();
+    refresh();
+  }
+
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const [cancelBusy, setCancelBusy] = useState(false);
+  const driverPosForNear =
+    ride?.driver?.lat != null && ride.driver.lng != null ? { lat: ride.driver.lat, lng: ride.driver.lng } : null;
+  // perto do destino: aviso do servidor (Velo 13) ou faltando ~400 m na rota
+  const nearDest =
+    ride?.status === "in_progress" &&
+    (Boolean(ride.near_dest_at) ||
+      (driverPosForNear != null &&
+        distKm(driverPosForNear, { lat: ride.dest_lat, lng: ride.dest_lng }) < 0.4));
+  const warnedNear = useRef<string | null>(null);
+  useEffect(() => {
+    if (!nearDest || !ride || warnedNear.current === ride.id) return;
+    warnedNear.current = ride.id;
+    Vibration.vibrate([0, 300, 150, 300]);
+  }, [nearDest, ride]);
+  function cancelRide() {
+    if (!ride) return;
+    // procurando motorista: cancela direto, sem motivo
+    if (ride.status === "requested") {
+      return Alert.alert("Parar de procurar?", "Seu pedido será cancelado.", [
+        { text: "Continuar procurando", style: "cancel" },
+        { text: "Cancelar pedido", style: "destructive", onPress: () => doCancel("Desistiu antes do aceite") },
+      ]);
+    }
+    setCancelOpen(true);
+  }
+  async function doCancel(reason: string) {
+    if (!ride) return;
+    setCancelBusy(true);
+    let { error } = await supabase.rpc("cancel_ride_v2", { p_ride_id: ride.id, p_reason: reason });
+    if (error && /cancel_ride_v2|PGRST202/i.test(error.message)) {
+      ({ error } = await supabase.rpc("cancel_ride", { p_ride_id: ride.id, p_reason: reason }));
+    }
+    setCancelBusy(false);
+    if (error) return Alert.alert("Não foi possível cancelar", errorMessage(error));
+    setCancelOpen(false);
+    refresh();
+  }
+
+  const mapOrigin = ride
+    ? { lat: ride.origin_lat, lng: ride.origin_lng }
+    : origin;
+  const mapDest = ride
+    ? { lat: ride.dest_lat, lng: ride.dest_lng }
+    : destination;
+  // corrida aceita: rota do motorista até o embarque; em viagem: até o destino (sem voz para o passageiro)
+  const rideTarget = ride
+    ? ride.status === "in_progress"
+      ? { lat: ride.dest_lat, lng: ride.dest_lng }
+      : ["accepted", "arriving"].includes(ride.status)
+        ? { lat: ride.origin_lat, lng: ride.origin_lng }
+        : null
+    : null;
+  const liveDriver =
+    ride?.driver?.lat != null && ride.driver.lng != null
+      ? { lat: ride.driver.lat, lng: ride.driver.lng }
+      : null;
+  const { plan: ridePlan } = useNavigation(rideTarget, liveDriver, false);
+  const mapRoute = ride ? ridePlan?.path : previewPlan?.path;
+  const driverPos =
+    ride?.driver?.lat != null && ride.driver.lng != null
+      ? { lat: ride.driver.lat, lng: ride.driver.lng }
+      : null;
+  const firstName = (profile?.full_name ?? "").split(" ")[0];
+
+  return (
+    <KeyboardAvoidingView
+      style={{ flex: 1, backgroundColor: colors.bg }}
+      behavior="padding"
+    >
+      <View style={{ flex: 1 }}>
+        <RideMap
+          origin={mapOrigin}
+          destination={mapDest}
+          driver={driverPos}
+          route={mapRoute}
+          cars={ride ? null : cars}
+          look={prefs.mapType}
+          traffic={prefs.traffic}
+          onLongPress={chooseOnMap}
+          stops={ride ? (ride.stops ?? []) : stops}
+          bottomInset={sheetVisible + 16}
+        />
+
+        {/* barra superior flutuante */}
+        <SafeAreaView
+          edges={["top"]}
+          style={styles.topBar}
+          pointerEvents="box-none"
+        >
+          <Row gap={10} style={{ flex: 1 }}>
+            <Pressable
+              style={styles.menuBtn}
+              onPress={() => router.push("/conta")}
+              accessibilityRole="button"
+              accessibilityLabel="Abrir menu: perfil, corridas, pagamento e configurações"
+            >
+              <Icon name="menu" size={24} color={colors.text} />
+            </Pressable>
+            <View style={styles.hello}>
+              <Logo mark height={22} />
+              <T v="strong" numberOfLines={1}>
+                {firstName ? `Olá, ${firstName}` : "VELO"}
+              </T>
+            </View>
+          </Row>
+          {ride &&
+            ["accepted", "arriving", "in_progress"].includes(ride.status) && (
+              <PanicButton
+                rideId={ride.id}
+                plate={ride.driver?.vehicle?.plate}
+              />
+            )}
+        </SafeAreaView>
+      </View>
+
+      <DraggableSheet onVisibleHeight={setSheetVisible} expandWhen={destination ? `${destination.lat},${destination.lng}` : ride?.status ?? null}>
+        <View style={{ gap: 14 }}>
+          {finishedRide ? (
+            <RateRide
+              ride={finishedRide}
+              who="o motorista"
+              onDone={clearFinished}
+            />
+          ) : ride ? (
+            /* ---------------- corrida em andamento ---------------- */
+            <>
+              <View style={{ gap: 10 }}>
+                <Row style={{ justifyContent: "space-between" }}>
+                  <T v="h2" style={{ flex: 1 }}>{statusLabel[ride.status]}</T>
+                  {["requested", "accepted", "arriving"].includes(ride.status) ? (
+                    <Pressable
+                      onPress={cancelRide}
+                      accessibilityRole="button"
+                      accessibilityLabel="Cancelar corrida"
+                      hitSlop={8}
+                      style={styles.cancelChip}
+                    >
+                      <Icon name="close-circle-outline" size={16} color={colors.danger} />
+                      <T style={{ color: colors.danger, fontFamily: fonts.semibold, fontSize: 13 }}>Cancelar</T>
+                    </Pressable>
+                  ) : (
+                    <Badge
+                      label={paymentLabel[ride.payment_method]}
+                      tone="brand"
+                      icon="wallet-outline"
+                    />
+                  )}
+                </Row>
+                <CancelSheet
+                  visible={cancelOpen}
+                  title="Por que você quer cancelar?"
+                  warning={ride.status === "arriving" ? "O motorista já está no local de embarque." : "O motorista será avisado na hora."}
+                  reasons={PASSENGER_REASONS}
+                  busy={cancelBusy}
+                  onClose={() => setCancelOpen(false)}
+                  onConfirm={doCancel}
+                />
+                <RideSteps status={ride.status} />
+              </View>
+
+              {ride.status === "in_progress" && nearDest && <BelongingsReminder />}
+
+              {ride.payment_method === "pix" && ["arriving", "in_progress"].includes(ride.status) && ride.driver && (
+                <PixPayCard pix={ride.driver.pix} amountCents={ride.fare_cents} driverName={ride.driver.name} />
+              )}
+
+              {ride.status === "requested" && (
+                <Card
+                  style={{
+                    flexDirection: "row",
+                    alignItems: "center",
+                    gap: 12,
+                  }}
+                >
+                  <ActivityIndicator color={colors.brand} />
+                  <T v="caption" style={{ flex: 1 }}>
+                    Avisando os motoristas mais próximos. O parceiro VELO
+                    confere a rota antes de aceitar.
+                  </T>
+                </Card>
+              )}
+
+              {ride.driver && (
+                <Card style={{ gap: 14 }}>
+                  <Row gap={12}>
+                    <Avatar name={ride.driver.name} />
+                    <View style={{ flex: 1 }}>
+                      <T v="strong" numberOfLines={1}>
+                        {ride.driver.name}
+                      </T>
+                      <Row gap={4}>
+                        <Icon name="star" size={13} color={colors.cta} />
+                        <T v="caption">
+                          {Number(ride.driver.rating).toFixed(1)}
+                        </T>
+                        {ride.driver.vehicle && (
+                          <T v="caption" numberOfLines={1}>
+                            · {ride.driver.vehicle.model}{" "}
+                            {ride.driver.vehicle.color}
+                          </T>
+                        )}
+                      </Row>
+                    </View>
+                    {ride.driver.vehicle && (
+                      <Plate plate={ride.driver.vehicle.plate} />
+                    )}
+                  </Row>
+                  <Row>
+                    <Button
+                      title="Mensagem"
+                      icon="chatbubble-ellipses-outline"
+                      variant="secondary"
+                      size="md"
+                      style={{ flex: 1 }}
+                      onPress={() => router.push({ pathname: "/chat", params: { ride: ride.id } })}
+                    />
+                    <Button
+                      title="Compartilhar"
+                      icon="share-social-outline"
+                      variant="secondary"
+                      size="md"
+                      style={{ flex: 1 }}
+                      onPress={async () => {
+                        const err = await shareRide(ride.id, ride.driver?.name);
+                        if (err) Alert.alert("Compartilhar", err);
+                      }}
+                    />
+                  </Row>
+                </Card>
+              )}
+
+              <Card style={{ gap: 12 }}>
+                <Route
+                  from={shortAddress(ride.origin_address)}
+                  to={shortAddress(ride.dest_address)}
+                />
+                <Row style={{ justifyContent: "space-between" }}>
+                  <T v="caption">~{ride.est_minutes} min</T>
+                  <T v="money" style={{ fontSize: 22 }}>
+                    {money(ride.fare_cents)}
+                  </T>
+                </Row>
+              </Card>
+
+              {["requested", "accepted", "arriving"].includes(ride.status) && (
+                <Button
+                  title="Cancelar corrida"
+                  variant="ghost"
+                  size="md"
+                  onPress={cancelRide}
+                />
+              )}
+            </>
+          ) : destination ? (
+            /* ---------------- confirmar corrida ---------------- */
+            <>
+              <Row gap={10}>
+                <View style={styles.destSquare} />
+                <T v="strong" numberOfLines={1} style={{ flex: 1 }}>
+                  {shortAddress(destination.address)}
+                </T>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Trocar destino"
+                  onPress={changeDestination}
+                  hitSlop={10}
+                >
+                  <T v="strong" style={{ color: colors.brand, fontSize: 14 }}>
+                    Trocar
+                  </T>
+                </Pressable>
+              </Row>
+              {stops.length > 0 && (
+                <View style={{ gap: 4, marginTop: -4 }}>
+                  {stops.map((p, i) => (
+                    <Row key={i} gap={10}>
+                      <View style={styles.stopDot} />
+                      <T v="caption" numberOfLines={1} style={{ flex: 1 }}>
+                        Parada {i + 1}: {shortAddress(p.address)}
+                      </T>
+                    </Row>
+                  ))}
+                </View>
+              )}
+
+              <ScrollView style={{ maxHeight: 214 }} contentContainerStyle={{ gap: 8 }} nestedScrollEnabled>
+
+              {(fares ?? (estimate ? [{
+                category: "carro", name: "VELO Carro", description: "", active: true,
+                fare_cents: estimate.fare_cents, distance_km: estimate.distance_km,
+                est_minutes: estimate.est_minutes, drivers_nearby: cars.length, eta_minutes: nearestMin,
+              } as CategoryFare] : [])).map((f) => {
+                const on = f.category === category;
+                const icon = f.category === "moto" ? "bicycle" : f.category === "premium" ? "car-sport" : "car-outline";
+                return (
+                  <Pressable
+                    key={f.category}
+                    disabled={!f.active}
+                    onPress={() => setCategory(f.category)}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected: on, disabled: !f.active }}
+                    style={[styles.rideOption, on && styles.rideOptionOn, !f.active && { opacity: 0.5 }]}
+                  >
+                    <View style={styles.rideIcon}>
+                      <Icon name={icon} size={20} color="#fff" />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <T v="strong" style={{ fontSize: 15 }}>{f.name}</T>
+                      <T v="caption" numberOfLines={1} style={{ fontSize: 12 }}>
+                        {!f.active
+                          ? "Em breve"
+                          : f.eta_minutes != null
+                            ? `Chega em ~${f.eta_minutes} min`
+                            : "Sem motoristas por perto"}
+                      </T>
+                    </View>
+                    <T v="money" style={{ fontSize: 18 }}>{money(f.fare_cents)}</T>
+                  </Pressable>
+                );
+              })}
+              </ScrollView>
+              {Number(chosen?.surge_cents ?? 0) > 0 && (
+                <Row gap={8} style={styles.surgeNote}>
+                  <Icon name="flash" size={16} color="#7C3AED" />
+                  <T style={{ flex: 1, fontSize: 13, color: "#4C1D95" }}>
+                    Alta procura agora: inclui +{money(Number(chosen!.surge_cents))} que vai para o motorista.
+                  </T>
+                </Row>
+              )}
+              {!fares && !estimate && <ActivityIndicator color={colors.brand} />}
+
+              <Segmented<PaymentMethod>
+                value={payment}
+                onChange={setPayment}
+                options={[
+                  { key: "pix", label: "Pix", icon: "qr-code-outline" },
+                  { key: "cash", label: "Dinheiro", icon: "cash-outline" },
+                ]}
+              />
+
+              <Button
+                title={
+                  price != null
+                    ? `Confirmar ${chosen?.name ?? "VELO"} · ${money(price)}`
+                    : "Confirmar VELO"
+                }
+                onPress={requestRide}
+                loading={busy}
+                disabled={price == null || !origin || (chosen != null && !chosen.active)}
+              />
+            </>
+          ) : (
+            /* ---------------- para onde? ---------------- */
+            <>
+              <T v="title">Para onde vamos?</T>
+              <T v="caption">
+                {cars.length
+                  ? `${cars.length} ${cars.length === 1 ? "carro livre" : "carros livres"} por perto · o mais próximo a ~${nearestMin} min`
+                  : "Procurando carros por perto…"}
+              </T>
+              <Pressable
+                onPress={openPlanner}
+                accessibilityRole="button"
+                accessibilityLabel="Para onde? Abrir planejamento da viagem"
+                style={({ pressed }) => [styles.whereBar, pressed && { opacity: 0.85 }]}
+              >
+                <Icon name="search" size={22} color={colors.text} />
+                <T style={styles.whereTxt}>Para onde?</T>
+                <View style={styles.nowChip}>
+                  <Icon name="time-outline" size={16} color={colors.text} />
+                  <T style={{ fontFamily: fonts.semibold, fontSize: 14 }}>Agora</T>
+                </View>
+              </Pressable>
+              <Row gap={8}>
+                <View style={[styles.originDot]} />
+                <T v="caption" numberOfLines={1} style={{ flex: 1 }}>
+                  Embarque:{" "}
+                  {origin ? shortAddress(origin.address) : "obtendo sua localização…"}
+                </T>
+              </Row>
+              {recent.slice(0, 3).map((r) => (
+                <Pressable
+                  key={`${r.lat},${r.lng}`}
+                  accessibilityRole="button"
+                  onPress={() => {
+                    setStops([]);
+                    setDestination(r);
+                  }}
+                  style={({ pressed }) => [styles.result, pressed && { backgroundColor: colors.surface }]}
+                >
+                  <View style={styles.resultIcon}>
+                    <Icon name="time-outline" size={18} color={colors.text} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <T v="strong" numberOfLines={1}>
+                      {r.address.split(",")[0]}
+                    </T>
+                    <T v="caption" numberOfLines={1}>
+                      {origin ? `${kmLabel(kmBetween(origin, r))} · ` : ""}
+                      {r.address.split(",").slice(1, 3).join(",").trim()}
+                    </T>
+                  </View>
+                </Pressable>
+              ))}
+              {recent.length === 0 && (
+                <T v="caption" style={{ fontSize: 12 }}>
+                  Dica: toque e segure no mapa para marcar o destino.
+                </T>
+              )}
+            </>
+          )}
+        </View>
+      </DraggableSheet>
+    </KeyboardAvoidingView>
+  );
+}
+
+const styles = StyleSheet.create({
+  topBar: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    paddingHorizontal: 16,
+    paddingTop: 8,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  menuBtn: {
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+    backgroundColor: colors.bg,
+    alignItems: "center",
+    justifyContent: "center",
+    elevation: 4,
+    shadowColor: "#000",
+    shadowOpacity: 0.15,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+  },
+  surgeNote: { backgroundColor: "#F3EEFF", borderRadius: radius.md, paddingHorizontal: 12, paddingVertical: 8 },
+  cancelChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+    backgroundColor: "#FDECEC",
+  },
+  destSquare: { width: 10, height: 10, backgroundColor: colors.ink, borderRadius: 2 },
+  stopDot: { width: 9, height: 9, borderRadius: 5, borderWidth: 2, borderColor: colors.ink, marginLeft: 1 },
+  whereBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    backgroundColor: colors.surface,
+    borderRadius: 999,
+    paddingLeft: 18,
+    paddingRight: 8,
+    height: 56,
+  },
+  whereTxt: { flex: 1, fontFamily: fonts.bold, fontSize: 20, color: colors.text },
+  nowChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: colors.bg,
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    height: 40,
+  },
+  hello: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    backgroundColor: colors.surface,
+    borderRadius: 999,
+    paddingLeft: 10,
+    paddingRight: 16,
+    height: 46,
+    borderWidth: 1,
+    borderColor: colors.border,
+    maxWidth: "60%",
+  },
+  rideOption: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: radius.lg,
+    borderWidth: 2,
+    borderColor: colors.border,
+    backgroundColor: colors.bg,
+  },
+  rideOptionOn: {
+    borderColor: colors.ink,
+    backgroundColor: colors.surface,
+  },
+  rideIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: colors.car,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  result: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 4,
+    borderRadius: 12,
+  },
+  resultIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: colors.surface,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  originDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: colors.brand,
+  },
+});
+
+/** Distância em linha reta (km). */
+function distKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
+  const r = Math.PI / 180;
+  const h =
+    Math.sin(((b.lat - a.lat) * r) / 2) ** 2 +
+    Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(((b.lng - a.lng) * r) / 2) ** 2;
+  return 12742 * Math.asin(Math.sqrt(h));
+}

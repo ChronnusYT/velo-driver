@@ -1,0 +1,89 @@
+// só os pesos usados (importar o pacote inteiro colocaria todas as fontes no app)
+import { Inter_400Regular } from '@expo-google-fonts/inter/400Regular';
+import { Inter_500Medium } from '@expo-google-fonts/inter/500Medium';
+import { Inter_600SemiBold } from '@expo-google-fonts/inter/600SemiBold';
+import { Inter_700Bold } from '@expo-google-fonts/inter/700Bold';
+import { SpaceGrotesk_600SemiBold } from '@expo-google-fonts/space-grotesk/600SemiBold';
+import { SpaceGrotesk_700Bold } from '@expo-google-fonts/space-grotesk/700Bold';
+import { useFonts } from 'expo-font';
+import { Stack } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+
+import { colors, fonts } from '@/components/ui';
+import { applyUpdateNow } from '@/lib/app-version';
+import { AuthProvider } from '@/lib/auth';
+// registra a tarefa de localização e o tratamento de notificações ao abrir o app
+import '@/lib/background-location';
+import '@/lib/notifications';
+
+SplashScreen.preventAutoHideAsync().catch(() => {});
+
+export default function RootLayout() {
+  const [loaded, error] = useFonts({
+    Inter_400Regular,
+    Inter_500Medium,
+    Inter_600SemiBold,
+    Inter_700Bold,
+    SpaceGrotesk_600SemiBold,
+    SpaceGrotesk_700Bold,
+  });
+
+  useEffect(() => {
+    if (loaded || error) SplashScreen.hideAsync().catch(() => {});
+  }, [loaded, error]);
+
+  // atualização automática: ao abrir, baixa e aplica na hora (sem fechar duas vezes)
+  useEffect(() => {
+    applyUpdateNow().catch(() => {});
+  }, []);
+
+  if (!loaded && !error) return null;
+
+  return (
+    <SafeAreaProvider>
+      <AuthProvider>
+        <StatusBar style="dark" />
+        <Stack
+          screenOptions={{
+            headerStyle: { backgroundColor: colors.bg },
+            headerTintColor: colors.text,
+            headerTitleStyle: { fontFamily: fonts.displaySemi, fontSize: 18 },
+            headerShadowVisible: false,
+            contentStyle: { backgroundColor: colors.bg },
+            animation: 'fade',
+          }}>
+          <Stack.Screen name="index" options={{ headerShown: false }} />
+          <Stack.Screen name="login" options={{ headerShown: false }} />
+          <Stack.Screen name="signup" options={{ title: 'Criar conta', headerBackTitle: 'Voltar' }} />
+          <Stack.Screen name="recuperar-senha" options={{ title: 'Recuperar senha', headerBackTitle: 'Voltar' }} />
+          <Stack.Screen name="passenger" options={{ headerShown: false }} />
+          <Stack.Screen name="driver" options={{ headerShown: false }} />
+          <Stack.Screen name="history" options={{ title: 'Minhas corridas', headerBackTitle: 'Voltar' }} />
+          <Stack.Screen name="ganhos" options={{ title: 'Ganhos e acerto', headerBackTitle: 'Voltar' }} />
+          <Stack.Screen name="carry" options={{ title: 'Velo Carry', headerBackTitle: 'Voltar' }} />
+          <Stack.Screen name="termos" options={{ title: 'Termos e privacidade', headerBackTitle: 'Voltar' }} />
+          <Stack.Screen name="chat" options={{ title: 'Chat da corrida', headerBackTitle: 'Voltar' }} />
+          <Stack.Screen name="menu" options={{ title: 'Menu', headerBackTitle: 'Voltar' }} />
+          <Stack.Screen name="conta" options={{ title: 'Menu', headerBackTitle: 'Voltar' }} />
+          <Stack.Screen name="velocash" options={{ title: 'Velo Cash', headerBackTitle: 'Voltar' }} />
+          <Stack.Screen name="beneficios" options={{ title: 'Velo Benefícios', headerBackTitle: 'Voltar' }} />
+          <Stack.Screen name="pix" options={{ title: 'Chave Pix', headerBackTitle: 'Voltar' }} />
+          <Stack.Screen name="suporte" options={{ title: 'Fale com a VELO', headerBackTitle: 'Voltar' }} />
+          <Stack.Screen name="sugestao" options={{ title: 'Sugerir melhoria', headerBackTitle: 'Voltar' }} />
+          <Stack.Screen name="solicitacoes" options={{ title: 'Solicitações', headerBackTitle: 'Voltar' }} />
+          <Stack.Screen name="preferencias-chamadas" options={{ title: 'Preferências de chamadas', headerBackTitle: 'Voltar' }} />
+          <Stack.Screen name="acerto" options={{ title: 'Acerto com a VELO', headerBackTitle: 'Voltar' }} />
+          <Stack.Screen name="destino" options={{ headerShown: false, animation: 'slide_from_bottom' }} />
+          <Stack.Screen name="config" options={{ title: 'Configurações', headerBackTitle: 'Voltar' }} />
+          <Stack.Screen name="perfil" options={{ title: 'Meu perfil', headerBackTitle: 'Voltar' }} />
+          <Stack.Screen name="veiculo" options={{ title: 'Veículo', headerBackTitle: 'Voltar' }} />
+          <Stack.Screen name="documentos" options={{ title: 'Documentos', headerBackTitle: 'Voltar' }} />
+          <Stack.Screen name="seguranca" options={{ title: 'Segurança e ajuda', headerBackTitle: 'Voltar' }} />
+        </Stack>
+      </AuthProvider>
+    </SafeAreaProvider>
+  );
+}

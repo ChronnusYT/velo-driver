@@ -1,0 +1,411 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import {
+  Camera,
+  GeoJSONSource,
+  Layer,
+  Map,
+  Marker,
+  UserLocation,
+  type CameraRef,
+  type LngLat,
+} from '@maplibre/maplibre-react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import { TrafficLightIcon } from './nav-banner';
+import { T, colors, fonts } from './ui';
+import { reportMeta, type RoadReport } from '@/lib/road-reports';
+
+type Point = { lat: number; lng: number; heading?: number | null } | null | undefined;
+
+const NATAL: LngLat = [-35.211, -5.7945];
+
+// Mapas do OpenStreetMap servidos pelo OpenFreeMap: grátis, sem chave e sem limite.
+// Para trocar de provedor (MapTiler, Stadia, Google no futuro) basta mudar estes endereços.
+const STYLES = {
+  velo: 'https://tiles.openfreemap.org/styles/positron', // claro e limpo, como Uber/99
+  padrao: 'https://tiles.openfreemap.org/styles/liberty', // colorido, com mais pontos
+  noite: 'https://tiles.openfreemap.org/styles/dark', // escuro, para dirigir à noite
+} as const;
+
+// 'satelite' ficou de fora: não há imagem de satélite gratuita; cai no visual VELO.
+export type MapLook = 'velo' | 'noite' | 'padrao' | 'satelite';
+
+/** Cor da zona pelo valor: amarelo, laranja, vermelho, roxo (como a Uber usa hoje). */
+function surgeColor(cents: number) {
+  if (cents >= 450) return { fill: 'rgba(124,58,237,0.22)', stroke: 'rgba(124,58,237,0.55)', pill: '#7C3AED' };
+  if (cents >= 300) return { fill: 'rgba(220,38,38,0.20)', stroke: 'rgba(220,38,38,0.5)', pill: '#DC2626' };
+  if (cents >= 150) return { fill: 'rgba(249,115,22,0.20)', stroke: 'rgba(249,115,22,0.5)', pill: '#EA580C' };
+  return { fill: 'rgba(250,204,21,0.24)', stroke: 'rgba(202,138,4,0.5)', pill: '#CA8A04' };
+}
+
+/** Círculo em metros como polígono (o MapLibre desenha áreas assim). */
+function circle(lat: number, lng: number, meters: number, props: Record<string, unknown>): GeoJSON.Feature {
+  const pts: [number, number][] = [];
+  const dLat = meters / 111320;
+  const dLng = meters / (111320 * Math.cos((lat * Math.PI) / 180));
+  for (let i = 0; i <= 40; i++) {
+    const a = (i / 40) * Math.PI * 2;
+    pts.push([lng + dLng * Math.cos(a), lat + dLat * Math.sin(a)]);
+  }
+  return { type: 'Feature', properties: props, geometry: { type: 'Polygon', coordinates: [pts] } };
+}
+
+const fc = (features: GeoJSON.Feature[]): GeoJSON.FeatureCollection => ({ type: 'FeatureCollection', features });
+
+/**
+ * Radar de chamadas: ondas suaves saindo do motorista enquanto procura corrida.
+ * Ciclo de 6 s, 2 ondas, raio máximo de ~350 m (proporcional à tela no zoom normal).
+ */
+const RADAR_STEPS = 60; // 60 passos x 100 ms = 6 s por onda
+function RadarRings({ lat, lng }: { lat: number; lng: number }) {
+  const [phase, setPhase] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => setPhase((p) => (p + 1) % RADAR_STEPS), 100);
+    return () => clearInterval(t);
+  }, []);
+  const data = fc(
+    [0, RADAR_STEPS / 2].map((off) => {
+      const t = ((phase + off) % RADAR_STEPS) / RADAR_STEPS;
+      const k = 1 - (1 - t) ** 2; // desacelera no fim (mais suave)
+      const fade = 1 - t;
+      return circle(lat, lng, 30 + 320 * k, {
+        fill: `rgba(0,205,149,${(0.08 * fade).toFixed(3)})`,
+        line: `rgba(0,205,149,${(0.45 * fade).toFixed(3)})`,
+      });
+    }),
+  );
+  return (
+    <GeoJSONSource id="radar" data={data}>
+      <Layer id="radar-fill" type="fill" style={{ fillColor: ['get', 'fill'] }} />
+      <Layer id="radar-line" type="line" style={{ lineColor: ['get', 'line'], lineWidth: 1.5 }} />
+    </GeoJSONSource>
+  );
+}
+
+/**
+ * Mapa com até 3 marcadores: embarque (verde), destino (quadrado preto) e motorista (carro).
+ * Ajusta o zoom para mostrar todos. `bottomInset` reserva espaço para o painel inferior.
+ * `route`: rota real pelas ruas. `signals`: semáforos sobre a rota.
+ * `follow`: câmera acompanha o motorista, inclinada, como num navegador.
+ */
+export function RideMap({
+  origin,
+  destination,
+  driver,
+  onLongPress,
+  bottomInset = 0,
+  topInset = 0,
+  route,
+  signals,
+  follow = false,
+  cars,
+  heat,
+  look = 'velo',
+  radar,
+  requests,
+  surge,
+  reports,
+  onReportPress,
+  stops,
+}: {
+  origin?: Point;
+  destination?: Point;
+  driver?: Point;
+  onLongPress?: (p: { lat: number; lng: number }) => void;
+  bottomInset?: number;
+  topInset?: number;
+  route?: { lat: number; lng: number }[] | null;
+  signals?: { lat: number; lng: number }[] | null;
+  follow?: boolean;
+  /** carros livres por perto (mapa do passageiro) */
+  cars?: { lat: number; lng: number; category: string }[] | null;
+  /** mapa de calor de pedidos (motorista) */
+  heat?: { lat: number; lng: number; weight: number }[] | null;
+  /** visual escolhido nas configurações */
+  look?: MapLook;
+  /** camada de trânsito: só existe no Google Maps; ignorada no MapLibre */
+  traffic?: boolean;
+  /** centro do radar de chamadas (motorista online procurando) */
+  radar?: Point;
+  /** pontos de embarque de pedidos abertos na região */
+  requests?: { lat: number; lng: number }[] | null;
+  /** dinâmica: zonas com valor adicional e pessoas procurando */
+  surge?: { lat: number; lng: number; radius_km: number; amount_cents: number; people: number; label: string | null }[] | null;
+  /** avisos de motoristas (trânsito, polícia, acidente...) — Velo 21 */
+  reports?: RoadReport[] | null;
+  onReportPress?: (r: RoadReport) => void;
+  /** paradas da viagem (Velo 23) */
+  stops?: { lat: number; lng: number }[] | null;
+}) {
+  const camera = useRef<CameraRef>(null);
+  const [ready, setReady] = useState(false);
+  const toLngLat = (p: Point): LngLat | null => (p ? [p.lng, p.lat] : null);
+
+  const o = toLngLat(origin);
+  const d = toLngLat(destination);
+  const m = toLngLat(driver);
+  const heading = driver?.heading;
+  const styleUrl = look === 'noite' ? STYLES.noite : look === 'padrao' ? STYLES.padrao : STYLES.velo;
+
+  const line = useMemo(() => (route ?? []).map((p) => [p.lng, p.lat] as LngLat), [route]);
+
+  // rota (com borda branca) ou linha tracejada até a rota chegar
+  const routeData = useMemo(() => {
+    if (line.length > 1) return fc([{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: line } }]);
+    return null;
+  }, [line]);
+  const dashedData =
+    !routeData && o && d ? fc([{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: [o, d] } }]) : null;
+
+  const areas = useMemo(() => {
+    const maxHeat = Math.max(1, ...(heat ?? []).map((h) => h.weight));
+    return fc([
+      ...(heat ?? []).map((h) => {
+        const k = h.weight / maxHeat;
+        return circle(h.lat, h.lng, 260 + 140 * k, {
+          fill: `rgba(255,${Math.round(150 - 110 * k)},0,${(0.16 + 0.34 * k).toFixed(2)})`,
+          line: 'rgba(255,90,0,0)',
+        });
+      }),
+      ...(surge ?? []).map((z) => {
+        const c = surgeColor(z.amount_cents);
+        return circle(z.lat, z.lng, Number(z.radius_km) * 1000, { fill: c.fill, line: c.stroke });
+      }),
+    ]);
+  }, [heat, surge]);
+
+  // modo navegação: câmera atrás do carro
+  useEffect(() => {
+    if (!ready || !follow || !m) return;
+    camera.current?.easeTo({
+      center: m,
+      zoom: 17,
+      pitch: 45,
+      bearing: heading != null && heading >= 0 ? heading : undefined,
+      padding: { top: topInset, bottom: bottomInset },
+      duration: 800,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, follow, m?.[0], m?.[1], heading]);
+
+  // enquadra embarque, destino, motorista e rota
+  useEffect(() => {
+    if (!ready || follow) return;
+    const pts = [...(line.length > 1 ? [line[0], line[line.length - 1]] : []), o, d, m].filter(Boolean) as LngLat[];
+    if (pts.length > 1) {
+      const lngs = pts.map((p) => p[0]);
+      const lats = pts.map((p) => p[1]);
+      camera.current?.fitBounds([Math.min(...lngs), Math.min(...lats), Math.max(...lngs), Math.max(...lats)], {
+        padding: { top: 140 + topInset, right: 70, bottom: 60 + bottomInset, left: 70 },
+        pitch: 0,
+        bearing: 0,
+        duration: 600,
+      });
+    } else if (pts.length === 1) {
+      camera.current?.easeTo({ center: pts[0], zoom: 15, pitch: 0, bearing: 0, duration: 600 });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, o?.[0], o?.[1], d?.[0], d?.[1], m?.[0], m?.[1], bottomInset, line, follow]);
+
+  return (
+    <Map
+      style={StyleSheet.absoluteFill}
+      mapStyle={styleUrl}
+      logo={false}
+      // o botão "i" do MapLibre fica oculto; os créditos do OpenStreetMap estão em
+      // Menu → Configurações → Créditos do mapa (exigência da licença dos mapas)
+      attribution={false}
+      compass={false}
+      onDidFinishLoadingMap={() => setReady(true)}
+      onLongPress={(e) => {
+        const [lng, lat] = e.nativeEvent.lngLat;
+        onLongPress?.({ lat, lng });
+      }}>
+      <Camera ref={camera} initialViewState={{ center: o ?? NATAL, zoom: 13 }} />
+      <UserLocation />
+
+      <GeoJSONSource id="areas" data={areas}>
+        <Layer id="areas-fill" type="fill" style={{ fillColor: ['get', 'fill'] }} />
+        <Layer id="areas-line" type="line" style={{ lineColor: ['get', 'line'], lineWidth: 1 }} />
+      </GeoJSONSource>
+
+      {radar && <RadarRings lat={radar.lat} lng={radar.lng} />}
+
+      {routeData && (
+        <GeoJSONSource id="route" data={routeData}>
+          <Layer id="route-casing" type="line" style={{ lineColor: '#FFFFFF', lineWidth: 9, lineCap: 'round', lineJoin: 'round' }} />
+          <Layer id="route-line" type="line" style={{ lineColor: colors.ink, lineWidth: 5, lineCap: 'round', lineJoin: 'round' }} />
+        </GeoJSONSource>
+      )}
+      {dashedData && (
+        <GeoJSONSource id="dashed" data={dashedData}>
+          <Layer id="dashed-line" type="line" style={{ lineColor: '#9AA3AF', lineWidth: 3, lineDasharray: [2, 2] }} />
+        </GeoJSONSource>
+      )}
+
+      {(surge ?? []).map((z) => {
+        const c = surgeColor(z.amount_cents);
+        return (
+          <Marker key={`sl${z.lat},${z.lng}`} id={`sl${z.lat},${z.lng}`} lngLat={[z.lng, z.lat]} anchor="center">
+            <View style={[styles.surgePill, { backgroundColor: c.pill }]} accessibilityLabel={z.label ?? 'Dinâmica'}>
+              <T style={styles.surgeTxt}>+R$ {(z.amount_cents / 100).toFixed(z.amount_cents % 100 ? 2 : 0).replace('.', ',')}</T>
+              {z.people > 0 && (
+                <View style={styles.surgePeople}>
+                  <Ionicons name="person" size={10} color="#fff" />
+                  <T style={[styles.surgeTxt, { fontSize: 11 }]}>{z.people}</T>
+                </View>
+              )}
+              {z.label ? <Ionicons name="star" size={10} color="#fff" /> : null}
+            </View>
+          </Marker>
+        );
+      })}
+      {(requests ?? []).map((r, i) => (
+        <Marker key={`r${i}-${r.lat},${r.lng}`} id={`r${i}`} lngLat={[r.lng, r.lat]} anchor="center">
+          <View style={styles.request} accessibilityLabel="Pedido aguardando motorista">
+            <Ionicons name="person" size={11} color="#fff" />
+          </View>
+        </Marker>
+      ))}
+      {(stops ?? []).map((p, i) => (
+        <Marker key={`stop-${i}`} id={`stop-${i}`} lngLat={[p.lng, p.lat]} anchor="center">
+          <View style={styles.stopPin} accessibilityLabel={`Parada ${i + 1}`}>
+            <T style={styles.stopNum}>{i + 1}</T>
+          </View>
+        </Marker>
+      ))}
+      {(reports ?? []).map((r) => {
+        const m = reportMeta(r.kind);
+        return (
+          <Marker key={`rr-${r.id}`} id={`rr-${r.id}`} lngLat={[r.lng, r.lat]} anchor="center">
+            <Pressable
+              onPress={() => onReportPress?.(r)}
+              accessibilityRole="button"
+              accessibilityLabel={`Aviso: ${m.label}`}
+              style={[styles.report, { backgroundColor: m.color }]}>
+              <MaterialCommunityIcons name={m.icon} size={15} color={m.dark ? '#111' : '#fff'} />
+            </Pressable>
+          </Marker>
+        );
+      })}
+      {(cars ?? []).map((c, i) => (
+        <Marker key={`c${i}-${c.lat},${c.lng}`} id={`c${i}`} lngLat={[c.lng, c.lat]} anchor="center">
+          <View style={[styles.nearCar, c.category === 'premium' && { backgroundColor: '#3A3F47' }]}>
+            <Ionicons name={c.category === 'moto' ? 'bicycle' : 'car-sport'} size={15} color="#fff" />
+          </View>
+        </Marker>
+      ))}
+      {(signals ?? []).map((sg) => (
+        <Marker key={`${sg.lat},${sg.lng}`} id={`sg${sg.lat},${sg.lng}`} lngLat={[sg.lng, sg.lat]} anchor="center">
+          <View accessibilityLabel="Semáforo">
+            <TrafficLightIcon size={0.8} />
+          </View>
+        </Marker>
+      ))}
+      {o && (
+        <Marker id="origem" lngLat={o} anchor="center">
+          <View style={[styles.pin, { backgroundColor: colors.brandBright }]} accessibilityLabel="Embarque">
+            <View style={styles.pinCore} />
+          </View>
+        </Marker>
+      )}
+      {d && (
+        <Marker id="destino" lngLat={d} anchor="center">
+          <View style={[styles.pin, styles.pinSquare, { backgroundColor: colors.ink }]} accessibilityLabel="Destino">
+            <View style={[styles.pinCore, { borderRadius: 1, backgroundColor: '#FFFFFF' }]} />
+          </View>
+        </Marker>
+      )}
+      {m && (
+        <Marker id="motorista" lngLat={m} anchor="center">
+          <View style={styles.car} accessibilityLabel="Motorista">
+            <Ionicons name="car-sport" size={18} color="#fff" />
+          </View>
+        </Marker>
+      )}
+    </Map>
+  );
+}
+
+const styles = StyleSheet.create({
+  surgePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 999,
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
+    elevation: 4,
+  },
+  surgeTxt: { color: '#FFFFFF', fontFamily: fonts.bold, fontSize: 13 },
+  surgePeople: { flexDirection: 'row', alignItems: 'center', gap: 2, backgroundColor: 'rgba(0,0,0,0.25)', borderRadius: 999, paddingHorizontal: 5, paddingVertical: 1 },
+  stopPin: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 3,
+    borderColor: colors.ink,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stopNum: { fontFamily: fonts.bold, fontSize: 12, color: colors.ink, lineHeight: 14 },
+  report: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
+    elevation: 3,
+  },
+  request: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: '#FF7A00',
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    elevation: 3,
+  },
+  nearCar: {
+    width: 28,
+    height: 28,
+    borderRadius: 8,
+    backgroundColor: colors.ink,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
+    elevation: 3,
+  },
+  pin: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 3,
+    borderColor: '#FFFFFF',
+    elevation: 3,
+  },
+  pinSquare: { borderRadius: 4 },
+  pinCore: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#FFFFFF' },
+  car: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: colors.car,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 3,
+    borderColor: '#fff',
+  },
+});

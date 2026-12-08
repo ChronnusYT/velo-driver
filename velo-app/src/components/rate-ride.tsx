@@ -1,0 +1,89 @@
+import { useState } from 'react';
+import { Alert, Pressable, View } from 'react-native';
+
+import { money, paymentLabel } from '@/lib/format';
+import { errorMessage, supabase } from '@/lib/supabase';
+import type { Ride } from '@/lib/types';
+import { Badge, Button, Icon, Input, Row, T, colors } from './ui';
+import { BelongingsReminder } from './belongings';
+
+/** Fim da corrida: valor, Giro-Back (motorista) e avaliação. */
+export function RateRide({ ride, who, onDone }: { ride: Ride; who: string; onDone: () => void }) {
+  const [stars, setStars] = useState(5);
+  const [comment, setComment] = useState('');
+  const [busy, setBusy] = useState(false);
+  const isDriver = who === 'o passageiro';
+
+  async function send() {
+    setBusy(true);
+    const { error } = await supabase.rpc('rate_ride', {
+      p_ride_id: ride.id,
+      p_stars: stars,
+      p_comment: comment.trim() || null,
+    });
+    setBusy(false);
+    if (error && !/duplicate/i.test(error.message)) {
+      Alert.alert('Não foi possível enviar', errorMessage(error));
+      return;
+    }
+    onDone();
+  }
+
+  return (
+    <View style={{ gap: 14 }}>
+      <Row gap={10}>
+        <View
+          style={{
+            width: 40,
+            height: 40,
+            borderRadius: 20,
+            backgroundColor: 'rgba(0,205,149,0.15)',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}>
+          <Icon name="checkmark-done" size={22} color={colors.brand} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <T v="h2">Corrida concluída</T>
+          <T v="caption">{isDriver ? 'Receba do passageiro' : 'Obrigado por viajar com a VELO'}</T>
+        </View>
+      </Row>
+      {!isDriver && <BelongingsReminder compact />}
+
+      <Row style={{ justifyContent: 'space-between' }}>
+        <T v="money">{money(ride.fare_cents)}</T>
+        <Badge label={paymentLabel[ride.payment_method]} tone="cta" icon="wallet-outline" />
+      </Row>
+
+      {isDriver && ride.giroback_cents > 0 && (
+        <Badge
+          label={`+ ${money(ride.giroback_cents)} de Giro-Back · ${Number(ride.meter_km).toFixed(1)} km`}
+          tone="brand"
+          icon="speedometer-outline"
+        />
+      )}
+
+      <T v="strong" style={{ textAlign: 'center' }}>
+        Como foi {who}?
+      </T>
+      <Row style={{ justifyContent: 'center' }} gap={6}>
+        {[1, 2, 3, 4, 5].map((n) => (
+          <Pressable
+            key={n}
+            onPress={() => setStars(n)}
+            accessibilityRole="button"
+            accessibilityLabel={`${n} estrela${n > 1 ? 's' : ''}`}
+            accessibilityState={{ selected: n === stars }}
+            hitSlop={6}>
+            <Icon name={n <= stars ? 'star' : 'star-outline'} size={38} color={n <= stars ? colors.cta : colors.border} />
+          </Pressable>
+        ))}
+      </Row>
+      <Input value={comment} onChangeText={setComment} placeholder="Deixe um comentário (opcional)" maxLength={500} />
+      <Row>
+        <Button title="Pular" variant="secondary" size="md" onPress={onDone} style={{ flex: 1 }} />
+        <Button title="Enviar avaliação" onPress={send} loading={busy} size="md" style={{ flex: 2 }} />
+      </Row>
+    </View>
+  );
+}

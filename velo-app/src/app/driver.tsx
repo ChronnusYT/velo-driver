@@ -1,0 +1,1646 @@
+import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
+import * as Location from "expo-location";
+import * as Notifications from "expo-notifications";
+import { router, useFocusEffect } from "expo-router";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  ActivityIndicator,
+  Alert,
+  AppState,
+  KeyboardAvoidingView,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+
+import { NavBanner } from "@/components/nav-banner";
+import { OfferCard } from "@/components/offer-card";
+import { PanicButton } from "@/components/panic-button";
+import { RateRide } from "@/components/rate-ride";
+import { RideMap } from "@/components/ride-map";
+import {
+  Avatar,
+  Badge,
+  Button,
+  Card,
+  Checkbox,
+  Icon,
+  IconButton,
+  Input,
+  Loading,
+  Logo,
+  Plate,
+  RideSteps,
+  Route,
+  Row,
+  Screen,
+  T,
+  colors,
+  fonts,
+  radius,
+} from "@/components/ui";
+import { useActiveRide } from "@/hooks/use-active-ride";
+import { useNavigation } from "@/hooks/use-navigation";
+import { useAuth } from "@/lib/auth";
+import {
+  setRideActive,
+  setRideDestination,
+  startBackgroundLocation,
+  stopBackgroundLocation,
+} from "@/lib/background-location";
+import { money, paymentLabel, shortAddress, statusLabel } from "@/lib/format";
+import { getCurrentPosition, openNavigation } from "@/lib/geo";
+import { CancelSheet, DRIVER_REASONS } from "@/components/cancel-sheet";
+import { CallRadar } from "@/components/call-radar";
+import { ReportSheet } from "@/components/report-sheet";
+import { DraggableSheet } from "@/components/draggable-sheet";
+import { EarningsCarousel } from "@/components/earnings-carousel";
+import { RadarIcon } from "@/components/radar";
+import { DOCS, docStatusInfo, docsNeedingAction, type DocType, type DriverSummary } from "@/lib/driver-summary";
+import { selfieCode, takeDailySelfie } from "@/lib/daily-selfie";
+import { reportMeta, type ReportKind, type RoadReport } from "@/lib/road-reports";
+import { bestHotspot } from "@/lib/hotspot";
+import { speak, updateSettings, useSettings } from "@/lib/settings";
+import { distanceText } from "@/lib/route";
+import { errorMessage, supabase } from "@/lib/supabase";
+import type { Driver, HeatCell, OpenRide, SurgeZone, Vehicle } from "@/lib/types";
+
+const nextAction: Record<
+  string,
+  { title: string; icon: "navigate" | "person-add" | "flag" }
+> = {
+  accepted: { title: "Estou a caminho", icon: "navigate" },
+  arriving: { title: "Passageiro embarcou", icon: "person-add" },
+  in_progress: { title: "Finalizar corrida", icon: "flag" },
+};
+
+export default function DriverHome() {
+  const { session, signOut } = useAuth();
+  const uid = session?.user.id;
+  const [driver, setDriver] = useState<Driver | null>(null);
+  const [vehicle, setVehicle] = useState<Vehicle | null>(null);
+  const [loaded, setLoaded] = useState(false);
+  const [earnings, setEarnings] = useState({ count: 0, net: 0, giroback: 0, weekNet: 0, weekCount: 0, weekGiro: 0 });
+
+  const loadDriver = useCallback(async () => {
+    if (!uid) return;
+    const [{ data: d }, { data: v }] = await Promise.all([
+      supabase
+        .from("drivers")
+        .select("id, status, cnh_has_ear, is_online, lat, lng, rating_avg, rating_count")
+        .eq("id", uid)
+        .single(),
+      supabase
+        .from("vehicles")
+        .select("plate, model, color, year")
+        .eq("driver_id", uid)
+        .maybeSingle(),
+    ]);
+    setDriver(d as Driver);
+    setVehicle((v as Vehicle) ?? null);
+    setLoaded(true);
+  }, [uid]);
+
+  const loadEarnings = useCallback(async () => {
+    if (!uid) return;
+    const start = new Date();
+    start.setHours(0, 0, 0, 0);
+    // semana começa na segunda-feira (igual ao acerto semanal)
+    const monday = new Date(start);
+    monday.setDate(start.getDate() - ((start.getDay() + 6) % 7));
+    const { data } = await supabase
+      .from("rides")
+      .select("fare_cents, commission_cents, giroback_cents, completed_at")
+      .eq("driver_id", uid)
+      .eq("status", "completed")
+      .gte("completed_at", monday.toISOString());
+    const week = (data ?? []) as {
+      fare_cents: number;
+      commission_cents: number;
+      giroback_cents: number;
+      completed_at: string;
+    }[];
+    const today = week.filter((r) => new Date(r.completed_at) >= start);
+    const net = (l: typeof week) => l.reduce((s, r) => s + r.fare_cents - r.commission_cents, 0);
+    const giro = (l: typeof week) => l.reduce((s, r) => s + (r.giroback_cents ?? 0), 0);
+    setEarnings({
+      count: today.length,
+      net: net(today),
+      giroback: giro(today),
+      weekNet: net(week),
+      weekCount: week.length,
+      weekGiro: giro(week),
+    });
+  }, [uid]);
+
+  useEffect(() => {
+    // dispara depois do render (evita setState síncrono dentro do efeito)
+    const t = setTimeout(() => {
+      loadDriver();
+      loadEarnings();
+    }, 0);
+    return () => clearTimeout(t);
+  }, [loadDriver, loadEarnings]);
+
+  async function logout() {
+    if (driver?.is_online) {
+      await stopBackgroundLocation();
+      await supabase.rpc("set_driver_online", { p_online: false });
+    }
+    signOut();
+  }
+
+  if (!loaded || !driver) return <Loading />;
+
+  if (!vehicle)
+    return <DriverOnboarding onDone={loadDriver} onLogout={logout} />;
+
+  if (driver.status !== "approved")
+    return (
+      <DriverPending
+        blocked={driver.status === "blocked"}
+        vehicle={vehicle}
+        onCheck={loadDriver}
+        onLogout={logout}
+      />
+    );
+
+  return (
+    <DriverWork
+      driver={driver}
+      onDriverChange={setDriver}
+      earnings={earnings}
+      onRideDone={loadEarnings}
+    />
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Cadastro em análise: envia os documentos e aguarda a equipe VELO     */
+/* ------------------------------------------------------------------ */
+
+const REQUIRED_DOCS: DocType[] = ["cnh", "crlv", "selfie"];
+
+function DriverPending({
+  blocked,
+  vehicle,
+  onCheck,
+  onLogout,
+}: {
+  blocked: boolean;
+  vehicle: Vehicle;
+  onCheck: () => void;
+  onLogout: () => void;
+}) {
+  const [summary, setSummary] = useState<DriverSummary | null>(null);
+  const [noDocsTable, setNoDocsTable] = useState(false);
+
+  const loadDocs = useCallback(async () => {
+    const { data, error } = await supabase.rpc("my_driver_summary");
+    if (error) return setNoDocsTable(true);
+    setSummary(data as DriverSummary);
+  }, []);
+
+  // recarrega ao voltar da tela de documentos
+  useFocusEffect(
+    useCallback(() => {
+      loadDocs();
+    }, [loadDocs]),
+  );
+
+  const docs = REQUIRED_DOCS.map((t) => {
+    const meta = DOCS.find((d) => d.type === t)!;
+    const st = summary?.documents?.[t]?.status ?? "missing";
+    return { ...meta, st };
+  });
+  const missing = docs.filter((d) => d.st === "missing" || d.st === "rejected" || d.st === "expired");
+  const waiting = !noDocsTable && summary != null && missing.length === 0;
+
+  const title = blocked
+    ? "Cadastro bloqueado"
+    : noDocsTable || waiting
+      ? "Cadastro em análise"
+      : "Envie seus documentos";
+  const text = blocked
+    ? "Fale com a equipe VELO para entender o motivo e regularizar sua conta."
+    : noDocsTable
+      ? "Recebemos seus dados. Assim que a equipe VELO aprovar, você já pode ficar online e receber corridas."
+      : waiting
+        ? "Documentos recebidos. A equipe VELO confere em até 1 dia útil. Quando aprovar, o app libera as corridas."
+        : `Falta${missing.length > 1 ? "m" : ""} ${missing.length} documento${missing.length > 1 ? "s" : ""}. Sem ${missing.length > 1 ? "eles" : "ele"} a equipe VELO não consegue aprovar seu cadastro.`;
+
+  return (
+    <Screen>
+      <ScrollView contentContainerStyle={{ padding: 24, gap: 20, flexGrow: 1 }}>
+        <Row style={{ justifyContent: "space-between" }}>
+          <Logo height={32} />
+          <IconButton icon="log-out-outline" label="Sair" onPress={onLogout} />
+        </Row>
+        <View style={{ gap: 18 }}>
+          {!blocked && !noDocsTable && <T v="overline">ETAPA 3 DE 3</T>}
+          <View style={[styles.statusIcon, blocked && { backgroundColor: "rgba(242,85,85,0.15)" }]}>
+            <Icon
+              name={blocked ? "close-circle-outline" : waiting || noDocsTable ? "hourglass-outline" : "document-attach-outline"}
+              size={40}
+              color={blocked ? colors.danger : colors.cta}
+            />
+          </View>
+          <T v="title">{title}</T>
+          <T v="caption" style={{ fontSize: 15 }}>
+            {text}
+          </T>
+
+          {!blocked && !noDocsTable && (
+            <Card style={{ gap: 12 }}>
+              {docs.map((d) => {
+                const info = docStatusInfo[d.st as keyof typeof docStatusInfo];
+                return (
+                  <Row key={d.type} gap={12}>
+                    <Icon name={d.icon} size={22} color={colors.text} />
+                    <T v="strong" style={{ flex: 1 }}>
+                      {d.title}
+                    </T>
+                    <Badge label={info.label} tone={info.tone} />
+                  </Row>
+                );
+              })}
+            </Card>
+          )}
+
+          <Card style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+            <Icon name="car-sport-outline" size={24} color={colors.brand} />
+            <View style={{ flex: 1 }}>
+              <T v="strong">
+                {vehicle.model} {vehicle.color}
+              </T>
+              <T v="caption">{vehicle.year}</T>
+            </View>
+            <Plate plate={vehicle.plate} />
+          </Card>
+        </View>
+        <View style={{ flex: 1 }} />
+        {!blocked && !noDocsTable && (
+          <Button
+            title={missing.length ? "Enviar documentos" : "Ver meus documentos"}
+            icon="camera-outline"
+            variant={missing.length ? "primary" : "secondary"}
+            onPress={() => router.push("/documentos")}
+          />
+        )}
+        <Button
+          title="Verificar aprovação"
+          icon="refresh"
+          variant="secondary"
+          onPress={() => {
+            loadDocs();
+            onCheck();
+          }}
+        />
+      </ScrollView>
+    </Screen>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+
+function DriverWork({
+  driver,
+  onDriverChange,
+  earnings,
+  onRideDone,
+}: {
+  driver: Driver;
+  onDriverChange: (d: Driver) => void;
+  earnings: { count: number; net: number; giroback: number; weekNet: number; weekCount: number; weekGiro: number };
+  onRideDone: () => void;
+}) {
+  const settings = useSettings();
+  const { ride, finishedRide, clearFinished, refresh } = useActiveRide(
+    driver.id,
+    "driver",
+  );
+  const [position, setPosition] = useState<{
+    lat: number;
+    lng: number;
+    heading?: number | null;
+  } | null>(
+    driver.lat != null && driver.lng != null
+      ? { lat: driver.lat, lng: driver.lng }
+      : null,
+  );
+  const [openRides, setOpenRides] = useState<OpenRide[]>([]);
+  const voice = settings.voice;
+  const [docAlert, setDocAlert] = useState(false);
+  // por corrida: 'velo' = GPS do app; 'waze'/'google' = app externo
+  const [rideNav, setRideNav] = useState<{ id: string; mode: "velo" | "waze" | "google" } | null>(null);
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const [cancelBusy, setCancelBusy] = useState(false);
+  const [paidAsked, setPaidAsked] = useState<string | null>(null);
+  useEffect(() => {
+    supabase.rpc("my_driver_summary").then(({ data, error }) => {
+      if (error || !data) return;
+      setDocAlert(docsNeedingAction(data as DriverSummary) > 0);
+    });
+  }, []);
+  const [heat, setHeat] = useState<HeatCell[]>([]);
+  const [surge, setSurge] = useState<SurgeZone[]>([]);
+  const [follow, setFollow] = useState(true);
+  const lastSent = useRef(0);
+  // corridas que o motorista deixou passar: voltam 1 vez após 45 s e depois ficam no radar
+  const [ignored, setIgnored] = useState<Record<string, { at: number; times: number }>>({});
+  const [nowTick, setNowTick] = useState(() => Date.now());
+  const [busy, setBusy] = useState<string | null>(null);
+  const watcher = useRef<Location.LocationSubscription | null>(null);
+  // 'background': posição enviada mesmo com a tela apagada; 'screen-only': só com o app aberto (Expo Go ou sem permissão)
+  const [bgMode, setBgMode] = useState<
+    "checking" | "background" | "screen-only"
+  >("checking");
+  const bgRef = useRef(false);
+
+  // online: liga a localização em segundo plano (e religa se o app foi reaberto)
+  useEffect(() => {
+    if (!driver.is_online) return;
+    let active = true;
+    startBackgroundLocation().then((r) => {
+      if (!active) return;
+      bgRef.current = r.ok;
+      setBgMode(r.ok ? "background" : "screen-only");
+      if (!r.ok && r.reason === "background-denied") {
+        Alert.alert(
+          "Permita a localização o tempo todo",
+          "Para receber corridas com a tela apagada, abra Configurações › Apps › Velo › Localização e escolha “Permitir o tempo todo”.",
+        );
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [driver.is_online]);
+
+  // posição no mapa enquanto a tela está aberta (envia ao banco só se o segundo plano não estiver ativo).
+  // Durante a corrida atualiza a cada ~2 s / 8 m, para a navegação curva a curva.
+  const inRide = Boolean(ride);
+  useEffect(() => {
+    if (!driver.is_online) return;
+    let active = true;
+    (async () => {
+      try {
+        const sub = await Location.watchPositionAsync(
+          inRide
+            ? {
+                accuracy: Location.Accuracy.BestForNavigation,
+                timeInterval: 2000,
+                distanceInterval: 8,
+              }
+            : {
+                accuracy: Location.Accuracy.High,
+                timeInterval: 10000,
+                distanceInterval: 30,
+              },
+          (pos) => {
+            const p = {
+              lat: pos.coords.latitude,
+              lng: pos.coords.longitude,
+              heading: pos.coords.heading,
+            };
+            setPosition(p);
+            // envio ao banco: 10 s na corrida (mapa do passageiro e taxímetro), 20 s sem corrida
+            if (!bgRef.current && Date.now() - lastSent.current > (inRide ? 10000 : 20000)) {
+              lastSent.current = Date.now();
+              supabase.rpc("update_driver_location", {
+                p_lat: p.lat,
+                p_lng: p.lng,
+              });
+            }
+          },
+        );
+        if (active) watcher.current = sub;
+        else sub.remove();
+      } catch (e) {
+        Alert.alert("Localização", errorMessage(e));
+      }
+    })();
+    return () => {
+      active = false;
+      watcher.current?.remove();
+      watcher.current = null;
+    };
+  }, [driver.is_online, inRide]);
+
+  // dinâmica automática: zonas com +R$ e pessoas procurando (atualiza a cada 6 min;
+  // o servidor mantém o mesmo mapa por 6 min). Sem o Velo 14, usa o mapa de calor antigo.
+  useEffect(() => {
+    if (ride) return;
+    const load = async () => {
+      const { data, error } = await supabase.rpc("surge_map");
+      if (!error) {
+        setSurge((data as SurgeZone[]) ?? []);
+        setHeat([]);
+        return;
+      }
+      const h = await supabase.rpc("demand_heat");
+      if (!h.error) setHeat((h.data as HeatCell[]) ?? []);
+    };
+    load();
+    const t = setInterval(load, 360000); // o servidor recalcula a cada 6 min
+    return () => clearInterval(t);
+  }, [ride]);
+
+  // altura visível da barra de baixo (para o mapa e o botão Ficar online não ficarem embaixo dela)
+  const [sheetVisible, setSheetVisible] = useState(180);
+  const positionRef = useRef(position);
+  useEffect(() => {
+    positionRef.current = position;
+  }, [position]);
+
+  // avisos no mapa (Velo 21): carrega ao ficar online e a cada 3 min
+  const [reports, setReports] = useState<RoadReport[]>([]);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportBusy, setReportBusy] = useState<ReportKind | null>(null);
+  const loadReports = useCallback(async () => {
+    const p = positionRef.current;
+    if (!p) return;
+    const { data, error } = await supabase.rpc("road_reports_near", { p_lat: p.lat, p_lng: p.lng, p_km: 15 });
+    if (!error) setReports((data as RoadReport[]) ?? []);
+  }, []);
+  useEffect(() => {
+    if (!driver.is_online) return;
+    const first = setTimeout(loadReports, 1500);
+    const t = setInterval(loadReports, 180000);
+    return () => {
+      clearTimeout(first);
+      clearInterval(t);
+    };
+  }, [driver.is_online, loadReports]);
+
+  async function sendReport(kind: ReportKind) {
+    setReportBusy(kind);
+    try {
+      const p = positionRef.current ?? (await getCurrentPosition());
+      const { data, error } = await supabase.rpc("report_road", { p_kind: kind, p_lat: p.lat, p_lng: p.lng, p_note: null });
+      if (error) throw error;
+      setReportOpen(false);
+      const merged = (data as { merged?: boolean } | null)?.merged;
+      Alert.alert(
+        "Obrigado!",
+        kind === "mapa"
+          ? "A equipe VELO vai conferir o problema no mapa."
+          : merged
+            ? "Outro motorista já tinha avisado. Sua confirmação deixa o aviso mais tempo no mapa."
+            : "Seu aviso já aparece no mapa dos motoristas da região.",
+      );
+      loadReports();
+    } catch (e) {
+      Alert.alert("Não foi possível avisar", errorMessage(e));
+    } finally {
+      setReportBusy(null);
+    }
+  }
+
+  function askStillThere(r: RoadReport) {
+    const m = reportMeta(r.kind);
+    if (r.mine) return Alert.alert(m.label, "Este aviso é seu. Obrigado por ajudar os outros motoristas.");
+    Alert.alert(m.label, "Ainda está aí?", [
+      { text: "Agora não", style: "cancel" },
+      { text: "Não está mais", onPress: () => supabase.rpc("vote_road_report", { p_id: r.id, p_still_there: false }).then(loadReports) },
+      { text: "Sim, está", onPress: () => supabase.rpc("vote_road_report", { p_id: r.id, p_still_there: true }).then(loadReports) },
+    ]);
+  }
+
+  // chave Pix do motorista (Velo 19): avisa se pegou corrida em Pix sem chave
+  const [myPix, setMyPix] = useState<boolean | null>(null);
+  const pixRide = ride?.payment_method === "pix" ? ride.id : null;
+  useEffect(() => {
+    if (!pixRide) return;
+    supabase.rpc("my_pix_key").then(({ data, error }) => {
+      if (error) return; // servidor sem o Velo 19
+      setMyPix(Boolean((data as { key: string | null } | null)?.key));
+    });
+  }, [pixRide]);
+
+    // corridas abertas: o push "Nova corrida" (já enviado só aos motoristas próximos)
+  // faz o app buscar a lista na hora; consulta de reserva a cada 60 s.
+  // Antes eram consultas a cada 5 s, o maior gasto de tráfego do plano gratuito.
+  useEffect(() => {
+    if (!driver.is_online || ride) return;
+    let pending: ReturnType<typeof setTimeout> | null = null;
+    const load = async () => {
+      // v3 (Velo 14) traz dinâmica; reservas para o servidor antigo
+      let { data, error } = await supabase.rpc("list_open_rides_v5");
+      if (error) ({ data, error } = await supabase.rpc("list_open_rides_v4"));
+      if (error) ({ data, error } = await supabase.rpc("list_open_rides_v3"));
+      if (error) ({ data, error } = await supabase.rpc("list_open_rides_v2"));
+      if (error) ({ data } = await supabase.rpc("list_open_rides"));
+      setOpenRides((data as OpenRide[]) ?? []);
+    };
+    const soon = () => {
+      if (pending) return;
+      pending = setTimeout(() => {
+        pending = null;
+        load();
+      }, 500);
+    };
+    load();
+    const push = Notifications.addNotificationReceivedListener((n) => {
+      const type = (n.request.content.data as { type?: string } | undefined)?.type;
+      if (type === "new_ride") soon();
+    });
+    const app = AppState.addEventListener("change", (st) => {
+      if (st === "active") soon();
+    });
+    const t = setInterval(load, 60000);
+    return () => {
+      if (pending) clearTimeout(pending);
+      clearInterval(t);
+      push.remove();
+      app.remove();
+    };
+  }, [driver.is_online, ride]);
+
+  useEffect(() => {
+    if (finishedRide) onRideDone();
+  }, [finishedRide, onRideDone]);
+
+  async function toggleOnline(value: boolean, afterSelfie = false) {
+    setBusy("online");
+    try {
+      const p = value ? await getCurrentPosition() : null;
+      const { data, error } = await supabase.rpc("set_driver_online", {
+        p_online: value,
+        p_lat: p?.lat ?? null,
+        p_lng: p?.lng ?? null,
+      });
+      if (error) throw error;
+      if (p) setPosition(p);
+      if (!value) {
+        await stopBackgroundLocation();
+        bgRef.current = false;
+      }
+      onDriverChange(data as Driver);
+    } catch (e) {
+      const msg = errorMessage(e);
+      const code = selfieCode(msg);
+      if (code === "missing" && !afterSelfie) {
+        setBusy(null);
+        return Alert.alert(
+          "Selfie do dia",
+          "Uma vez por dia, antes de ficar online, a VELO pede uma selfie para confirmar que é você dirigindo. Rosto de frente, sem óculos escuros e sem boné.",
+          [
+            { text: "Agora não", style: "cancel" },
+            { text: "Tirar selfie", onPress: () => selfieThenOnline() },
+          ],
+        );
+      }
+      if (code === "review")
+        Alert.alert("Selfie em análise", "A equipe VELO está conferindo sua selfie de hoje. Assim que aprovar, toque em Ficar online de novo.");
+      else if (code === "rejected")
+        Alert.alert("Selfie recusada", "A selfie de hoje não foi aceita. Fale com a equipe VELO pelo menu Ajuda.");
+      else Alert.alert("Não foi possível", msg);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function selfieThenOnline() {
+    setBusy("online");
+    try {
+      const r = await takeDailySelfie(driver.id);
+      if (r.mode === "approve_first" && r.status !== "approved") {
+        Alert.alert("Selfie enviada", "A equipe VELO vai conferir. Quando aprovar, toque em Ficar online de novo.");
+        return;
+      }
+      await toggleOnline(true, true);
+    } catch (e) {
+      const msg = errorMessage(e);
+      if (msg !== "CANCELADA") Alert.alert("Selfie do dia", msg);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  // aviso de acerto em atraso (Velo 25): consulta ao ficar online e a cada 10 min
+  const [debt, setDebt] = useState<{ warn: boolean; blocked: boolean; overdue_cents: number } | null>(null);
+  useEffect(() => {
+    if (!driver.is_online) return;
+    const load = () =>
+      supabase.rpc("my_debt").then(({ data, error }) => {
+        if (!error) setDebt(data as { warn: boolean; blocked: boolean; overdue_cents: number });
+      });
+    const first = setTimeout(load, 0);
+    const t = setInterval(load, 600000);
+    return () => {
+      clearTimeout(first);
+      clearInterval(t);
+    };
+  }, [driver.is_online]);
+
+  async function accept(id: string) {
+    const offer = openRides.find((r) => r.id === id);
+    setBusy(id);
+    const { error } = await supabase.rpc("accept_ride", { p_ride_id: id });
+    setBusy(null);
+    refresh();
+    if (error) {
+      const msg = errorMessage(error);
+      if (msg.includes("DEBITO_LIMITE")) {
+        return Alert.alert("Acerto em atraso", msg.replace("DEBITO_LIMITE: ", ""), [
+          { text: "Agora não", style: "cancel" },
+          { text: "Acertar agora", onPress: () => router.push("/acerto") },
+        ]);
+      }
+      return Alert.alert("Corrida indisponível", msg);
+    }
+    if (!offer) return;
+    const go = (mode: "velo" | "waze" | "google") => {
+      setRideNav({ id, mode });
+      if (mode !== "velo") openNavigation(offer.origin_lat, offer.origin_lng, mode);
+    };
+    if (settings.onAccept !== "ask") return go(settings.onAccept);
+    Alert.alert(
+      "Como você quer ir até o passageiro?",
+      "Dá para deixar fixo em Menu › Configurações.",
+      [
+        { text: "GPS VELO", onPress: () => go("velo") },
+        { text: "Waze", onPress: () => go("waze") },
+        { text: "Google Maps", onPress: () => go("google") },
+      ],
+      { cancelable: true, onDismiss: () => go("velo") },
+    );
+  }
+
+  async function advance() {
+    if (!ride) return;
+    setBusy("advance");
+    const { error } = await supabase.rpc("advance_ride", {
+      p_ride_id: ride.id,
+    });
+    setBusy(null);
+    if (error) Alert.alert("Erro", errorMessage(error));
+    const ext = rideNav?.id === ride.id && rideNav.mode !== "velo" ? rideNav.mode : null;
+    if (!error && ride.status === "arriving" && ext) openNavigation(ride.dest_lat, ride.dest_lng, ext);
+    refresh();
+  }
+
+  async function cancelWithReason(reason: string) {
+    if (!ride) return;
+    setCancelBusy(true);
+    let { error } = await supabase.rpc("cancel_ride_v2", { p_ride_id: ride.id, p_reason: reason });
+    // servidor sem o Velo 13: usa o cancelamento antigo
+    if (error && /cancel_ride_v2|PGRST202/i.test(error.message) && reason !== "passageiro_nao_apareceu") {
+      ({ error } = await supabase.rpc("cancel_ride", { p_ride_id: ride.id, p_reason: reason }));
+    }
+    setCancelBusy(false);
+    if (error) return Alert.alert("Não foi possível cancelar", errorMessage(error));
+    setCancelOpen(false);
+    refresh();
+  }
+
+  function reportUnpaid(rideId: string) {
+    Alert.alert(
+      "O passageiro não pagou?",
+      "O valor será cobrado do Velo Cash do passageiro e repassado a você no acerto semanal. A comissão desta corrida não será cobrada. Avisos falsos bloqueiam sua conta.",
+      [
+        { text: "Voltar", style: "cancel" },
+        {
+          text: "Confirmar: não pagou",
+          style: "destructive",
+          onPress: async () => {
+            const { error } = await supabase.rpc("report_unpaid", { p_ride_id: rideId });
+            if (error) return Alert.alert("Não foi possível registrar", errorMessage(error));
+            setPaidAsked(rideId);
+            Alert.alert("Registrado", "Vamos cobrar do passageiro. O valor aparece no seu acerto semanal.");
+          },
+        },
+      ],
+    );
+  }
+
+  const REOFFER_MS = 45000;
+  const hasIgnored = Object.keys(ignored).length > 0;
+  useEffect(() => {
+    if (!hasIgnored) return;
+    const t = setInterval(() => setNowTick(Date.now()), 5000);
+    return () => clearInterval(t);
+  }, [hasIgnored]);
+  const isHidden = (id: string) => {
+    const g = ignored[id];
+    if (!g) return false;
+    return g.times >= 2 || nowTick - g.at < REOFFER_MS;
+  };
+  const visibleRides = driver.is_online && !ride ? openRides.filter((r) => !isHidden(r.id)) : [];
+  const radarRides = driver.is_online && !ride ? openRides.filter((r) => isHidden(r.id)) : [];
+  const skipOffer = (id: string) =>
+    setIgnored((m) => ({ ...m, [id]: { at: Date.now(), times: (m[id]?.times ?? 0) + 1 } }));
+  // destino guardado para o aviso em segundo plano (Waze/Maps aberto por cima)
+  useEffect(() => {
+    setRideActive(Boolean(ride));
+    if (ride?.status === "in_progress") {
+      setRideDestination({ id: ride.id, lat: ride.dest_lat, lng: ride.dest_lng, cash: ride.payment_method === "cash" });
+    } else if (!ride) {
+      setRideDestination(null);
+    }
+  }, [ride]);
+
+  // com o app aberto: fala ao chegar perto do destino
+  const spokeNear = useRef<string | null>(null);
+  useEffect(() => {
+    if (!ride || ride.status !== "in_progress" || !position || spokeNear.current === ride.id) return;
+    const r = Math.PI / 180;
+    const h =
+      Math.sin(((ride.dest_lat - position.lat) * r) / 2) ** 2 +
+      Math.cos(position.lat * r) * Math.cos(ride.dest_lat * r) * Math.sin(((ride.dest_lng - position.lng) * r) / 2) ** 2;
+    if (12742 * Math.asin(Math.sqrt(h)) > 0.4) return;
+    spokeNear.current = ride.id;
+    speak(
+      `Chegando ao destino. Lembre o passageiro de conferir celular, carteira e pertences.${ride.payment_method === "cash" ? " Corrida em dinheiro." : ""}`,
+    );
+  }, [ride, position]);
+
+  const offerId = visibleRides[0]?.id;
+  const announced = useRef<string | null>(null);
+  useEffect(() => {
+    const r = visibleRides[0];
+    if (!r || announced.current === r.id || !settings.announceOffers) return;
+    announced.current = r.id;
+    const reais = Math.round(Number(r.fare_cents) / 100);
+    speak(
+      `Nova corrida ${r.category_name ?? "VELO Carro"}. ${reais} reais. Embarque a ${Number(r.pickup_km).toFixed(1).replace(".", ",")} quilômetros.`,
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [offerId, settings.announceOffers]);
+  const goingToPickup =
+    ride && (ride.status === "accepted" || ride.status === "arriving");
+  const zoneHere = position ? surgeHere(surge, position) : null;
+  const hotspot = position
+    ? bestHotspot(
+        surge.length ? surge.map((z) => ({ lat: z.lat, lng: z.lng, weight: z.amount_cents })) : heat,
+        position,
+      )
+    : null;
+  const bestZone = hotspot && surge.length ? surge.find((z) => z.lat === hotspot.lat && z.lng === hotspot.lng) : null;
+  const radarText = [
+    openRides.length
+      ? `${openRides.length} pedido${openRides.length > 1 ? "s" : ""} na região`
+      : "Nenhum pedido aberto agora",
+    zoneHere
+      ? `você está numa dinâmica +${money(zoneHere.amount_cents)}`
+      : hotspot && bestZone
+        ? `dinâmica +${money(bestZone.amount_cents)} a ${hotspot.km.toFixed(1).replace(".", ",")} km (${hotspot.dir})`
+        : hotspot && hotspot.km >= 0.4
+          ? `mais procura a ${hotspot.km.toFixed(1).replace(".", ",")} km (${hotspot.dir})`
+          : bgMode === "background"
+            ? "pode apagar a tela"
+            : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const action = ride ? nextAction[ride.status] : undefined;
+  const navTarget = ride
+    ? goingToPickup
+      ? { lat: ride.origin_lat, lng: ride.origin_lng }
+      : { lat: ride.dest_lat, lng: ride.dest_lng }
+    : null;
+  const { plan, nav } = useNavigation(navTarget, ride ? position : null, voice);
+  const etaMin =
+    plan && nav
+      ? Math.max(
+          1,
+          Math.round(
+            (plan.duration_s * (nav.remaining / Math.max(1, plan.distance_m))) /
+              60,
+          ),
+        )
+      : null;
+
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+      <View style={{ flex: 1 }}>
+        <RideMap
+          reports={driver.is_online ? reports : null}
+          stops={ride?.stops ?? visibleRides[0]?.stops ?? null}
+          onReportPress={askStillThere}
+          origin={
+            ride
+              ? goingToPickup
+                ? { lat: ride.origin_lat, lng: ride.origin_lng }
+                : null
+              : position
+          }
+          destination={
+            ride
+              ? goingToPickup
+                ? null
+                : { lat: ride.dest_lat, lng: ride.dest_lng }
+              : null
+          }
+          driver={ride ? position : null}
+          route={ride ? plan?.path : null}
+          signals={ride ? plan?.signals : null}
+          follow={Boolean(ride) && follow && !finishedRide}
+          heat={!ride ? heat : null}
+          surge={!ride ? surge : null}
+          look={settings.mapType}
+          traffic={settings.traffic}
+          radar={driver.is_online && !ride && !finishedRide ? position : null}
+          requests={driver.is_online && !ride ? openRides.map((r) => ({ lat: r.origin_lat, lng: r.origin_lng })) : null}
+          topInset={ride ? 120 : 0}
+          bottomInset={sheetVisible + 16}
+        />
+
+        {ride && !finishedRide && (
+          <SafeAreaView
+            edges={["top"]}
+            style={styles.navTop}
+            pointerEvents="box-none"
+          >
+            <NavBanner
+              nav={nav}
+              loading={!plan}
+              voice={voice}
+              onToggleVoice={() => updateSettings({ voice: !voice })}
+            />
+            <View style={styles.navTools} pointerEvents="box-none">
+              <IconButton
+                icon={follow ? "map-outline" : "navigate"}
+                label={follow ? "Ver a rota inteira" : "Voltar à navegação"}
+                onPress={() => setFollow((f) => !f)}
+              />
+              <Row gap={10}>
+                <Pressable
+                  style={styles.reportBtn}
+                  onPress={() => setReportOpen(true)}
+                  accessibilityRole="button"
+                  accessibilityLabel="Reportar um problema no mapa"
+                >
+                  <MaterialCommunityIcons name="traffic-cone" size={24} color="#FFA800" />
+                </Pressable>
+                <PanicButton rideId={ride.id} />
+              </Row>
+            </View>
+          </SafeAreaView>
+        )}
+
+        <ReportSheet visible={reportOpen} busy={reportBusy} onClose={() => setReportOpen(false)} onReport={sendReport} />
+
+        {/* ganhos do dia + atalhos */}
+        {!(ride && !finishedRide) && (
+          <SafeAreaView
+            edges={["top"]}
+            style={styles.topBar}
+            pointerEvents="box-none"
+          >
+            <Pressable
+              style={styles.menuBtn}
+              onPress={() => router.push("/menu")}
+              accessibilityRole="button"
+              accessibilityLabel="Abrir menu: perfil, veículo, documentos e configurações"
+            >
+              <Icon name="menu" size={24} color={colors.text} />
+              {docAlert && <View style={styles.menuDot} />}
+            </Pressable>
+            <EarningsCarousel
+              data={{
+                ...earnings,
+                rating: Number(driver.rating_avg ?? 0),
+                ratingCount: driver.rating_count ?? 0,
+              }}
+            />
+            {driver.is_online ? (
+              <Pressable
+                style={styles.reportBtn}
+                onPress={() => setReportOpen(true)}
+                accessibilityRole="button"
+                accessibilityLabel="Reportar um problema no mapa: trânsito, polícia, acidente e outros"
+              >
+                <MaterialCommunityIcons name="traffic-cone" size={24} color="#FFA800" />
+              </Pressable>
+            ) : (
+              <View style={{ width: 48 }} />
+            )}
+          </SafeAreaView>
+        )}
+        {!ride && !finishedRide && !driver.is_online && (
+          <View style={[styles.goWrap, { bottom: sheetVisible + 16 }]} pointerEvents="box-none">
+            <Pressable
+              onPress={() => toggleOnline(true)}
+              disabled={busy === "online"}
+              accessibilityRole="button"
+              accessibilityLabel="Ficar online"
+              accessibilityHint="Começa a receber corridas perto de você"
+              style={({ pressed }) => [styles.goBtn, pressed && { transform: [{ scale: 0.96 }] }]}
+            >
+              {busy === "online" ? (
+                <ActivityIndicator color={colors.ctaText} />
+              ) : (
+                <>
+                  <Icon name="power" size={30} color={colors.ctaText} />
+                  <T style={styles.goText}>Ficar online</T>
+                </>
+              )}
+            </Pressable>
+          </View>
+        )}
+      </View>
+
+      <DraggableSheet
+        onVisibleHeight={setSheetVisible}
+        expandWhen={visibleRides[0]?.id ?? (finishedRide ? `fim-${finishedRide.id}` : null)}
+        more={
+          !ride && !finishedRide && driver.is_online ? (
+            <>
+              <Row gap={10}>
+                <Button
+                  title={`Solicitações${openRides.length ? ` (${openRides.length})` : ""}`}
+                  icon="list-outline"
+                  variant="secondary"
+                  size="md"
+                  style={{ flex: 1 }}
+                  onPress={() => router.push("/solicitacoes")}
+                />
+                <Button
+                  title="Preferências"
+                  icon="options-outline"
+                  variant="secondary"
+                  size="md"
+                  style={{ flex: 1 }}
+                  onPress={() => router.push("/preferencias-chamadas")}
+                />
+              </Row>
+              <Row gap={10}>
+                <Button
+                  title="Ganhos"
+                  icon="wallet-outline"
+                  variant="secondary"
+                  size="md"
+                  style={{ flex: 1 }}
+                  onPress={() => router.push("/ganhos")}
+                />
+                <Button
+                  title="Ajustes"
+                  icon="settings-outline"
+                  variant="secondary"
+                  size="md"
+                  style={{ flex: 1 }}
+                  onPress={() => router.push("/config")}
+                />
+              </Row>
+              <Button
+                title="Ficar offline"
+                icon="power"
+                variant="danger"
+                onPress={() => toggleOnline(false)}
+                loading={busy === "online"}
+              />
+            </>
+          ) : undefined
+        }
+        footer={
+          ride && !finishedRide && action ? (
+            <Button
+              title={action.title}
+              icon={action.icon}
+              onPress={advance}
+              loading={busy === "advance"}
+            />
+          ) : undefined
+        }
+      >
+        {finishedRide ? (
+          <>
+            {(finishedRide.payment_method === "cash" || finishedRide.payment_method === "pix") && paidAsked !== finishedRide.id && (
+              <Card style={{ gap: 12, borderColor: colors.cta }}>
+                <Row gap={10}>
+                  <Icon name={finishedRide.payment_method === "pix" ? "qr-code-outline" : "cash-outline"} size={24} color={colors.text} />
+                  <T v="strong" style={{ flex: 1 }}>
+                    Recebeu {money(finishedRide.fare_cents)} {finishedRide.payment_method === "pix" ? "no Pix" : "em dinheiro"}?
+                  </T>
+                </Row>
+                <Row>
+                  <Button
+                    title="Não pagou"
+                    variant="ghost"
+                    size="md"
+                    style={{ flex: 1 }}
+                    onPress={() => reportUnpaid(finishedRide.id)}
+                  />
+                  <Button
+                    title="Sim, recebi"
+                    variant="brand"
+                    size="md"
+                    style={{ flex: 1 }}
+                    onPress={() => setPaidAsked(finishedRide.id)}
+                  />
+                </Row>
+              </Card>
+            )}
+            <RateRide
+              ride={finishedRide}
+              who="o passageiro"
+              onDone={clearFinished}
+            />
+          </>
+        ) : ride ? (
+          /* ---------------- corrida em andamento ---------------- */
+          <>
+            <View style={{ gap: 10 }}>
+              <Row style={{ justifyContent: "space-between" }}>
+                <View style={{ flex: 1 }}>
+                  <T v="h2">{statusLabel[ride.status]}</T>
+                  {nav && etaMin != null && (
+                    <T v="caption">
+                      {goingToPickup ? "Até o passageiro" : "Até o destino"}:{" "}
+                      {etaMin} min · {distanceText(nav.remaining)}
+                    </T>
+                  )}
+                </View>
+                <View style={{ alignItems: "flex-end", gap: 6 }}>
+                  <Badge
+                    label={`Receber em ${paymentLabel[ride.payment_method]}`}
+                    tone="cta"
+                    icon="wallet-outline"
+                  />
+                  {goingToPickup && (
+                    <Pressable
+                      onPress={() => setCancelOpen(true)}
+                      accessibilityRole="button"
+                      accessibilityLabel="Cancelar corrida"
+                      hitSlop={8}
+                      style={styles.cancelChip}
+                    >
+                      <Icon name="close-circle-outline" size={16} color={colors.danger} />
+                      <T style={{ color: colors.danger, fontFamily: fonts.semibold, fontSize: 13 }}>Cancelar</T>
+                    </Pressable>
+                  )}
+                </View>
+              </Row>
+              <RideSteps status={ride.status} />
+            </View>
+
+            <Card style={{ gap: 14 }}>
+              <Row gap={12}>
+                <Avatar name={ride.passenger?.name} />
+                <View style={{ flex: 1 }}>
+                  <T v="strong" numberOfLines={1}>
+                    {ride.passenger?.name ?? "Passageiro"}
+                  </T>
+                  <T v="caption">
+                    {ride.passenger?.rating_count
+                      ? `★ ${Number(ride.passenger.rating).toFixed(2).replace(".", ",")} · Passageiro VELO`
+                      : "Passageiro novo na VELO"}
+                  </T>
+                </View>
+                <T v="money" style={{ fontSize: 22 }}>
+                  {money(ride.fare_cents)}
+                </T>
+              </Row>
+              <Route
+                from={shortAddress(ride.origin_address)}
+                to={shortAddress(ride.dest_address)}
+              />
+              <Row>
+                <Button
+                  title={(rideNav?.id === ride.id && rideNav.mode !== "velo" ? rideNav.mode : settings.navApp) === "google" ? "Abrir no Maps" : "Abrir no Waze"}
+                  icon="navigate-outline"
+                  variant="secondary"
+                  size="md"
+                  style={{ flex: 1 }}
+                  onPress={() =>
+                    goingToPickup
+                      ? openNavigation(ride.origin_lat, ride.origin_lng, rideNav?.id === ride.id && rideNav.mode !== "velo" ? rideNav.mode : settings.navApp)
+                      : openNavigation(ride.dest_lat, ride.dest_lng, rideNav?.id === ride.id && rideNav.mode !== "velo" ? rideNav.mode : settings.navApp)
+                  }
+                />
+                <IconButton
+                  icon="chatbubble-ellipses"
+                  label="Mensagem para o passageiro"
+                  onPress={() => router.push({ pathname: "/chat", params: { ride: ride.id } })}
+                />
+              </Row>
+            </Card>
+
+            {ride.payment_method === "pix" && myPix === false && (
+              <Pressable onPress={() => router.push("/pix")} accessibilityRole="button" accessibilityLabel="Cadastrar chave Pix">
+                <Card style={{ flexDirection: "row", gap: 10, alignItems: "center", borderColor: colors.warning }}>
+                  <Icon name="qr-code-outline" size={20} color={colors.warning} />
+                  <T v="caption" style={{ flex: 1 }}>
+                    Corrida em Pix e você ainda não cadastrou sua chave. Toque aqui para cadastrar e o passageiro receber o código para pagar.
+                  </T>
+                </Card>
+              </Pressable>
+            )}
+
+            {(ride.stops?.length ?? 0) > 0 && (
+              <Card style={{ gap: 10 }}>
+                <T v="strong">Paradas no caminho</T>
+                {(ride.stops ?? []).map((p, i) => (
+                  <Row key={i} gap={10}>
+                    <View style={styles.stopBadge}>
+                      <T style={{ fontSize: 12, fontFamily: fonts.bold, color: colors.ink }}>{i + 1}</T>
+                    </View>
+                    <T v="caption" numberOfLines={2} style={{ flex: 1 }}>
+                      {shortAddress(p.address)}
+                    </T>
+                    {ride.status === "in_progress" && (
+                      <Pressable
+                        onPress={() => openNavigation(p.lat, p.lng, settings.navApp)}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Navegar até a parada ${i + 1}`}
+                        hitSlop={8}
+                      >
+                        <Icon name="navigate" size={22} color={colors.brand} />
+                      </Pressable>
+                    )}
+                  </Row>
+                ))}
+              </Card>
+            )}
+
+            {ride.status === "in_progress" && <GiroBackMeter ride={ride} />}
+
+            <CancelSheet
+              visible={cancelOpen}
+              title="Por que você vai cancelar?"
+              warning="Cancelamentos frequentes baixam sua taxa de conclusão e podem bloquear a conta."
+              reasons={ride.status === "arriving" ? DRIVER_REASONS : DRIVER_REASONS.slice(1)}
+              busy={cancelBusy}
+              onClose={() => setCancelOpen(false)}
+              onConfirm={cancelWithReason}
+            />
+          </>
+        ) : !driver.is_online ? (
+          /* ---------------- offline ---------------- */
+          <>
+            <View style={{ gap: 2, alignItems: "center", paddingVertical: 4 }}>
+              <T v="h2">Você está offline</T>
+              <T v="caption">Toque no botão amarelo para receber corridas.</T>
+            </View>
+          </>
+        ) : (
+          /* ---------------- online, procurando ---------------- */
+          <>
+            <Row style={{ justifyContent: "space-between" }}>
+              <Row gap={12} style={{ flex: 1 }}>
+                <RadarIcon />
+                <View style={{ flex: 1 }}>
+                  <T v="h2">
+                    {visibleRides.length ? "Corrida chegando" : "Procurando corridas"}
+                  </T>
+                  <T v="caption" numberOfLines={2}>
+                    {radarText}
+                  </T>
+                </View>
+              </Row>
+            </Row>
+            {!visibleRides.length && (
+              <T v="caption" style={{ fontSize: 12, textAlign: "center" }}>
+                Puxe a barra para cima para ficar offline e ver mais opções
+              </T>
+            )}
+            {debt?.warn && (
+              <Pressable onPress={() => router.push("/acerto")} accessibilityRole="button">
+                <Card
+                  style={{
+                    flexDirection: "row",
+                    gap: 10,
+                    alignItems: "center",
+                    padding: 12,
+                    borderColor: debt.blocked ? colors.danger : colors.warning,
+                  }}
+                >
+                  <Icon name={debt.blocked ? "lock-closed-outline" : "alert-circle-outline"} size={20} color={debt.blocked ? colors.danger : colors.warning} />
+                  <T v="caption" style={{ flex: 1 }}>
+                    {debt.blocked
+                      ? `Acerto em atraso: ${money(debt.overdue_cents)}. Novas corridas pausadas até acertar.`
+                      : `Você tem ${money(debt.overdue_cents)} para acertar com a VELO.`}{" "}
+                    Toque para ver.
+                  </T>
+                </Card>
+              </Pressable>
+            )}
+            <CallRadar rides={radarRides} busyId={busy} onAccept={accept} />
+
+            {bgMode === "screen-only" && (
+              <Card
+                style={{
+                  flexDirection: "row",
+                  gap: 10,
+                  alignItems: "center",
+                  padding: 12,
+                  borderColor: colors.warning,
+                }}
+              >
+                <Icon name="warning-outline" size={20} color={colors.warning} />
+                <T v="caption" style={{ flex: 1 }}>
+                  Neste celular a localização só é enviada com o app aberto na
+                  tela.
+                </T>
+              </Card>
+            )}
+
+            {visibleRides[0] && (
+              <OfferCard
+                key={visibleRides[0].id}
+                ride={visibleRides[0]}
+                more={visibleRides.length - 1}
+                busy={busy === visibleRides[0].id}
+                onAccept={() => accept(visibleRides[0].id)}
+                onIgnore={() => skipOffer(visibleRides[0].id)}
+              />
+            )}
+          </>
+        )}
+      </DraggableSheet>
+    </View>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+
+function DriverOnboarding({
+  onDone,
+  onLogout,
+}: {
+  onDone: () => void;
+  onLogout: () => void;
+}) {
+  const [cnh, setCnh] = useState("");
+  const [ear, setEar] = useState(false);
+  const [plate, setPlate] = useState("");
+  const [model, setModel] = useState("");
+  const [color, setColor] = useState("");
+  const [year, setYear] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function submit() {
+    const y = Number(year);
+    if (cnh.replace(/\D/g, "").length < 9)
+      return Alert.alert("Informe o número da CNH.");
+    if (!ear)
+      return Alert.alert(
+        "A CNH precisa ter a observação EAR (exerce atividade remunerada).",
+      );
+    if (!/^[A-Za-z]{3}-?\d[A-Za-z0-9]\d{2}$/.test(plate.trim()))
+      return Alert.alert("Placa inválida. Ex.: ABC1D23");
+    if (!model.trim() || !color.trim())
+      return Alert.alert("Informe modelo e cor do veículo.");
+    if (!(y >= 2008 && y <= new Date().getFullYear() + 1))
+      return Alert.alert("Ano do veículo inválido.");
+
+    setBusy(true);
+    const { error } = await supabase.rpc("submit_driver_profile", {
+      p_cnh_number: cnh.replace(/\D/g, ""),
+      p_cnh_has_ear: ear,
+      p_plate: plate.replace("-", "").trim(),
+      p_model: model.trim(),
+      p_color: color.trim(),
+      p_year: y,
+    });
+    setBusy(false);
+    if (error) return Alert.alert("Erro ao enviar", errorMessage(error));
+    onDone();
+  }
+
+  return (
+    <Screen>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+        <ScrollView
+          contentContainerStyle={{ padding: 20, gap: 16 }}
+          keyboardShouldPersistTaps="handled"
+        >
+          <Row style={{ justifyContent: "space-between" }}>
+            <Logo height={30} />
+            <IconButton
+              icon="log-out-outline"
+              label="Sair"
+              onPress={onLogout}
+            />
+          </Row>
+
+          <View style={{ gap: 6 }}>
+            <T v="overline">ETAPA 2 DE 3</T>
+            <T v="title">Documentos e veículo</T>
+            <T v="caption" style={{ fontSize: 15 }}>
+              A equipe VELO confere esses dados antes de liberar as corridas.
+            </T>
+          </View>
+
+          <Card style={{ gap: 14 }}>
+            <Row gap={8}>
+              <Icon name="id-card-outline" size={20} color={colors.brand} />
+              <T v="h2">Sua CNH</T>
+            </Row>
+            <Input
+              label="Número da CNH"
+              icon="keypad-outline"
+              value={cnh}
+              onChangeText={setCnh}
+              keyboardType="number-pad"
+            />
+            <Checkbox checked={ear} onChange={setEar}>
+              <T v="body">
+                Minha CNH tem a observação “exerce atividade remunerada” (EAR).
+              </T>
+            </Checkbox>
+          </Card>
+
+          <Card style={{ gap: 14 }}>
+            <Row gap={8}>
+              <Icon name="car-sport-outline" size={20} color={colors.brand} />
+              <T v="h2">Seu veículo</T>
+            </Row>
+            <Input
+              label="Placa"
+              icon="pricetag-outline"
+              value={plate}
+              onChangeText={setPlate}
+              autoCapitalize="characters"
+              placeholder="ABC1D23"
+            />
+            <Input
+              label="Modelo"
+              icon="car-outline"
+              value={model}
+              onChangeText={setModel}
+              placeholder="Ex.: Onix"
+            />
+            <Row gap={12}>
+              <View style={{ flex: 1 }}>
+                <Input
+                  label="Cor"
+                  value={color}
+                  onChangeText={setColor}
+                  placeholder="Ex.: Prata"
+                />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Input
+                  label="Ano"
+                  value={year}
+                  onChangeText={setYear}
+                  keyboardType="number-pad"
+                  placeholder="2020"
+                />
+              </View>
+            </Row>
+          </Card>
+
+          <Button
+            title="Enviar para análise"
+            icon="send"
+            onPress={submit}
+            loading={busy}
+          />
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </Screen>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+
+/** Taxímetro Giro-Back: compensação do motorista contada só com passageiro a bordo. */
+function GiroBackMeter({
+  ride,
+}: {
+  ride: { meter_km: number; started_at: string | null };
+}) {
+  const [rates, setRates] = useState<{ km: number; min: number } | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    supabase
+      .from("fare_settings")
+      .select("giroback_per_km_cents, giroback_per_min_cents")
+      .single()
+      .then(({ data }) => {
+        if (data)
+          setRates({
+            km: data.giroback_per_km_cents,
+            min: data.giroback_per_min_cents,
+          });
+      });
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+
+  const km = Number(ride.meter_km ?? 0);
+  const secs = ride.started_at
+    ? Math.max(
+        0,
+        Math.floor((now - new Date(ride.started_at).getTime()) / 1000),
+      )
+    : 0;
+  const minutes = Math.max(1, Math.ceil(secs / 60));
+  const cents = rates ? Math.round(km * rates.km) + minutes * rates.min : 0;
+  const clock = `${String(Math.floor(secs / 60)).padStart(2, "0")}:${String(secs % 60).padStart(2, "0")}`;
+
+  return (
+    <View
+      style={styles.meter}
+      accessibilityLabel={`Giro-Back ${money(cents)}, ${km.toFixed(1)} quilômetros`}
+    >
+      <Row style={{ justifyContent: "space-between" }}>
+        <Row gap={6}>
+          <Icon name="speedometer-outline" size={18} color={colors.brand} />
+          <T v="overline" style={{ color: colors.brand }}>
+            GIRO-BACK
+          </T>
+        </Row>
+        <T v="caption" style={{ fontSize: 12 }}>
+          com passageiro a bordo
+        </T>
+      </Row>
+      <T v="display" style={styles.meterValue}>
+        + {money(cents)}
+      </T>
+      <Row style={{ justifyContent: "space-between" }}>
+        <T v="strong" style={styles.meterNum}>
+          {km.toFixed(2)} km
+        </T>
+        <T v="strong" style={styles.meterNum}>
+          {clock}
+        </T>
+      </Row>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  goWrap: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: 24,
+    alignItems: "center",
+  },
+  goBtn: {
+    width: 104,
+    height: 104,
+    borderRadius: 52,
+    backgroundColor: colors.cta,
+    borderWidth: 5,
+    borderColor: "#FFFFFF",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 2,
+    shadowColor: "#000",
+    shadowOpacity: 0.3,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 10,
+  },
+  goText: {
+    fontFamily: fonts.bold,
+    fontSize: 13,
+    color: colors.ctaText,
+  },
+  navTop: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    paddingHorizontal: 12,
+    paddingTop: 8,
+    gap: 10,
+  },
+  navTools: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  stopBadge: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    borderWidth: 2,
+    borderColor: colors.ink,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  reportBtn: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: "#2B2D31",
+    alignItems: "center",
+    justifyContent: "center",
+    elevation: 4,
+    shadowColor: "#000",
+    shadowOpacity: 0.2,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+  },
+  topBar: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    paddingHorizontal: 16,
+    paddingTop: 8,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  earnings: {
+    backgroundColor: colors.ink,
+    borderRadius: 999,
+    paddingHorizontal: 20,
+    paddingVertical: 8,
+    alignItems: "center",
+    minWidth: 150,
+    elevation: 4,
+    shadowColor: "#000",
+    shadowOpacity: 0.18,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+  },
+  earnMoney: { fontFamily: fonts.display, fontSize: 20, lineHeight: 24, color: "#FFFFFF" },
+  cancelChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+    backgroundColor: "#FDECEC",
+  },
+  menuBtn: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: colors.bg,
+    alignItems: "center",
+    justifyContent: "center",
+    elevation: 4,
+    shadowColor: "#000",
+    shadowOpacity: 0.15,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+  },
+  menuDot: {
+    position: "absolute",
+    top: 10,
+    right: 10,
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: colors.danger,
+    borderWidth: 2,
+    borderColor: "#FFFFFF",
+  },
+  onlineDot: {
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+    backgroundColor: colors.brand,
+    borderWidth: 3,
+    borderColor: "rgba(0,205,149,0.3)",
+  },
+  offer: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: 16,
+    gap: 12,
+  },
+  statusIcon: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    backgroundColor: "rgba(255,214,10,0.15)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  meter: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    borderWidth: 1.5,
+    borderColor: colors.brand,
+    padding: 16,
+    gap: 6,
+  },
+  meterValue: {
+    color: colors.brand,
+    fontSize: 36,
+    lineHeight: 42,
+    fontVariant: ["tabular-nums"],
+    textAlign: "center",
+  },
+  meterNum: { fontFamily: fonts.semibold, fontVariant: ["tabular-nums"] },
+});
+
+/** Zona da dinâmica onde o motorista está agora (a de maior valor). */
+function surgeHere(zones: SurgeZone[], p: { lat: number; lng: number }) {
+  let best: SurgeZone | null = null;
+  for (const z of zones) {
+    const r = Math.PI / 180;
+    const h =
+      Math.sin(((z.lat - p.lat) * r) / 2) ** 2 +
+      Math.cos(p.lat * r) * Math.cos(z.lat * r) * Math.sin(((z.lng - p.lng) * r) / 2) ** 2;
+    if (12742 * Math.asin(Math.sqrt(h)) <= Number(z.radius_km) && (!best || z.amount_cents > best.amount_cents)) best = z;
+  }
+  return best;
+}

@@ -1,0 +1,46 @@
+﻿# Segredos e variáveis de ambiente
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+**/google-services.json
+**/service-account*.json
+**/*credentials*
+**/*secret*
+**/*.pem
+**/*.key
+**/*.p12
+**/*.keystore
+
+# Dependências
+node_modules/
+**/node_modules/
+
+# Builds e caches
+dist/
+build/
+.expo/
+.next/
+.turbo/
+coverage/
+*.log
+
+# Arquivos privados e antigos
+credenciais-nao-publicar/
+_apagar/
+_arquivo-antigo/
+
+# Backups
+*.bundle
+*.tar.gz
+*.zip
+*.bak
+*.backup
+
+# Sistema operacional e editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
