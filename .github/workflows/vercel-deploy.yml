@@ -1,0 +1,27 @@
+# Publica o painel admin (velo-admin) no Vercel em produção
+# sempre que houver push na branch main que toque em velo-admin/.
+# Segredos necessários: VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID.
+name: Publicar painel admin no Vercel
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'velo-admin/**'
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@v4
+
+      - name: Instalar Vercel CLI
+        run: npm install --global vercel@latest
+
+      - name: Publicar no Vercel (produção)
+        working-directory: velo-admin
+        run: vercel --prod --yes --token ${{ secrets.VERCEL_TOKEN }}
+        env:
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
