@@ -1,0 +1,42 @@
+# Publica automaticamente uma atualização OTA (EAS Update) no canal preview
+# sempre que houver push na branch main que toque em velo-app/.
+# Configuração única: criar o segredo EXPO_TOKEN no GitHub (veja COMO-ATIVAR.md).
+name: Publicar atualização OTA
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'velo-app/**'
+
+jobs:
+  eas-update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@v4
+
+      - name: Instalar Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: velo-app/package-lock.json
+
+      - name: Instalar dependências
+        working-directory: velo-app
+        run: npm ci
+
+      - name: Checar tipos
+        working-directory: velo-app
+        run: npx tsc --noEmit
+
+      - name: Instalar EAS CLI
+        uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Publicar atualização (preview)
+        working-directory: velo-app
+        run: eas update --branch preview --environment preview --message "Pacote automático - ${GITHUB_SHA}" --non-interactive
