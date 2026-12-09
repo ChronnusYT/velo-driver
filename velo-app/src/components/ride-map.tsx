@@ -32,9 +32,9 @@ const STYLES = {
 // 'satelite' ficou de fora: não há imagem de satélite gratuita; cai no visual VELO.
 export type MapLook = 'velo' | 'noite' | 'padrao' | 'satelite';
 
-/** Cor da zona pelo valor: amarelo, laranja, vermelho, roxo (como a Uber usa hoje). */
+/** Cor da zona pelo valor: amarelo → laranja → vermelho → vermelho-escuro (escala de calor VELO). */
 function surgeColor(cents: number) {
-  if (cents >= 450) return { fill: 'rgba(124,58,237,0.22)', stroke: 'rgba(124,58,237,0.55)', pill: '#7C3AED' };
+  if (cents >= 450) return { fill: 'rgba(122,31,31,0.25)', stroke: 'rgba(122,31,31,0.6)', pill: '#7A1F1F' };
   if (cents >= 300) return { fill: 'rgba(220,38,38,0.20)', stroke: 'rgba(220,38,38,0.5)', pill: '#DC2626' };
   if (cents >= 150) return { fill: 'rgba(249,115,22,0.20)', stroke: 'rgba(249,115,22,0.5)', pill: '#EA580C' };
   return { fill: 'rgba(250,204,21,0.24)', stroke: 'rgba(202,138,4,0.5)', pill: '#CA8A04' };
@@ -368,7 +368,7 @@ const styles = StyleSheet.create({
     width: 22,
     height: 22,
     borderRadius: 11,
-    backgroundColor: '#FF7A00',
+    backgroundColor: colors.cta,
     borderWidth: 2,
     borderColor: '#FFFFFF',
     alignItems: 'center',

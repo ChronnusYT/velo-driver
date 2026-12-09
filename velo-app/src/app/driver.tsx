@@ -4,7 +4,6 @@ import * as Notifications from "expo-notifications";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  ActivityIndicator,
   Alert,
   AppState,
   KeyboardAvoidingView,
@@ -55,7 +54,12 @@ import { getCurrentPosition, openNavigation } from "@/lib/geo";
 import { CancelSheet, DRIVER_REASONS } from "@/components/cancel-sheet";
 import { CallRadar } from "@/components/call-radar";
 import { ReportSheet } from "@/components/report-sheet";
+import { RideAudioRecorder } from "@/components/ride-audio-recorder";
+import { RideCodeModal } from "@/components/ride-code-modal";
+import { startRideWithCode } from "@/lib/ride-code";
+import { checkRideSafety, setSafetyRide, type SafetyAlert } from "@/lib/safety-alerts";
 import { DraggableSheet } from "@/components/draggable-sheet";
+import { SlideToOnline } from "@/components/slide-online";
 import { EarningsCarousel } from "@/components/earnings-carousel";
 import { RadarIcon } from "@/components/radar";
 import { DOCS, docStatusInfo, docsNeedingAction, type DocType, type DriverSummary } from "@/lib/driver-summary";
@@ -325,6 +329,8 @@ function DriverWork({
     lat: number;
     lng: number;
     heading?: number | null;
+    // P0 (Velo 34): velocidade em m/s, para o alerta de velocidade
+    speed?: number | null;
   } | null>(
     driver.lat != null && driver.lng != null
       ? { lat: driver.lat, lng: driver.lng }
@@ -337,6 +343,11 @@ function DriverWork({
   const [rideNav, setRideNav] = useState<{ id: string; mode: "velo" | "waze" | "google" } | null>(null);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [cancelBusy, setCancelBusy] = useState(false);
+  // P0 segurança (Pacote 32): código de verificação + alertas de velocidade/zonas
+  const [codeOpen, setCodeOpen] = useState(false);
+  const [codeBusy, setCodeBusy] = useState(false);
+  const [codeError, setCodeError] = useState<string | null>(null);
+  const [safetyAlert, setSafetyAlert] = useState<SafetyAlert | null>(null);
   const [paidAsked, setPaidAsked] = useState<string | null>(null);
   useEffect(() => {
     supabase.rpc("my_driver_summary").then(({ data, error }) => {
@@ -404,6 +415,8 @@ function DriverWork({
               lat: pos.coords.latitude,
               lng: pos.coords.longitude,
               heading: pos.coords.heading,
+              // P0 (Velo 34): velocidade em m/s, para o alerta de velocidade
+              speed: pos.coords.speed ?? null,
             };
             setPosition(p);
             // envio ao banco: 10 s na corrida (mapa do passageiro e taxímetro), 20 s sem corrida
@@ -660,7 +673,7 @@ function DriverWork({
     if (settings.onAccept !== "ask") return go(settings.onAccept);
     Alert.alert(
       "Como você quer ir até o passageiro?",
-      "Dá para deixar fixo em Menu › Configurações.",
+      "Dá para deixar fixo em Menu › Configuração.",
       [
         { text: "GPS VELO", onPress: () => go("velo") },
         { text: "Waze", onPress: () => go("waze") },
@@ -672,14 +685,35 @@ function DriverWork({
 
   async function advance() {
     if (!ride) return;
+    // P0 segurança (Velo 32): o embarque só começa com o código da passageira
+    if (ride.status === "arriving") {
+      setCodeError(null);
+      setCodeOpen(true);
+      return;
+    }
     setBusy("advance");
     const { error } = await supabase.rpc("advance_ride", {
       p_ride_id: ride.id,
     });
     setBusy(null);
     if (error) Alert.alert("Erro", errorMessage(error));
+    refresh();
+  }
+
+  /** Confirma o embarque com o código da passageira (Velo 32). */
+  async function confirmBoarding(code: string) {
+    if (!ride) return;
+    setCodeBusy(true);
+    const r = await startRideWithCode(ride.id, code);
+    setCodeBusy(false);
+    if (!r.ok) {
+      setCodeError(r.message);
+      return;
+    }
+    setCodeOpen(false);
+    setCodeError(null);
     const ext = rideNav?.id === ride.id && rideNav.mode !== "velo" ? rideNav.mode : null;
-    if (!error && ride.status === "arriving" && ext) openNavigation(ride.dest_lat, ride.dest_lng, ext);
+    if (ext) openNavigation(ride.dest_lat, ride.dest_lng, ext);
     refresh();
   }
 
@@ -736,12 +770,32 @@ function DriverWork({
   // destino guardado para o aviso em segundo plano (Waze/Maps aberto por cima)
   useEffect(() => {
     setRideActive(Boolean(ride));
+    // P0 segurança (Velo 34): monitora velocidade e zonas de risco nesta corrida
+    setSafetyRide(ride ? ride.id : null);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- limpa o alerta quando a corrida termina (atribuir null repetido não re-renderiza)
+    if (!ride) setSafetyAlert(null);
     if (ride?.status === "in_progress") {
       setRideDestination({ id: ride.id, lat: ride.dest_lat, lng: ride.dest_lng, cash: ride.payment_method === "cash" });
     } else if (!ride) {
       setRideDestination(null);
     }
   }, [ride]);
+
+  // P0 segurança (Velo 34): alerta de velocidade e zonas de risco com o app aberto.
+  // checkRideSafety limita sozinho (5 min para velocidade, 30 s para zonas).
+  useEffect(() => {
+    if (!ride || !position) return;
+    if (!["accepted", "arriving", "in_progress"].includes(ride.status)) return;
+    checkRideSafety({
+      lat: position.lat,
+      lng: position.lng,
+      speedMps: position.speed ?? null,
+      onAlert: (a) => {
+        setSafetyAlert(a);
+        speak(a.body);
+      },
+    }).catch(() => {});
+  }, [ride, position]);
 
   // com o app aberto: fala ao chegar perto do destino
   const spokeNear = useRef<string | null>(null);
@@ -842,7 +896,6 @@ function DriverWork({
           heat={!ride ? heat : null}
           surge={!ride ? surge : null}
           look={settings.mapType}
-          traffic={settings.traffic}
           radar={driver.is_online && !ride && !finishedRide ? position : null}
           requests={driver.is_online && !ride ? openRides.map((r) => ({ lat: r.origin_lat, lng: r.origin_lng })) : null}
           topInset={ride ? 120 : 0}
@@ -920,27 +973,6 @@ function DriverWork({
               <View style={{ width: 48 }} />
             )}
           </SafeAreaView>
-        )}
-        {!ride && !finishedRide && !driver.is_online && (
-          <View style={[styles.goWrap, { bottom: sheetVisible + 16 }]} pointerEvents="box-none">
-            <Pressable
-              onPress={() => toggleOnline(true)}
-              disabled={busy === "online"}
-              accessibilityRole="button"
-              accessibilityLabel="Ficar online"
-              accessibilityHint="Começa a receber corridas perto de você"
-              style={({ pressed }) => [styles.goBtn, pressed && { transform: [{ scale: 0.96 }] }]}
-            >
-              {busy === "online" ? (
-                <ActivityIndicator color={colors.ctaText} />
-              ) : (
-                <>
-                  <Icon name="power" size={30} color={colors.ctaText} />
-                  <T style={styles.goText}>Ficar online</T>
-                </>
-              )}
-            </Pressable>
-          </View>
         )}
       </View>
 
@@ -1159,6 +1191,28 @@ function DriverWork({
 
             {ride.status === "in_progress" && <GiroBackMeter ride={ride} />}
 
+            {safetyAlert && (
+              <Card style={{ gap: 6, borderColor: colors.warning }}>
+                <Row gap={10}>
+                  <Icon name="warning-outline" size={20} color={colors.warning} />
+                  <View style={{ flex: 1 }}>
+                    <T v="strong">{safetyAlert.title}</T>
+                    <T v="caption">{safetyAlert.body}</T>
+                  </View>
+                  <Pressable
+                    onPress={() => setSafetyAlert(null)}
+                    accessibilityRole="button"
+                    accessibilityLabel="Dispensar alerta"
+                    hitSlop={8}
+                  >
+                    <Icon name="close" size={18} color={colors.muted} />
+                  </Pressable>
+                </Row>
+              </Card>
+            )}
+
+            <RideAudioRecorder rideId={ride.id} role="driver" />
+
             <CancelSheet
               visible={cancelOpen}
               title="Por que você vai cancelar?"
@@ -1168,14 +1222,23 @@ function DriverWork({
               onClose={() => setCancelOpen(false)}
               onConfirm={cancelWithReason}
             />
+
+            <RideCodeModal
+              visible={codeOpen}
+              busy={codeBusy}
+              error={codeError}
+              onConfirm={confirmBoarding}
+              onClose={() => setCodeOpen(false)}
+            />
           </>
         ) : !driver.is_online ? (
-          /* ---------------- offline ---------------- */
+          /* ---------------- offline: deslize para ficar online ---------------- */
           <>
             <View style={{ gap: 2, alignItems: "center", paddingVertical: 4 }}>
               <T v="h2">Você está offline</T>
-              <T v="caption">Toque no botão amarelo para receber corridas.</T>
+              <T v="caption">Deslize para ficar online e receber corridas.</T>
             </View>
+            <SlideToOnline onGoOnline={() => toggleOnline(true)} busy={busy === "online"} />
           </>
         ) : (
           /* ---------------- online, procurando ---------------- */
@@ -1468,34 +1531,6 @@ function GiroBackMeter({
 }
 
 const styles = StyleSheet.create({
-  goWrap: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    bottom: 24,
-    alignItems: "center",
-  },
-  goBtn: {
-    width: 104,
-    height: 104,
-    borderRadius: 52,
-    backgroundColor: colors.cta,
-    borderWidth: 5,
-    borderColor: "#FFFFFF",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 2,
-    shadowColor: "#000",
-    shadowOpacity: 0.3,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 10,
-  },
-  goText: {
-    fontFamily: fonts.bold,
-    fontSize: 13,
-    color: colors.ctaText,
-  },
   navTop: {
     position: "absolute",
     top: 0,

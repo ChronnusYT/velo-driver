@@ -3,8 +3,6 @@ import { Inter_400Regular } from '@expo-google-fonts/inter/400Regular';
 import { Inter_500Medium } from '@expo-google-fonts/inter/500Medium';
 import { Inter_600SemiBold } from '@expo-google-fonts/inter/600SemiBold';
 import { Inter_700Bold } from '@expo-google-fonts/inter/700Bold';
-import { SpaceGrotesk_600SemiBold } from '@expo-google-fonts/space-grotesk/600SemiBold';
-import { SpaceGrotesk_700Bold } from '@expo-google-fonts/space-grotesk/700Bold';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -13,7 +11,6 @@ import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { colors, fonts } from '@/components/ui';
-import { applyUpdateNow } from '@/lib/app-version';
 import { AuthProvider } from '@/lib/auth';
 // registra a tarefa de localização e o tratamento de notificações ao abrir o app
 import '@/lib/background-location';
@@ -27,18 +24,20 @@ export default function RootLayout() {
     Inter_500Medium,
     Inter_600SemiBold,
     Inter_700Bold,
-    SpaceGrotesk_600SemiBold,
-    SpaceGrotesk_700Bold,
   });
 
   useEffect(() => {
     if (loaded || error) SplashScreen.hideAsync().catch(() => {});
   }, [loaded, error]);
 
-  // atualização automática: ao abrir, baixa e aplica na hora (sem fechar duas vezes)
-  useEffect(() => {
-    applyUpdateNow().catch(() => {});
-  }, []);
+  // Atualização SÓ manual (Configurações > Buscar atualização).
+  // Antes eram 3 coisas atualizando ao mesmo tempo e o app fechava em loop:
+  // 1) o Expo automático ao abrir (checkAutomatically ON_LOAD),
+  // 2) este _layout baixando em segundo plano ao abrir (applyUpdateNow),
+  // 3) o botão Buscar atualização baixando + reiniciando.
+  // Quando o botão reiniciava, o app abria e os outros dois tentavam
+  // baixar/reiniciar de novo. Por isso: automático desligado no app.json
+  // (checkAutomatically NEVER) e nada de baixar ao abrir aqui.
 
   if (!loaded && !error) return null;
 
@@ -54,6 +53,7 @@ export default function RootLayout() {
             headerShadowVisible: false,
             contentStyle: { backgroundColor: colors.bg },
             animation: 'fade',
+            animationDuration: 200, // DS VELO: fade 200ms
           }}>
           <Stack.Screen name="index" options={{ headerShown: false }} />
           <Stack.Screen name="login" options={{ headerShown: false }} />
@@ -76,8 +76,8 @@ export default function RootLayout() {
           <Stack.Screen name="solicitacoes" options={{ title: 'Solicitações', headerBackTitle: 'Voltar' }} />
           <Stack.Screen name="preferencias-chamadas" options={{ title: 'Preferências de chamadas', headerBackTitle: 'Voltar' }} />
           <Stack.Screen name="acerto" options={{ title: 'Acerto com a VELO', headerBackTitle: 'Voltar' }} />
-          <Stack.Screen name="destino" options={{ headerShown: false, animation: 'slide_from_bottom' }} />
-          <Stack.Screen name="config" options={{ title: 'Configurações', headerBackTitle: 'Voltar' }} />
+          <Stack.Screen name="destino" options={{ headerShown: false, animation: 'slide_from_bottom', animationDuration: 300 }} />
+          <Stack.Screen name="config" options={{ title: 'Configuração', headerBackTitle: 'Voltar' }} />
           <Stack.Screen name="perfil" options={{ title: 'Meu perfil', headerBackTitle: 'Voltar' }} />
           <Stack.Screen name="veiculo" options={{ title: 'Veículo', headerBackTitle: 'Voltar' }} />
           <Stack.Screen name="documentos" options={{ title: 'Documentos', headerBackTitle: 'Voltar' }} />

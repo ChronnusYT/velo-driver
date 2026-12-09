@@ -13,9 +13,7 @@ export interface DriverSettings {
   /** vibra quando chega uma corrida */
   vibrate: boolean;
   /** visual do mapa */
-  mapType: 'velo' | 'noite' | 'padrao' | 'satelite';
-  /** mostra o trânsito (verde/amarelo/vermelho) no mapa */
-  traffic: boolean;
+  mapType: 'velo' | 'noite' | 'padrao';
   /** app aberto pelo botão "Abrir navegação" */
   navApp: 'waze' | 'google';
   /** o que fazer ao aceitar uma corrida: perguntar, GPS da VELO ou abrir Waze/Maps */
@@ -44,7 +42,6 @@ const DEFAULTS: DriverSettings = {
   announceOffers: true,
   vibrate: true,
   mapType: 'velo',
-  traffic: false,
   navApp: 'waze',
   onAccept: 'ask',
   heatOnStart: false,
@@ -60,8 +57,8 @@ function load(): DriverSettings {
   try {
     const raw = Storage.getItemSync(KEY);
     const saved = raw ? { ...DEFAULTS, ...JSON.parse(raw) } : DEFAULTS;
-    // satélite e trânsito eram do Google Maps; no MapLibre voltam ao padrão
-    return { ...saved, mapType: saved.mapType === 'satelite' ? 'velo' : saved.mapType, traffic: false };
+    // 'satelite' era do Google Maps; no MapLibre volta ao padrão
+    return { ...saved, mapType: saved.mapType === 'satelite' ? 'velo' : saved.mapType };
   } catch {
     return DEFAULTS;
   }

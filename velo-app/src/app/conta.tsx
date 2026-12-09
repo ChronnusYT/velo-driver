@@ -4,13 +4,18 @@ import { useCallback, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { MenuRow, MenuSection } from '@/components/menu-list';
-import { Avatar, Icon, Row, T, colors, fonts, radius } from '@/components/ui';
+import { PassengerConfigGroups } from '@/components/passenger-config-groups';
+import { Avatar, Icon, Row, Segmented, T, colors, fonts, radius } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { money } from '@/lib/format';
-import { useSettings } from '@/lib/settings';
+import { updateSettings, useSettings } from '@/lib/settings';
 import { supabase } from '@/lib/supabase';
 
-/** Menu do passageiro: perfil, corridas, pagamento, configurações, segurança e ajuda. */
+/**
+ * Menu do passageiro: perfil, corridas, pagamento, configuração (grupos
+ * retráteis), segurança e ajuda. A forma de pagamento padrão fica direto
+ * aqui, sem precisar abrir outra tela.
+ */
 export default function PassengerMenu() {
   const { session, profile, signOut } = useAuth();
   const settings = useSettings();
@@ -115,18 +120,30 @@ export default function PassengerMenu() {
           onPress={() => router.push('/velocash')}
         />
         <MenuRow icon="sparkles-outline" title="Velo Benefícios" subtitle="Em construção" onPress={() => router.push('/beneficios')} />
-        <MenuRow
-          icon={settings.defaultPayment === 'pix' ? 'qr-code-outline' : 'cash-outline'}
-          title="Forma de pagamento padrão"
-          subtitle={settings.defaultPayment === 'pix' ? 'Pix' : 'Dinheiro'}
-          onPress={() => router.push('/config')}
-          last
-        />
+        <View style={{ padding: 12, gap: 8 }}>
+          <T v="caption">Forma de pagamento padrão</T>
+          <Segmented
+            options={[
+              { key: 'pix', label: 'Pix', icon: 'qr-code-outline' },
+              { key: 'cash', label: 'Dinheiro', icon: 'cash-outline' },
+            ]}
+            value={settings.defaultPayment}
+            onChange={(k) => updateSettings({ defaultPayment: k })}
+          />
+          <T v="caption" style={{ fontSize: 12 }}>
+            Já vem marcada ao pedir uma corrida. Dá para trocar na hora.
+          </T>
+        </View>
       </MenuSection>
 
-      <MenuSection title="APLICATIVO">
-        <MenuRow icon="settings-outline" title="Configurações" subtitle="Mapa, trânsito e pagamento" onPress={() => router.push('/config')} last />
-      </MenuSection>
+      <View style={{ gap: 6 }}>
+        <T v="overline" style={{ paddingHorizontal: 4 }}>
+          CONFIGURAÇÃO
+        </T>
+        <View style={{ gap: 16 }}>
+          <PassengerConfigGroups />
+        </View>
+      </View>
 
       <MenuSection title="SEGURANÇA E AJUDA">
         <MenuRow icon="shield-half-outline" title="Central de segurança" subtitle="SOS, emergência e dicas" onPress={() => router.push('/seguranca')} />

@@ -13,7 +13,7 @@ const SECONDS = 15;
 let giroRate: number | null = null; // centavos por km, lido uma vez
 
 /**
- * Nova corrida em destaque, uma por vez, com 15 s para aceitar (como Uber e 99).
+ * Nova corrida em destaque, uma por vez, com 15 s para aceitar (padrão dos apps de mobilidade).
  * Ao zerar, a corrida é ignorada e a próxima aparece.
  */
 export function OfferCard({
@@ -84,12 +84,12 @@ export function OfferCard({
   return (
     <View style={styles.card} accessibilityLiveRegion="assertive">
       <View style={styles.track}>
-        <View style={[styles.fill, { width, backgroundColor: left <= 5 ? '#FF6B6B' : colors.brandBright }]} />
+        <View style={[styles.fill, { width, backgroundColor: left <= 5 ? colors.dangerBright : colors.brandBright }]} />
       </View>
 
       <Row style={{ justifyContent: 'space-between' }}>
         <Row gap={6}>
-          <View style={[styles.tag, { backgroundColor: isCash ? '#3A2F12' : '#0E3B2E' }]}>
+          <View style={[styles.tag, { backgroundColor: isCash ? colors.ctaDark : colors.brandDark }]}>
             <Ionicons name={isCash ? 'cash-outline' : 'qr-code-outline'} size={13} color={isCash ? colors.cta : colors.brandBright} />
             <T style={[styles.tagText, { color: isCash ? colors.cta : colors.brandBright }]}>{paymentLabel[ride.payment_method]}</T>
           </View>
@@ -98,7 +98,7 @@ export function OfferCard({
           </View>
         </Row>
         <View accessible accessibilityLabel={`${left} segundos para aceitar`} style={styles.timer}>
-          <T style={{ color: left <= 5 ? '#FF6B6B' : '#FFFFFF', fontFamily: fonts.bold, fontSize: 15 }}>{left}s</T>
+          <T style={{ color: left <= 5 ? colors.dangerBright : '#FFFFFF', fontFamily: fonts.bold, fontSize: 15 }}>{left}s</T>
         </View>
       </Row>
 
@@ -115,7 +115,7 @@ export function OfferCard({
         <Row gap={6} style={{ flexWrap: 'wrap', marginTop: 2 }}>
           {net != null && <T style={styles.dim}>Corrida {money(ride.fare_cents)}</T>}
           {Number(ride.surge_cents ?? 0) > 0 && (
-            <T style={[styles.dim, { color: '#C4B5FD', fontFamily: fonts.semibold }]}>· ⚡ Dinâmica +{money(Number(ride.surge_cents))}</T>
+            <T style={[styles.dim, { color: colors.cta, fontFamily: fonts.semibold }]}>· ⚡ Dinâmica +{money(Number(ride.surge_cents))}</T>
           )}
           {giro > 0 && <T style={[styles.dim, { color: colors.brandBright, fontFamily: fonts.semibold }]}>· +{money(giro)} Giro-Back</T>}
         </Row>
@@ -123,7 +123,7 @@ export function OfferCard({
 
       {(rating || rides != null) && (
         <Row gap={8} style={styles.passenger}>
-          <Ionicons name="person-circle-outline" size={18} color="#C9D1DB" />
+          <Ionicons name="person-circle-outline" size={18} color={colors.darkMuted} />
           {rating && (
             <T style={styles.light}>
               <Ionicons name="star" size={12} color={colors.cta} /> {rating}
@@ -152,14 +152,14 @@ export function OfferCard({
         </Row>
         {(ride.stops?.length ?? 0) > 0 && (
           <Row gap={10} style={{ alignItems: 'flex-start' }}>
-            <Ionicons name="git-commit-outline" size={14} color="#C9D1DB" style={{ marginTop: 2 }} />
+            <Ionicons name="git-commit-outline" size={14} color={colors.darkMuted} style={{ marginTop: 2 }} />
             <T style={[styles.addr, { flex: 1 }]} numberOfLines={1}>
               {ride.stops!.length === 1 ? '1 parada' : `${ride.stops!.length} paradas`}: {ride.stops!.map((p) => shortAddress(p.address)).join(' · ')}
             </T>
           </Row>
         )}
         <Row gap={10} style={{ alignItems: 'flex-start' }}>
-          <View style={[styles.dot, { backgroundColor: '#FF8A3D', borderRadius: 2 }]} />
+          <View style={[styles.dot, { backgroundColor: colors.cta, borderRadius: 2 }]} />
           <View style={{ flex: 1 }}>
             <T style={styles.leg}>
               {ride.est_minutes} min ({km(Number(ride.distance_km))}) de viagem
@@ -185,20 +185,20 @@ export function OfferCard({
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: '#14181D', borderRadius: radius.lg, padding: 16, gap: 14, overflow: 'hidden' },
-  track: { position: 'absolute', top: 0, left: 0, right: 0, height: 4, backgroundColor: '#2A3038' },
+  card: { backgroundColor: colors.darkCard, borderRadius: radius.lg, padding: 16, gap: 14, overflow: 'hidden' },
+  track: { position: 'absolute', top: 0, left: 0, right: 0, height: 4, backgroundColor: colors.darkSurface },
   fill: { height: 4 },
-  tag: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#242A31', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
-  tagText: { color: '#E6EAEF', fontFamily: fonts.semibold, fontSize: 12 },
-  timer: { minWidth: 40, height: 30, borderRadius: 15, backgroundColor: '#242A31', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
+  tag: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.darkSurface, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
+  tagText: { color: colors.darkText, fontFamily: fonts.semibold, fontSize: 12 },
+  timer: { minWidth: 40, height: 30, borderRadius: 15, backgroundColor: colors.darkSurface, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
   price: { fontFamily: fonts.display, fontSize: 40, lineHeight: 46, color: '#FFFFFF' },
-  perKm: { backgroundColor: '#0E3B2E', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3, marginBottom: 8 },
-  dim: { color: '#9AA4B1', fontSize: 13 },
-  light: { color: '#E6EAEF', fontSize: 14, fontFamily: fonts.medium },
-  passenger: { alignItems: 'center', backgroundColor: '#1D2228', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 8 },
-  onWay: { alignItems: 'center', backgroundColor: '#0E3B2E', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 6 },
+  perKm: { backgroundColor: colors.brandDark, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3, marginBottom: 8 },
+  dim: { color: colors.darkMuted, fontSize: 13 },
+  light: { color: colors.darkText, fontSize: 14, fontFamily: fonts.medium },
+  passenger: { alignItems: 'center', backgroundColor: colors.darkPanel, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 8 },
+  onWay: { alignItems: 'center', backgroundColor: colors.brandDark, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 6 },
   dot: { width: 10, height: 10, borderRadius: 5, marginTop: 5 },
   leg: { color: '#FFFFFF', fontFamily: fonts.semibold, fontSize: 15 },
-  addr: { color: '#9AA4B1', fontSize: 13, lineHeight: 18 },
-  reject: { width: 56, minHeight: 56, borderRadius: radius.md, backgroundColor: '#242A31', alignItems: 'center', justifyContent: 'center' },
+  addr: { color: colors.darkMuted, fontSize: 13, lineHeight: 18 },
+  reject: { width: 56, minHeight: 56, borderRadius: radius.md, backgroundColor: colors.darkSurface, alignItems: 'center', justifyContent: 'center' },
 });

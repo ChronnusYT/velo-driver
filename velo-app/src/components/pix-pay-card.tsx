@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, Share, StyleSheet, View } from 'react-native';
 
 import { Button, Icon, Row, T, colors, fonts, radius } from './ui';
-import { money } from '@/lib/format';
+import { maskPixKey, money } from '@/lib/format';
 import { pixCopiaECola, pixTypeLabel, type PixKey } from '@/lib/pix';
 
 /**
@@ -61,10 +61,13 @@ export function PixPayCard({ pix, amountCents, driverName }: { pix: PixKey | nul
       />
       <Pressable onPress={() => copy('key')} accessibilityRole="button" accessibilityLabel="Copiar só a chave Pix" style={styles.keyRow}>
         <T v="caption" style={{ flex: 1 }} numberOfLines={1}>
-          {pixTypeLabel[pix.type]}: {pix.key}
+          {pixTypeLabel[pix.type]}: {maskPixKey(pix.key, pix.type)}
         </T>
         <T style={{ color: colors.brand, fontFamily: fonts.semibold, fontSize: 13 }}>{copied === 'key' ? 'Copiada' : 'Copiar chave'}</T>
       </Pressable>
+      <T v="caption" style={{ fontSize: 12 }}>
+        A chave aparece mascarada por segurança — o botão copia o valor certo para o pagamento.
+      </T>
     </View>
   );
 }

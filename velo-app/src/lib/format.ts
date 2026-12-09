@@ -46,3 +46,27 @@ export function weekRange(weekStart: string): string {
   const e = `${String(end.getUTCDate()).padStart(2, '0')}/${String(end.getUTCMonth() + 1).padStart(2, '0')}`;
   return `${dayMonth(weekStart)} a ${e}`;
 }
+
+/** Mascara telefone no app: "(84) 9****-**00". Sem telefone, devolve ''. */
+export function maskPhone(phone: string | null | undefined): string {
+  if (!phone) return '';
+  const d = phone.replace(/\D/g, '');
+  const dd = d.length >= 12 && d.startsWith('55') ? d.slice(2) : d;
+  if (dd.length < 10) return 'Oculto';
+  return `(${dd.slice(0, 2)}) ${dd.slice(2, 3)}****-**${dd.slice(-2)}`;
+}
+
+/** Mascara chave Pix na tela: celular e CPF mostram só o fim; e-mail mostra o início. */
+export function maskPixKey(key: string, type: 'cpf' | 'celular' | 'email' | 'aleatoria'): string {
+  if (type === 'celular') return maskPhone(key);
+  if (type === 'cpf') {
+    const d = key.replace(/\D/g, '');
+    return d.length === 11 ? `***.${d.slice(3, 6)}.***-${d.slice(-2)}` : '***.***.***-**';
+  }
+  if (type === 'email') {
+    const [user, domain] = key.split('@');
+    if (!domain) return '••••••';
+    return `${(user ?? '').slice(0, 2)}•••@${domain}`;
+  }
+  return `${key.slice(0, 8)}…`;
+}

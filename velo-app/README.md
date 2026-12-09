@@ -6,7 +6,7 @@ Um app só, com dois modos: **passageiro** e **motorista**. O modo é escolhido 
 |---|---|
 | App | Expo SDK 58 + Expo Router + TypeScript |
 | Banco, login, tempo real | Supabase (Postgres + RLS + Realtime) |
-| Mapa | react-native-maps (Google Maps no Android) |
+| Mapa | MapLibre + OpenFreeMap (sem chave do Google) |
 | Busca de endereço | Edge Function `geocode` (LocationIQ, chave só no servidor) |
 
 ## O que já funciona
@@ -71,11 +71,11 @@ update public.drivers set status = 'blocked', is_online = false where id = 'ID-D
 
 ### Tarifa
 
-Fica na tabela `fare_settings` (valores em centavos). Os valores de partida são **de exemplo**: bandeirada R$ 4,00 + R$ 1,60/km + R$ 0,25/min, mínimo R$ 7,00, comissão de 10%, raio de 5 km. Ajuste antes do piloto:
+Fica na tabela `fare_settings` (valores em centavos). Valores oficiais do piloto: bandeirada R$ 4,00 + R$ 1,60/km + R$ 0,25/min, mínimo R$ 8,00, comissão de 15%, raio de 5 km.
 
 ```sql
 update public.fare_settings set base_fare_cents = 400, per_km_cents = 160,
-  per_min_cents = 25, min_fare_cents = 700, commission_pct = 10, search_radius_km = 5;
+  per_min_cents = 25, min_fare_cents = 800, commission_pct = 15, search_radius_km = 5;
 ```
 
 A distância é estimada em linha reta × 1,3. Para o preço exato pela rota, o próximo passo é usar a API de rotas.
@@ -97,7 +97,7 @@ eas build:configure
 eas build --platform android --profile preview
 ```
 
-Para o build instalado, crie uma chave do **Maps SDK for Android** no Google Cloud e defina `GOOGLE_MAPS_ANDROID_KEY` nas variáveis do EAS.
+Para o build instalado, não é preciso nenhuma chave de mapa: o MapLibre usa tiles gratuitos do OpenFreeMap.
 
 ## Testes
 

@@ -63,7 +63,7 @@ export default function VeloCash() {
       style={{ backgroundColor: colors.surface }}
       contentContainerStyle={{ padding: 16, gap: 20, paddingBottom: 40 }}
       refreshControl={<RefreshControl refreshing={loading} onRefresh={load} />}>
-      <View style={[styles.card, debt && { backgroundColor: '#3A1212' }]}>
+      <View style={[styles.card, debt && { backgroundColor: colors.dangerDark }]}>
         <T v="overline" style={{ color: 'rgba(255,255,255,0.7)' }}>
           {debt ? 'PENDÊNCIA' : 'SALDO VELO CASH'}
         </T>

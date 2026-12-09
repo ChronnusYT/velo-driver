@@ -128,7 +128,7 @@ export default function Sugestao() {
           value={body}
           onChangeText={setBody}
           placeholder="Ex.: mostrar o trânsito no mapa durante a corrida"
-          placeholderTextColor="#8A93A0"
+          placeholderTextColor={colors.muted}
           style={styles.input}
           multiline
           maxLength={1000}

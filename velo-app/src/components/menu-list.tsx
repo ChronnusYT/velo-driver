@@ -47,7 +47,7 @@ export function MenuRow({
       accessibilityRole={onPress ? 'button' : undefined}
       accessibilityLabel={subtitle ? `${title}. ${subtitle}` : title}
       style={({ pressed }) => [styles.row, !last && styles.sep, pressed && { backgroundColor: colors.surface }]}>
-      <View style={[styles.icon, danger && { backgroundColor: '#FDECEC' }]}>
+      <View style={[styles.icon, danger && { backgroundColor: colors.dangerBg }]}>
         <Icon name={icon} size={20} color={danger ? colors.danger : colors.text} />
       </View>
       <View style={{ flex: 1 }}>
@@ -59,7 +59,7 @@ export function MenuRow({
         ) : null}
       </View>
       {right}
-      {onPress && !danger && <Icon name="chevron-forward" size={18} color="#9AA3AF" />}
+      {onPress && !danger && <Icon name="chevron-forward" size={18} color={colors.muted} />}
     </Pressable>
   );
 }
@@ -97,7 +97,7 @@ export function ToggleRow({
         value={value}
         onValueChange={onChange}
         accessibilityLabel={title}
-        trackColor={{ false: '#D5D9DF', true: colors.brandBright }}
+        trackColor={{ false: colors.border, true: colors.brand }}
         thumbColor="#FFFFFF"
       />
     </View>

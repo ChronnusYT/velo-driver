@@ -116,7 +116,7 @@ export default function Suporte() {
             value={text}
             onChangeText={setText}
             placeholder="Escreva para a equipe VELO"
-            placeholderTextColor="#8A93A0"
+            placeholderTextColor={colors.muted}
             style={styles.input}
             maxLength={1000}
             multiline

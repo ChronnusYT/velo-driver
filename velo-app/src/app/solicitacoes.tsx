@@ -105,7 +105,7 @@ export default function Solicitacoes() {
           <View key={r.id} style={styles.card}>
             <Row style={{ justifyContent: 'space-between' }}>
               <T v="caption" style={{ fontFamily: fonts.semibold, color: colors.text }}>{r.category_name ?? 'VELO Carro'}</T>
-              <View style={[styles.pay, { backgroundColor: isCash ? '#FFF6D6' : '#E3F8F1' }]}>
+              <View style={[styles.pay, { backgroundColor: isCash ? colors.warningBg : colors.brandBg }]}>
                 <Ionicons name={isCash ? 'cash-outline' : 'qr-code-outline'} size={12} color={isCash ? colors.warning : colors.brand} />
                 <T style={{ fontSize: 12, fontFamily: fonts.semibold, color: isCash ? colors.warning : colors.brand }}>{paymentLabel[r.payment_method]}</T>
               </View>
@@ -129,7 +129,7 @@ export default function Solicitacoes() {
                 </T>
               </Row>
               <Row gap={8} style={{ alignItems: 'flex-start' }}>
-                <View style={[styles.dot, { backgroundColor: '#FF8A3D', borderRadius: 2 }]} />
+                <View style={[styles.dot, { backgroundColor: colors.cta, borderRadius: 2 }]} />
                 <T style={{ flex: 1, fontSize: 14 }} numberOfLines={2}>
                   <T style={{ fontFamily: fonts.semibold, fontSize: 14 }}>({r.est_minutes} min, {km(Number(r.distance_km))})</T> {shortAddress(r.dest_address)}
                 </T>

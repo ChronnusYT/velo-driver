@@ -149,7 +149,7 @@ export default function Destino() {
         onChangeText={(v) => setTexts((t) => ({ ...t, [f]: v }))}
         onFocus={() => setField(f)}
         placeholder={placeholder}
-        placeholderTextColor="#8A93A0"
+        placeholderTextColor={colors.muted}
         style={[styles.input, field === f && { color: colors.text }]}
         autoCorrect={false}
         autoFocus={f === 'dest'}

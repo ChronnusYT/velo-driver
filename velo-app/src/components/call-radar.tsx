@@ -1,7 +1,7 @@
-import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Animated, Pressable, StyleSheet, View } from 'react-native';
 
-import { Button, Icon, Row, T, colors, fonts, radius } from './ui';
+import { Button, Icon, Row, T, colors, fonts, motion, radius } from './ui';
 import { money, paymentLabel, shortAddress } from '@/lib/format';
 import type { OpenRide } from '@/lib/types';
 
@@ -11,6 +11,14 @@ import type { OpenRide } from '@/lib/types';
  */
 export function CallRadar({ rides, busyId, onAccept }: { rides: OpenRide[]; busyId: string | null; onAccept: (id: string) => void }) {
   const [open, setOpen] = useState(false);
+  const [fade] = useState(() => new Animated.Value(0));
+  // DS VELO: lista entra com fade de 200ms ao abrir, em vez de aparecer seca.
+  useEffect(() => {
+    if (open) {
+      fade.setValue(0);
+      Animated.timing(fade, { toValue: 1, duration: motion.fade, useNativeDriver: true }).start();
+    }
+  }, [open, fade]);
   if (!rides.length) return null;
   const net = (r: OpenRide) => (r.commission_cents != null ? r.fare_cents - r.commission_cents : r.fare_cents);
 
@@ -29,7 +37,8 @@ export function CallRadar({ rides, busyId, onAccept }: { rides: OpenRide[]; busy
         <Icon name={open ? 'chevron-up' : 'chevron-down'} size={18} color={colors.muted} />
       </Pressable>
       {open &&
-        rides.map((r) => (
+        <Animated.View style={{ opacity: fade }}>
+        {rides.map((r) => (
           <View key={r.id} style={styles.item}>
             <Row style={{ justifyContent: 'space-between' }}>
               <T style={styles.price}>{money(net(r))}</T>
@@ -44,6 +53,7 @@ export function CallRadar({ rides, busyId, onAccept }: { rides: OpenRide[]; busy
             <Button title="Aceitar" icon="checkmark" size="md" loading={busyId === r.id} onPress={() => onAccept(r.id)} />
           </View>
         ))}
+        </Animated.View>}
     </View>
   );
 }

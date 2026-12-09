@@ -4,6 +4,7 @@ import type { ComponentProps, ReactNode } from 'react';
 import { useState } from 'react';
 import {
   ActivityIndicator,
+  Easing,
   Pressable,
   StyleSheet,
   Text,
@@ -17,8 +18,11 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 /* ------------------------------------------------------------------ */
-/* Identidade VELO (mistura Uber + 99): base branca e texto preto,    */
-/* amarelo nas ações principais, verde da marca em status e Giro-Back. */
+/* Identidade oficial VELO (Design System): base branca e texto preto, */
+/* amarelo #FFD200 nas ações principais, verde #007F5B para texto e    */
+/* #00CD95 só em logo/destaques. Fonte: só Inter.                      */
+/* Motion: fade 200ms, slide 300ms, máximo 400ms,                     */
+/* easing cubic-bezier(.16,1,.3,1) — nunca linear.                     */
 /* ------------------------------------------------------------------ */
 
 export const colors = {
@@ -32,14 +36,33 @@ export const colors = {
   brandBright: '#00CD95', // verde do logo (preenchimentos e marcadores)
   cta: '#FFD200', // amarelo das ações principais
   ctaText: '#111418',
+  coral: '#FF5C39', // coral do design premium: destaque das telas de Configuração e do controle de online (o amarelo #FFD200 segue como ação principal do restante do app)
   ink: '#111418', // preto dos botões secundários fortes (estilo Uber)
   danger: '#C62F2F',
+  dangerBright: '#FF6B6B', // vermelho legível sobre fundo escuro (timer, semáforo)
+  dangerBg: '#FDECEC', // fundo de alerta de erro
+  dangerDark: '#3A1212', // fundo escuro de pendência (Velo Cash)
   warning: '#9A5B00',
+  warningBg: '#FFF6D6', // fundo de alerta de aviso
+  brandBg: '#E3F8F1', // fundo claro de confirmação / selo Pix
+  brandDark: '#0E3B2E', // verde escuro (selo Pix no card escuro)
+  ctaBg: '#FFF4BF', // fundo claro amarelo
+  ctaDark: '#3A2F12', // amarelo escuro (selo Dinheiro no card escuro)
+  darkCard: '#14181D', // card escuro do motorista (offer-card)
+  darkSurface: '#242A31', // superfície escura (tags, botões sobre o mapa)
+  darkPanel: '#1D2228', // painel escuro (bloco do passageiro no offer-card)
+  darkMuted: '#9AA4B1', // texto secundário sobre fundo escuro
+  darkText: '#E6EAEF', // texto claro sobre fundo escuro
   car: '#111418',
   // aliases usados pelo restante do app
   accent: '#007F5B',
   accentText: '#FFFFFF',
 };
+
+/* Motion oficial VELO: fade 200ms, slide/bottom sheet 300ms, teto 400ms. */
+export const motion = { fade: 200, slide: 300, max: 400 } as const;
+export const motionCss = 'cubic-bezier(.16,1,.3,1)';
+export const motionEasing = Easing.bezier(0.16, 1, 0.3, 1);
 
 export const fonts = {
   display: 'Inter_700Bold',
@@ -267,7 +290,7 @@ export function Input({
       <View style={[styles.inputBox, focused && { borderColor: colors.brand }]}>
         {icon && <Icon name={icon} size={19} color={focused ? colors.brand : colors.muted} />}
         <TextInput
-          placeholderTextColor="#8A93A0"
+          placeholderTextColor={colors.muted}
           accessibilityLabel={label ?? props.placeholder}
           secureTextEntry={secure && hidden}
           {...props}
@@ -327,6 +350,39 @@ export function Segmented<K extends string>({
   );
 }
 
+export function ChoiceGrid<K extends string>({
+  options,
+  value,
+  onChange,
+}: {
+  options: { key: K; label: string; icon: IconName; swatch: string; hint: string }[];
+  value: K;
+  onChange: (k: K) => void;
+}) {
+  return (
+    <View style={styles.choiceGrid} accessibilityRole="radiogroup">
+      {options.map((o) => {
+        const on = o.key === value;
+        return (
+          <Pressable
+            key={o.key}
+            accessibilityRole="radio"
+            accessibilityState={{ selected: on }}
+            onPress={() => onChange(o.key)}
+            style={[styles.choiceCell, on && { borderColor: colors.brand, backgroundColor: colors.brandBg }]}>
+            <View style={[styles.choiceSwatch, { backgroundColor: o.swatch }]} />
+            <Row gap={6} style={{ justifyContent: 'center' }}>
+              <Icon name={o.icon} size={18} color={on ? colors.brand : colors.muted} />
+              <Text style={[styles.choiceLabel, on && { color: colors.text }]}>{o.label}</Text>
+            </Row>
+            <Text style={styles.choiceHint}>{o.hint}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
 export function Chip({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
   return (
     <Pressable
@@ -358,10 +414,10 @@ export function Checkbox({ checked, onChange, children }: { checked: boolean; on
 
 type Tone = 'brand' | 'cta' | 'danger' | 'warning' | 'neutral' | 'info';
 const toneColors: Record<Tone, { bg: string; fg: string }> = {
-  brand: { bg: '#E3F5EE', fg: colors.brand },
-  cta: { bg: '#FFF4BF', fg: '#6B5000' },
-  danger: { bg: '#FDECEC', fg: colors.danger },
-  warning: { bg: '#FFF1DB', fg: colors.warning },
+  brand: { bg: colors.brandBg, fg: colors.brand },
+  cta: { bg: colors.ctaBg, fg: '#6B5000' },
+  danger: { bg: colors.dangerBg, fg: colors.danger },
+  warning: { bg: colors.warningBg, fg: colors.warning },
   info: { bg: '#E8EFFD', fg: '#1D4ED8' },
   neutral: { bg: colors.surface2, fg: colors.muted },
 };
@@ -521,6 +577,20 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   segmentText: { fontFamily: fonts.semibold, fontSize: 15, color: colors.muted },
+  choiceGrid: { flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingBottom: 12 },
+  choiceCell: {
+    flex: 1,
+    borderRadius: radius.md,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    padding: 12,
+    alignItems: 'center',
+    gap: 6,
+  },
+  choiceSwatch: { width: '100%', height: 40, borderRadius: 8, borderWidth: 1, borderColor: colors.border },
+  choiceLabel: { fontFamily: fonts.semibold, fontSize: 14, color: colors.muted, textAlign: 'center' },
+  choiceHint: { fontFamily: fonts.regular, fontSize: 11, color: colors.muted, textAlign: 'center' },
   chip: {
     borderRadius: 999,
     paddingHorizontal: 16,
@@ -542,6 +612,9 @@ const styles = StyleSheet.create({
   },
   badge: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999, alignSelf: 'flex-start' },
   badgeText: { fontFamily: fonts.bold, fontSize: 12 },
+  // (não é o azul-marinho antigo da marca).
+  // Placa Mercosul: a faixa azul é a cor real da placa, exceção intencional
+  // (não é o azul-marinho antigo da marca).
   plate: { backgroundColor: '#F4F6FA', borderRadius: 6, overflow: 'hidden', borderWidth: 1.5, borderColor: '#1C2B4A', minWidth: 96 },
   plateTop: { height: 6, backgroundColor: '#1E4FB4' },
   plateText: { fontFamily: fonts.display, fontSize: 17, letterSpacing: 1.5, color: '#0B1426', textAlign: 'center', paddingHorizontal: 8, paddingVertical: 2 },

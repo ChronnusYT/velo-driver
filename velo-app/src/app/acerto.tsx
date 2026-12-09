@@ -61,21 +61,21 @@ export default function Acerto() {
       contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }}
       refreshControl={<RefreshControl refreshing={false} onRefresh={load} />}>
       {debt.blocked ? (
-        <View style={[styles.alert, { backgroundColor: '#FDECEC' }]}>
+        <View style={[styles.alert, { backgroundColor: colors.dangerBg }]}>
           <Icon name="lock-closed" size={20} color={colors.danger} />
           <T style={{ flex: 1, color: colors.danger, fontFamily: fonts.semibold }}>
             Você tem {money(debt.overdue_cents)} em atraso. Acerte para voltar a aceitar corridas.
           </T>
         </View>
       ) : debt.warn ? (
-        <View style={[styles.alert, { backgroundColor: '#FFF6D6' }]}>
+        <View style={[styles.alert, { backgroundColor: colors.warningBg }]}>
           <Icon name="alert-circle" size={20} color={colors.warning} />
           <T style={{ flex: 1, color: colors.warning, fontFamily: fonts.semibold }}>
             Você tem {money(debt.overdue_cents)} de semanas anteriores para acertar.
           </T>
         </View>
       ) : (
-        <View style={[styles.alert, { backgroundColor: '#E3F8F1' }]}>
+        <View style={[styles.alert, { backgroundColor: colors.brandBg }]}>
           <Icon name="checkmark-circle" size={20} color={colors.brand} />
           <T style={{ flex: 1, color: colors.brand, fontFamily: fonts.semibold }}>Seu acerto está em dia.</T>
         </View>

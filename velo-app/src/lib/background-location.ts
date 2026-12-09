@@ -4,6 +4,7 @@ import Storage from 'expo-sqlite/kv-store';
 import * as TaskManager from 'expo-task-manager';
 import { Platform } from 'react-native';
 
+import { checkRideSafety } from './safety-alerts';
 import { supabase } from './supabase';
 
 /**
@@ -92,6 +93,13 @@ TaskManager.defineTask<{ locations: Location.LocationObject[] }>(LOCATION_TASK, 
   if (error || !data?.locations?.length) return;
   const last = data.locations[data.locations.length - 1];
   warnNearDestination(last.coords.latitude, last.coords.longitude);
+  // P0 segurança (Pacote 32): velocidade e zonas de risco, mesmo com a tela apagada.
+  // checkRideSafety só age com corrida ativa; sem corrida, devolve null na hora.
+  checkRideSafety({
+    lat: last.coords.latitude,
+    lng: last.coords.longitude,
+    speedMps: last.coords.speed ?? null,
+  }).catch(() => {});
   if (!shouldSend(last.coords.latitude, last.coords.longitude)) return;
   lastSent = { at: Date.now(), lat: last.coords.latitude, lng: last.coords.longitude };
   try {

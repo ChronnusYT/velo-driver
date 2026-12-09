@@ -14,6 +14,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { PanicButton } from "@/components/panic-button";
 import { PixPayCard } from "@/components/pix-pay-card";
+import { RideAudioRecorder } from "@/components/ride-audio-recorder";
+import { RideCodeCard } from "@/components/ride-code-card";
 import { RateRide } from "@/components/rate-ride";
 import { RideMap } from "@/components/ride-map";
 import {
@@ -253,8 +255,9 @@ export default function PassengerHome() {
   useEffect(() => {
     if (!nearDest || !ride || warnedNear.current === ride.id) return;
     warnedNear.current = ride.id;
-    Vibration.vibrate([0, 300, 150, 300]);
-  }, [nearDest, ride]);
+    // respeita "Vibrar com avisos da corrida" (Configuração › Notificações e sons)
+    if (prefs.vibrate) Vibration.vibrate([0, 300, 150, 300]);
+  }, [nearDest, ride, prefs.vibrate]);
   function cancelRide() {
     if (!ride) return;
     // procurando motorista: cancela direto, sem motivo
@@ -318,7 +321,6 @@ export default function PassengerHome() {
           route={mapRoute}
           cars={ride ? null : cars}
           look={prefs.mapType}
-          traffic={prefs.traffic}
           onLongPress={chooseOnMap}
           stops={ride ? (ride.stops ?? []) : stops}
           bottomInset={sheetVisible + 16}
@@ -401,6 +403,10 @@ export default function PassengerHome() {
                 <RideSteps status={ride.status} />
               </View>
 
+              {ride.verification_code && ["accepted", "arriving"].includes(ride.status) && (
+                <RideCodeCard code={ride.verification_code} />
+              )}
+
               {ride.status === "in_progress" && nearDest && <BelongingsReminder />}
 
               {ride.payment_method === "pix" && ["arriving", "in_progress"].includes(ride.status) && ride.driver && (
@@ -469,8 +475,13 @@ export default function PassengerHome() {
                       }}
                     />
                   </Row>
+                  <T v="caption" style={{ textAlign: "center" }}>
+                    Telefone do motorista oculto por segurança — fale pelo chat.
+                  </T>
                 </Card>
               )}
+
+              <RideAudioRecorder rideId={ride.id} role="passenger" />
 
               <Card style={{ gap: 12 }}>
                 <Route
@@ -564,8 +575,8 @@ export default function PassengerHome() {
               </ScrollView>
               {Number(chosen?.surge_cents ?? 0) > 0 && (
                 <Row gap={8} style={styles.surgeNote}>
-                  <Icon name="flash" size={16} color="#7C3AED" />
-                  <T style={{ flex: 1, fontSize: 13, color: "#4C1D95" }}>
+                  <Icon name="flash" size={16} color={colors.warning} />
+                  <T style={{ flex: 1, fontSize: 13, color: colors.warning }}>
                     Alta procura agora: inclui +{money(Number(chosen!.surge_cents))} que vai para o motorista.
                   </T>
                 </Row>
@@ -683,7 +694,7 @@ const styles = StyleSheet.create({
     shadowRadius: 6,
     shadowOffset: { width: 0, height: 2 },
   },
-  surgeNote: { backgroundColor: "#F3EEFF", borderRadius: radius.md, paddingHorizontal: 12, paddingVertical: 8 },
+  surgeNote: { backgroundColor: colors.warningBg, borderRadius: radius.md, paddingHorizontal: 12, paddingVertical: 8 },
   cancelChip: {
     flexDirection: "row",
     alignItems: "center",
@@ -691,7 +702,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 999,
-    backgroundColor: "#FDECEC",
+    backgroundColor: colors.dangerBg,
   },
   destSquare: { width: 10, height: 10, backgroundColor: colors.ink, borderRadius: 2 },
   stopDot: { width: 9, height: 9, borderRadius: 5, borderWidth: 2, borderColor: colors.ink, marginLeft: 1 },

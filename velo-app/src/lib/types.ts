@@ -65,6 +65,10 @@ export interface Ride {
   category?: string;
   /** Velo 13: motorista a 400 m do destino */
   near_dest_at?: string | null;
+  /** P0 (Velo 32): código de 4 dígitos que a passageira informa ao motorista.
+      Só é devolvido para a passageira, com a corrida aceita ou aguardando embarque. */
+  verification_code?: string | null;
+  verified_at?: string | null;
 }
 
 /** Retorno de get_active_ride(): corrida + dados da outra parte */
@@ -72,6 +76,9 @@ export interface ActiveRide extends Ride {
   driver?: {
     name: string;
     phone: string | null;
+    // P0 (Velo 35): true quando o telefone veio mascarado — para a passageira,
+    // o telefone real do motorista nunca chega ao app.
+    phone_masked?: boolean;
     lat: number | null;
     lng: number | null;
     rating: number;
@@ -254,4 +261,27 @@ export interface RideMessage {
   sender_id: string;
   body: string;
   created_at: string;
+}
+
+/** Zona de risco (Velo 34): área de atenção cadastrada pela VELO */
+export interface RiskZone {
+  id: string;
+  name: string;
+  lat: number;
+  lng: number;
+  radius_m: number;
+  level: 'atencao' | 'alto';
+  distance_m: number;
+}
+
+/** Registro de gravação de áudio da corrida (Velo 33) */
+export interface RideAudio {
+  id: string;
+  ride_id: string;
+  recorded_by: string;
+  role: 'driver' | 'passenger';
+  started_at: string;
+  ended_at: string | null;
+  duration_seconds: number | null;
+  status: 'gravado' | 'apagado';
 }

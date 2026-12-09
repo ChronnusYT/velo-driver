@@ -9,8 +9,8 @@ import { T, colors, fonts, radius } from './ui';
 export function TrafficLightIcon({ size = 1 }: { size?: number }) {
   return (
     <View style={[styles.light, { transform: [{ scale: size }] }]} accessibilityLabel="Semáforo">
-      <View style={[styles.lamp, { backgroundColor: '#F25555' }]} />
-      <View style={[styles.lamp, { backgroundColor: '#FFB020' }]} />
+      <View style={[styles.lamp, { backgroundColor: colors.dangerBright }]} />
+      <View style={[styles.lamp, { backgroundColor: colors.cta }]} />
       <View style={[styles.lamp, { backgroundColor: colors.brandBright }]} />
     </View>
   );
@@ -123,9 +123,9 @@ const styles = StyleSheet.create({
     width: 16,
     height: 36,
     borderRadius: 6,
-    backgroundColor: '#05101F',
+    backgroundColor: colors.ink,
     borderWidth: 1.5,
-    borderColor: '#F2F6FC',
+    borderColor: colors.border,
     alignItems: 'center',
     justifyContent: 'space-evenly',
     paddingVertical: 2,

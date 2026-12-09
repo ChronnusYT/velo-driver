@@ -2,12 +2,12 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Animated, PanResponder, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors, radius } from './ui';
+import { colors, motion, motionEasing, radius } from './ui';
 
 const HANDLE = 34;
 
 /**
- * Painel inferior que desliza POR CIMA do mapa (como Uber e 99): arrasta para cima
+ * Painel inferior que desliza POR CIMA do mapa (padrão dos apps de mobilidade): arrasta para cima
  * (mais informações) e para baixo (mais mapa). O movimento é animado pela placa de
  * vídeo (translateY), sem redimensionar o mapa a cada quadro — por isso fica leve.
  * - Arrasta pela alça, pelo topo ou pelo conteúdo (quando a lista está no começo).
@@ -58,7 +58,8 @@ export function DraggableSheet({
     setExpanded(open && travel > 0);
     // eslint-disable-next-line react-hooks/immutability
     g0.pos = to;
-    Animated.spring(y, { toValue: to, useNativeDriver: true, tension: 120, friction: 18 }).start();
+    // DS VELO: slide 300ms com easing cubic-bezier(.16,1,.3,1) — sem spring solto.
+    Animated.timing(y, { toValue: to, duration: motion.slide, easing: motionEasing, useNativeDriver: true }).start();
   };
 
   // mantém o painel no lugar certo quando o conteúdo muda de tamanho
@@ -71,7 +72,7 @@ export function DraggableSheet({
     const to = expanded ? 0 : travel;
     if (Math.abs(g0.pos - to) > 1) {
       g0.pos = to;
-      Animated.timing(y, { toValue: to, duration: 160, useNativeDriver: true }).start();
+      Animated.timing(y, { toValue: to, duration: motion.fade, easing: motionEasing, useNativeDriver: true }).start();
     }
   });
 
@@ -189,5 +190,5 @@ const styles = StyleSheet.create({
   handleArea: { alignItems: 'center', justifyContent: 'center', height: HANDLE, marginHorizontal: -18 },
   moreHint: { alignItems: 'center', paddingTop: 2 },
   moreLine: { width: 28, height: 3, borderRadius: 2, backgroundColor: colors.border },
-  handle: { width: 44, height: 5, borderRadius: 3, backgroundColor: '#C9CED6' },
+  handle: { width: 44, height: 5, borderRadius: 3, backgroundColor: colors.border },
 });

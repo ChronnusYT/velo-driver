@@ -11,7 +11,8 @@
       "bundleIdentifier": "br.com.velo.app",
       "infoPlist": {
         "NSLocationWhenInUseUsageDescription": "O Velo usa sua localização para encontrar o embarque e mostrar o motorista no mapa.",
-        "NSLocationAlwaysAndWhenInUseUsageDescription": "O VELO Driver usa sua localização mesmo com a tela apagada para enviar corridas perto de você enquanto estiver online."
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "O VELO Driver usa sua localização mesmo com a tela apagada para enviar corridas perto de você enquanto estiver online.",
+        "NSMicrophoneUsageDescription": "A VELO grava o áudio da corrida só quando você toca em gravar, para sua segurança."
       }
     },
     "android": {
@@ -29,7 +30,8 @@
         "ACCESS_BACKGROUND_LOCATION",
         "FOREGROUND_SERVICE",
         "FOREGROUND_SERVICE_LOCATION",
-        "POST_NOTIFICATIONS"
+        "POST_NOTIFICATIONS",
+        "RECORD_AUDIO"
       ]
     },
     "plugins": [
@@ -70,6 +72,12 @@
           "photosPermission": "A VELO usa suas fotos para você enviar os documentos do cadastro.",
           "cameraPermission": "A VELO usa a câmera para fotografar os documentos do cadastro.",
           "microphonePermission": false
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "A VELO grava o áudio da corrida só quando você toca em gravar, para sua segurança."
         }
       ],
       "@maplibre/maplibre-react-native"

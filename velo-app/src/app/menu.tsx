@@ -9,16 +9,13 @@ import { useAuth } from '@/lib/auth';
 import { stopBackgroundLocation } from '@/lib/background-location';
 import { docsNeedingAction, type DriverSummary } from '@/lib/driver-summary';
 import { levelInfo } from '@/lib/levels';
-import { useSettings } from '@/lib/settings';
 import { errorMessage, supabase } from '@/lib/supabase';
 
 const CAT_NAME: Record<string, string> = { carro: 'Carro', premium: 'Premium', moto: 'Moto' };
-const MAP_NAME = { velo: 'VELO claro', noite: 'Noite', padrao: 'Google', satelite: 'Satélite' } as const;
 
 /** Menu do motorista: conta, veículo, documentos, dinheiro, configurações e ajuda. */
 export default function DriverMenu() {
   const { signOut } = useAuth();
-  const settings = useSettings();
   const [s, setS] = useState<DriverSummary | null>(null);
   const [missing, setMissing] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -144,8 +141,8 @@ export default function DriverMenu() {
       <MenuSection title="APLICATIVO">
         <MenuRow
           icon="settings-outline"
-          title="Configurações"
-          subtitle={`Voz ${settings.voice ? 'ligada' : 'desligada'} · Mapa ${MAP_NAME[settings.mapType]} · ${settings.navApp === 'waze' ? 'Waze' : 'Google Maps'}`}
+          title="Configuração"
+          subtitle="Chamadas, voz e mapa, recebimento e documentos"
           onPress={() => router.push('/config')}
           last
         />

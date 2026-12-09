@@ -115,7 +115,7 @@ const styles = StyleSheet.create({
     elevation: 6,
   },
   fabText: { color: '#fff', fontFamily: fonts.bold, fontSize: 14, letterSpacing: 0.5 },
-  backdrop: { flex: 1, backgroundColor: 'rgba(4,10,24,0.78)', justifyContent: 'center', padding: 24 },
+  backdrop: { flex: 1, backgroundColor: 'rgba(17,20,24,0.78)', justifyContent: 'center', padding: 24 },
   box: {
     backgroundColor: colors.bg,
     borderRadius: radius.xl,
@@ -129,7 +129,7 @@ const styles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: 32,
-    backgroundColor: 'rgba(242,85,85,0.15)',
+    backgroundColor: 'rgba(198,47,47,0.15)',
     alignItems: 'center',
     justifyContent: 'center',
   },

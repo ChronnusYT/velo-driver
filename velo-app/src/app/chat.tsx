@@ -106,7 +106,7 @@ export default function Chat() {
             value={text}
             onChangeText={setText}
             placeholder="Escreva uma mensagem"
-            placeholderTextColor="#8A93A0"
+            placeholderTextColor={colors.muted}
             style={styles.input}
             maxLength={500}
             multiline

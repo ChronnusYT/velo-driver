@@ -55,10 +55,10 @@ create table public.fare_settings (
   updated_at       timestamptz not null default now()
 );
 
--- Valores iniciais de exemplo (ajuste antes do piloto)
+-- Valores oficiais do piloto (comissão 15%, mínima carro R$ 8,00)
 insert into public.fare_settings
   (base_fare_cents, per_km_cents, per_min_cents, min_fare_cents, commission_pct, search_radius_km)
-values (400, 160, 25, 700, 10.00, 5);
+values (400, 160, 25, 800, 15.00, 5);
 
 create table public.rides (
   id               uuid primary key default gen_random_uuid(),
