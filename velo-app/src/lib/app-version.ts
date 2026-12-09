@@ -141,3 +141,5 @@ export async function installUpdateInteractive(
 }
 
 // Workflow EAS Update roda com Node 22 (eas-cli exige >= 22)
+
+// Workflow EAS Update roda com Node 22 (eas-cli exige >= 22)
