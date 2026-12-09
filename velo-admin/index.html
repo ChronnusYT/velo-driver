@@ -276,10 +276,29 @@
   }
   @media (max-width:600px){.topbar>.live{display:none}}
   @media (max-width:520px){.crumb .sep,.crumb .root{display:none}.big{font-size:34px}.split{grid-template-columns:1fr 1fr 1fr}.goal{flex-direction:column;align-items:flex-start}}
+  /* link "pular para o conteúdo": só aparece ao receber foco pelo teclado */
+  .skip-link{position:absolute;left:12px;top:-60px;z-index:60;background:var(--brand);color:#111418;font-weight:700;font-size:14px;padding:10px 16px;border-radius:10px;text-decoration:none;transition:top .15s}
+  .skip-link:focus{top:12px}
+  /* grade do Atendimento: 1 coluna em telas estreitas (antes, as 2 colunas espremiam o chat e o formulário estourava a largura) */
+  .sup-grid{display:grid;grid-template-columns:minmax(220px,320px) 1fr;gap:14px;min-height:60vh}
+  .sup-grid .sup-list{max-height:70vh}
+  .sup-grid .sup-chat{max-height:70vh}
+  #supForm .sup-agent{flex:0 0 130px;min-width:0}
+  #supForm .sup-text{flex:1;min-width:200px}
+  /* menu navegável por teclado: foco visível nos itens */
+  #side nav a:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+  @media (max-width:560px){
+    .sup-grid{grid-template-columns:1fr;min-height:0}
+    .sup-grid .sup-list{max-height:32vh}
+    .sup-grid .sup-chat{max-height:65vh}
+    #supForm .sup-agent,#supForm .sup-text{flex:1 1 100%;min-width:0}
+  }
   @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
+
+<a class="skip-link" href="#main">Pular para o conteúdo</a>
 
 <!-- ícones (Lucide) -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -365,21 +384,21 @@ where id = (select id from auth.users where email = 'SEU-EMAIL');</pre>
       <div class="meta"><b>VELO</b><small>Painel de Gestão</small></div></div></div>
     <nav aria-label="Menu">
       <div class="navgrp">Operação</div>
-      <a data-view="geral" data-label="Visão geral" class="on"><svg class="ic"><use href="#i-grid"/></svg><span class="lbl">Visão geral</span></a>
-      <a data-view="mapa" data-label="Mapa ao vivo"><svg class="ic"><use href="#i-radio"/></svg><span class="lbl">Mapa ao vivo</span></a>
-      <a data-view="atendimento" data-label="Atendimento"><svg class="ic"><use href="#i-inbox"/></svg><span class="lbl">Atendimento</span><span id="supCount" class="navbadge hidden" style="background:var(--amber);animation:none"></span></a>
-      <a data-view="sugestoes" data-label="Sugestões"><svg class="ic"><use href="#i-bulb"/></svg><span class="lbl">Sugestões</span><span id="sugCount" class="navbadge hidden" style="background:var(--amber);animation:none"></span></a>
-      <a data-view="alertas" data-label="Alertas"><svg class="ic"><use href="#i-shield"/></svg><span class="lbl">Alertas</span><span id="alertCount" class="navbadge hidden"></span></a>
-      <a data-view="corridas" data-label="Corridas"><svg class="ic"><use href="#i-route"/></svg><span class="lbl">Corridas</span></a>
-      <a data-view="dinamica" data-label="Dinâmica"><svg class="ic"><use href="#i-zap"/></svg><span class="lbl">Dinâmica</span></a>
+      <a href="#geral" data-view="geral" data-label="Visão geral" class="on" aria-current="page"><svg class="ic"><use href="#i-grid"/></svg><span class="lbl">Visão geral</span></a>
+      <a href="#mapa" data-view="mapa" data-label="Mapa ao vivo"><svg class="ic"><use href="#i-radio"/></svg><span class="lbl">Mapa ao vivo</span></a>
+      <a href="#atendimento" data-view="atendimento" data-label="Atendimento"><svg class="ic"><use href="#i-inbox"/></svg><span class="lbl">Atendimento</span><span id="supCount" class="navbadge hidden" style="background:var(--amber);animation:none"></span></a>
+      <a href="#sugestoes" data-view="sugestoes" data-label="Sugestões"><svg class="ic"><use href="#i-bulb"/></svg><span class="lbl">Sugestões</span><span id="sugCount" class="navbadge hidden" style="background:var(--amber);animation:none"></span></a>
+      <a href="#alertas" data-view="alertas" data-label="Alertas"><svg class="ic"><use href="#i-shield"/></svg><span class="lbl">Alertas</span><span id="alertCount" class="navbadge hidden"></span></a>
+      <a href="#corridas" data-view="corridas" data-label="Corridas"><svg class="ic"><use href="#i-route"/></svg><span class="lbl">Corridas</span></a>
+      <a href="#dinamica" data-view="dinamica" data-label="Dinâmica"><svg class="ic"><use href="#i-zap"/></svg><span class="lbl">Dinâmica</span></a>
       <div class="navgrp">Pessoas</div>
-      <a data-view="motoristas" data-label="Motoristas"><svg class="ic"><use href="#i-id"/></svg><span class="lbl">Motoristas</span><span id="pendCount" class="navbadge hidden" style="background:var(--amber);animation:none"></span></a>
-      <a data-view="selfies" data-label="Selfie do dia"><svg class="ic"><use href="#i-id"/></svg><span class="lbl">Selfie do dia</span><span id="selfieCount" class="navbadge hidden" style="background:var(--amber);animation:none"></span></a>
-      <a data-view="passageiros" data-label="Passageiros"><svg class="ic"><use href="#i-users"/></svg><span class="lbl">Passageiros</span></a>
+      <a href="#motoristas" data-view="motoristas" data-label="Motoristas"><svg class="ic"><use href="#i-id"/></svg><span class="lbl">Motoristas</span><span id="pendCount" class="navbadge hidden" style="background:var(--amber);animation:none"></span></a>
+      <a href="#selfies" data-view="selfies" data-label="Selfie do dia"><svg class="ic"><use href="#i-id"/></svg><span class="lbl">Selfie do dia</span><span id="selfieCount" class="navbadge hidden" style="background:var(--amber);animation:none"></span></a>
+      <a href="#passageiros" data-view="passageiros" data-label="Passageiros"><svg class="ic"><use href="#i-users"/></svg><span class="lbl">Passageiros</span></a>
       <div class="navgrp">Financeiro</div>
-      <a data-view="acerto" data-label="Acerto semanal"><svg class="ic"><use href="#i-wallet"/></svg><span class="lbl">Acerto semanal</span></a>
-      <a data-view="carry" data-label="Velo Carry"><svg class="ic"><use href="#i-wrench"/></svg><span class="lbl">Velo Carry</span></a>
-      <a data-view="tarifa" data-label="Tarifa e regras"><svg class="ic"><use href="#i-sliders"/></svg><span class="lbl">Tarifa e regras</span></a>
+      <a href="#acerto" data-view="acerto" data-label="Acerto semanal"><svg class="ic"><use href="#i-wallet"/></svg><span class="lbl">Acerto semanal</span></a>
+      <a href="#carry" data-view="carry" data-label="Velo Carry"><svg class="ic"><use href="#i-wrench"/></svg><span class="lbl">Velo Carry</span></a>
+      <a href="#tarifa" data-view="tarifa" data-label="Tarifa e regras"><svg class="ic"><use href="#i-sliders"/></svg><span class="lbl">Tarifa e regras</span></a>
     </nav>
     <div class="side-foot">
       <div class="who" id="whoCard"><span class="av" id="whoAv" style="--h:45">VE</span><div class="meta"><b id="whoName">—</b><small id="who"></small></div></div>
@@ -399,7 +418,7 @@ where id = (select id from auth.users where email = 'SEU-EMAIL');</pre>
       <button class="iconbtn" id="logout" type="button" aria-label="Sair" title="Sair"><svg class="ic"><use href="#i-logout"/></svg></button>
     </header>
 
-    <main>
+    <main id="main" tabindex="-1">
       <div id="alertBanner" class="banner hidden" role="alert">
         <b><svg class="ic"><use href="#i-alert"/></svg><span id="alertBannerText"></span></b>
         <button class="btn" id="alertBannerBtn">Ver alertas</button>
@@ -423,8 +442,9 @@ where id = (select id from auth.users where email = 'SEU-EMAIL');</pre>
             <div class="legend" id="chartLegend"></div>
           </section>
           <section>
-            <h2><svg class="ic"><use href="#i-pie"/></svg>Status das últimas corridas</h2>
+            <h2><svg class="ic"><use href="#i-pie"/></svg>Status das corridas — últimos 7 dias</h2>
             <div class="mix" id="mix"></div>
+            <div class="legend" id="mixLegend"></div>
           </section>
         </div>
         <section>
@@ -446,14 +466,14 @@ where id = (select id from auth.users where email = 'SEU-EMAIL');</pre>
         <section>
           <h2><svg class="ic"><use href="#i-inbox"/></svg>Atendimento humano</h2>
           <p class="small" style="margin-top:-6px">Mensagens de motoristas e passageiros pelo "Fale com a VELO". Responda assinando com seu nome: o usuário recebe notificação no celular.</p>
-          <div style="display:grid;grid-template-columns:minmax(220px,320px) 1fr;gap:14px;min-height:60vh">
-            <div id="supList" style="border:1px solid var(--line,#ddd);border-radius:12px;overflow:auto;max-height:70vh"></div>
-            <div style="border:1px solid var(--line,#ddd);border-radius:12px;display:flex;flex-direction:column;max-height:70vh">
+          <div class="sup-grid">
+            <div id="supList" class="sup-list" style="border:1px solid var(--line,#ddd);border-radius:12px;overflow:auto"></div>
+            <div class="sup-chat" style="border:1px solid var(--line,#ddd);border-radius:12px;display:flex;flex-direction:column">
               <div id="supHead" class="small" style="padding:10px 14px;border-bottom:1px solid var(--line,#eee)">Escolha uma conversa</div>
               <div id="supMsgs" style="flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:8px"></div>
               <form id="supForm" style="display:flex;gap:8px;padding:10px;border-top:1px solid var(--line,#eee);flex-wrap:wrap">
-                <input id="supAgent" placeholder="Seu nome" style="width:130px" maxlength="40">
-                <textarea id="supText" placeholder="Escreva a resposta" rows="2" style="flex:1;min-width:200px" maxlength="1000"></textarea>
+                <input id="supAgent" class="sup-agent" placeholder="Seu nome" maxlength="40">
+                <textarea id="supText" class="sup-text" placeholder="Escreva a resposta" rows="2" maxlength="1000"></textarea>
                 <button class="btn ok" type="submit">Enviar</button>
                 <button class="btn" type="button" id="supClose">Encerrar</button>
               </form>
@@ -701,6 +721,7 @@ const GOAL = 50;
 let drivers = [], rides = [], pax = [], alerts = [], levels = {}, partners = [], plans = [], subs = [], statements = [], fare = null;
 let docsByDriver = {};
 let allRides = [];
+let rides7d = []; /* base do gráfico de 7 dias e do mix de status: corridas criadas nos últimos 7 dias, sem o limite de 100 da lista */
 let view = 'geral', timer = null, channel = null, knownAlerts = null;
 
 function toast(msg) {
@@ -764,7 +785,8 @@ async function loadDriversSafe() {
 
 async function loadAll() {
   $('refresh').classList.add('spin');
-  const [d, cnhs, r, p, f, a, lv, pa, pl, su, st, dd] = await Promise.all([
+  const weekAgo = new Date(); weekAgo.setDate(weekAgo.getDate() - 7);
+  const [d, cnhs, r, p, f, a, lv, pa, pl, su, st, dd, w7] = await Promise.all([
     loadDriversSafe(),
     sb.rpc('admin_driver_cnh'),
     sb.from('rides').select('*, passenger:profiles!rides_passenger_id_fkey(full_name), driver:drivers!rides_driver_id_fkey(profile:profiles!drivers_id_fkey(full_name))').order('created_at', { ascending: false }).limit(100),
@@ -776,7 +798,9 @@ async function loadAll() {
     sb.from('carry_plans').select('*, partner:carry_partners(name)').order('created_at', { ascending: false }),
     sb.from('carry_subscriptions').select('*, plan:carry_plans(title, partner:carry_partners(name)), carry_installments(amount_cents, status)').order('created_at', { ascending: false }).limit(300),
     sb.from('weekly_statements').select('*').eq('week_start', $('weekSel').value),
-    sb.from('driver_documents').select('driver_id, doc_type, status, expires_at')
+    sb.from('driver_documents').select('driver_id, doc_type, status, expires_at'),
+    /* base do gráfico de 7 dias e do mix: só 4 colunas, sem joins — leve o bastante para rodar a cada 20 s */
+    sb.from('rides').select('status, completed_at, fare_cents, is_test').gte('created_at', weekAgo.toISOString()).order('created_at', { ascending: false }).limit(5000)
   ]);
   const err = d.error || r.error || p.error;
   if (err) toast('Erro ao carregar: ' + err.message);
@@ -784,6 +808,7 @@ async function loadAll() {
   drivers = d.data || [];
   if (!cnhs.error) { const m = Object.fromEntries((cnhs.data || []).map((x) => [x.driver_id, x.cnh_number])); drivers.forEach((x) => { if (m[x.id] !== undefined) x.cnh_number = m[x.id]; }); }
   allRides = r.data || []; rides = allRides.filter((x) => !x.is_test); pax = p.data || []; fare = f.data || null;
+  rides7d = w7.error ? rides : (w7.data || []).filter((x) => !x.is_test); /* se a consulta falhar, volta à base antiga em vez de zerar o gráfico */
   alerts = a.data || []; partners = pa.data || []; plans = pl.data || []; subs = su.data || []; statements = st.data || [];
   levels = Object.fromEntries((lv.data || []).map((x) => [x.driver_id, x]));
   docsByDriver = {};
@@ -794,6 +819,8 @@ async function loadAll() {
   loadSurge();
   loadSelfies();
   loadSupport();
+  loadSuggestions(); /* selo de sugestões e tabela atualizados a cada 20 s, sem esperar visitar a aba */
+  loadDebts(); /* tabela de saldo devedor atualizada a cada 20 s (o formulário só é preenchido ao abrir a aba) */
   const now = new Date().toLocaleTimeString('pt-BR');
   $('updated').textContent = 'Atualizado ' + now + ' · atualiza sozinho a cada 20 s';
   $('livePill').textContent = now.slice(0, 5);
@@ -863,12 +890,12 @@ function renderKpis() {
       </div>
     </div>`;
 
-  /* gráfico 7 dias (com base nas últimas 100 corridas carregadas) */
+  /* gráfico 7 dias (base: corridas criadas nos últimos 7 dias — sem o limite de 100 da lista) */
   const days = [];
   for (let i = 6; i >= 0; i--) { const d0 = new Date(today); d0.setDate(d0.getDate() - i); days.push(d0); }
   const series = days.map((d0) => {
     const d1 = new Date(d0); d1.setDate(d1.getDate() + 1);
-    const list = rides.filter((x) => x.status === 'completed' && x.completed_at && new Date(x.completed_at) >= d0 && new Date(x.completed_at) < d1);
+    const list = rides7d.filter((x) => x.status === 'completed' && x.completed_at && new Date(x.completed_at) >= d0 && new Date(x.completed_at) < d1);
     return { d: d0, n: list.length, v: list.reduce((s, x) => s + x.fare_cents, 0) };
   });
   const max = Math.max(1, ...series.map((s) => s.n));
@@ -877,13 +904,14 @@ function renderKpis() {
     <div class="b ${s.n ? '' : 'zero'}" style="height:${s.n ? Math.max(6, (s.n / max) * 100) : 3}%;animation-delay:${i * 40}ms"><span>${s.n || ''}</span></div>
     <small>${i === 6 ? 'hoje' : wd[s.d.getDay()] + ' ' + String(s.d.getDate()).padStart(2, '0')}</small></div>`).join('');
   const tot = series.reduce((a, s) => a + s.n, 0), totV = series.reduce((a, s) => a + s.v, 0);
-  $('chartLegend').innerHTML = `<span><b style="color:var(--text)">${tot}</b> corridas · <b style="color:var(--text)">${brl(totV)}</b> em 7 dias</span><span>base: últimas 100 corridas</span>`;
+  $('chartLegend').innerHTML = `<span><b style="color:var(--text)">${tot}</b> corridas · <b style="color:var(--text)">${brl(totV)}</b> em 7 dias</span><span>base: últimos 7 dias · ${rides7d.length} corridas</span>`;
 
-  /* mix de status */
-  const cnt = {}; rides.forEach((x) => { cnt[x.status] = (cnt[x.status] || 0) + 1; });
+  /* mix de status (mesma base do gráfico: corridas dos últimos 7 dias, sem o limite de 100) */
+  const cnt = {}; rides7d.forEach((x) => { cnt[x.status] = (cnt[x.status] || 0) + 1; });
   const mmax = Math.max(1, ...Object.values(cnt));
-  $('mix').innerHTML = rides.length ? Object.keys(RIDE).map((k) => `<div class="r"><span>${RIDE[k]}</span><span class="t"><i style="width:${((cnt[k] || 0) / mmax) * 100}%;background:${RIDE_COLOR[k]}"></i></span><b>${cnt[k] || 0}</b></div>`).join('')
+  $('mix').innerHTML = rides7d.length ? Object.keys(RIDE).map((k) => `<div class="r"><span>${RIDE[k]}</span><span class="t"><i style="width:${((cnt[k] || 0) / mmax) * 100}%;background:${RIDE_COLOR[k]}"></i></span><b>${cnt[k] || 0}</b></div>`).join('')
     : `<div class="empty">${ic('inbox')}Nenhuma corrida ainda.</div>`;
+  $('mixLegend').innerHTML = `<span>base: últimos 7 dias · ${rides7d.length} corridas</span>`;
 
   /* KPIs da aba motoristas */
   const k = [['Aprovados', approved + ' / ' + GOAL, 'tone-g', 'check'], ['Aguardando', pending, 'tone-a', 'clock'], ['Bloqueados', blocked, 'tone-r', 'shield'], ['Online agora', online, 'tone-b', 'radio']];
@@ -1423,7 +1451,7 @@ async function loadSuggestions() {
   $('sugWeeks').innerHTML = past.length
     ? '<b>Resumos semanais:</b> ' + past.map((w) => `${new Date(w.week_start + 'T12:00').toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}–${new Date(w.week_end + 'T12:00').toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}: <b>${w.total}</b> (${Object.entries(w.by_category || {}).map(([k, n]) => `${esc(SUG_CAT[k] || k)} ${n}`).join(', ') || 'nenhuma'})`).join(' · ')
     : 'O primeiro resumo semanal automático sai na próxima segunda-feira às 08:00.';
-  $('sugTable').innerHTML = sugRows.length ? sugRows.map((r) => `<tr data-sug="${esc(r.id)}">
+  const tableHtml = sugRows.length ? sugRows.map((r) => `<tr data-sug="${esc(r.id)}">
       <td class="small">${dt(r.created_at)}<div>${esc(r.app_version || '')}</div></td>
       <td><b>${esc(r.name || 'Usuário')}</b><div class="small">${r.role === 'driver' ? 'Motorista' : 'Passageiro'} · ${esc(r.phone || '')}</div></td>
       <td>${esc(SUG_CAT[r.category] || r.category)}</td>
@@ -1434,6 +1462,8 @@ async function loadSuggestions() {
       <td><textarea data-note rows="2" maxlength="300" placeholder="Opcional: aparece para o usuário" style="width:100%;min-width:180px">${esc(r.admin_note || '')}</textarea></td>
       <td><button class="btn ok" data-save type="button">Salvar</button></td></tr>`).join('')
     : '<tr><td colspan="7" class="small">Nenhuma sugestão com esses filtros.</td></tr>';
+  /* não recria a tabela enquanto o admin digita uma resposta nela: o refresh apagaria o texto */
+  if (!$('sugTable').contains(document.activeElement)) $('sugTable').innerHTML = tableHtml;
 }
 $('sugTable').addEventListener('click', async (e) => {
   const shot = e.target.closest('[data-shot]');
@@ -1461,14 +1491,16 @@ $('sugTable').addEventListener('click', async (e) => {
 ['sugStatus', 'sugCat', 'sugDays'].forEach((id) => $(id).addEventListener('change', loadSuggestions));
 
 /* ---------------- saldo devedor (Velo 25) ---------------- */
-async function loadDebts() {
+/* fillForm=true só ao abrir a aba: na atualização periódica a tabela é atualizada,
+   mas o formulário não é reescrito, para não apagar o que o admin estiver digitando */
+async function loadDebts(fillForm) {
   const [cfg, list] = await Promise.all([
     sb.from('fare_settings').select('debt_mode,debt_limit_cents,debt_grace_days,velo_pix_key,velo_pix_name').eq('id', 1).single(),
     sb.rpc('admin_driver_debts'),
   ]);
   if (list.error) { $('debtTable').innerHTML = `<tr><td colspan="6" class="small">Rode no Supabase o SQL "Velo 25 - Chamadas preferências e saldo devedor". (${esc(list.error.message)})</td></tr>`; return; }
   const f = $('debtForm');
-  if (cfg.data) {
+  if (fillForm && cfg.data) {
     f.mode.value = cfg.data.debt_mode; f.limit.value = (cfg.data.debt_limit_cents / 100).toFixed(2);
     f.grace.value = cfg.data.debt_grace_days; f.pix_key.value = cfg.data.velo_pix_key || ''; f.pix_name.value = cfg.data.velo_pix_name || '';
   }
@@ -1579,7 +1611,7 @@ async function openLiveMap() {
 const navLinks = () => document.querySelectorAll('#side nav a[data-view]');
 function go(v) {
   view = v;
-  navLinks().forEach((x) => x.classList.toggle('on', x.dataset.view === v));
+  navLinks().forEach((x) => { const on = x.dataset.view === v; x.classList.toggle('on', on); if (on) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current'); });
   VIEWS.forEach((x) => $('v-' + x).classList.toggle('hidden', x !== v));
   const label = document.querySelector(`#side nav a[data-view="${v}"]`).dataset.label;
   $('title').textContent = label; $('crumb').textContent = label;
@@ -1589,7 +1621,7 @@ function go(v) {
   if (v === 'mapa') openLiveMap(); else clearInterval(liveTimer);
   clearInterval(supTimer);
   if (v === 'sugestoes') loadSuggestions();
-  if (v === 'acerto') loadDebts();
+  if (v === 'acerto') loadDebts(true);
   if (v === 'atendimento') { loadSupport(); supTimer = setInterval(() => { if (!document.hidden) loadSupport(); }, 15000); }
 }
 navLinks().forEach((a) => { a.title = a.dataset.label; a.addEventListener('click', () => go(a.dataset.view)); });
