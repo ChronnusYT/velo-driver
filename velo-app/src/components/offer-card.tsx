@@ -15,6 +15,9 @@ let giroRate: number | null = null; // centavos por km, lido uma vez
 /**
  * Nova corrida em destaque, uma por vez, com 15 s para aceitar (padrão dos apps de mobilidade).
  * Ao zerar, a corrida é ignorada e a próxima aparece.
+ * Pacote 35: a contagem continua em 15 s — o artefato pedia 12 s, mas o
+ * servidor expira a oferta em 15 s; mudar para 12 s exige decisão do dono.
+ * Valores com números tabulares (não dançam enquanto o cronômetro anda).
  */
 export function OfferCard({
   ride,
@@ -98,7 +101,7 @@ export function OfferCard({
           </View>
         </Row>
         <View accessible accessibilityLabel={`${left} segundos para aceitar`} style={styles.timer}>
-          <T style={{ color: left <= 5 ? colors.dangerBright : '#FFFFFF', fontFamily: fonts.bold, fontSize: 15 }}>{left}s</T>
+          <T style={{ color: left <= 5 ? colors.dangerBright : '#FFFFFF', fontFamily: fonts.bold, fontSize: 15, fontVariant: ['tabular-nums'] }}>{left}s</T>
         </View>
       </Row>
 
@@ -191,7 +194,7 @@ const styles = StyleSheet.create({
   tag: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.darkSurface, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
   tagText: { color: colors.darkText, fontFamily: fonts.semibold, fontSize: 12 },
   timer: { minWidth: 40, height: 30, borderRadius: 15, backgroundColor: colors.darkSurface, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
-  price: { fontFamily: fonts.display, fontSize: 40, lineHeight: 46, color: '#FFFFFF' },
+  price: { fontFamily: fonts.display, fontSize: 40, lineHeight: 46, color: '#FFFFFF', fontVariant: ['tabular-nums'] },
   perKm: { backgroundColor: colors.brandDark, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3, marginBottom: 8 },
   dim: { color: colors.darkMuted, fontSize: 13 },
   light: { color: colors.darkText, fontSize: 14, fontFamily: fonts.medium },

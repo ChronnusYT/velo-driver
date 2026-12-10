@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { Linking, View } from 'react-native';
 
 import { AccordionGroup, GroupLabel } from './accordion';
@@ -24,6 +25,15 @@ export function PassengerConfigGroups() {
 
   return (
     <>
+      <AccordionGroup icon="person-circle-outline" title="Conta" subtitle="Perfil, pagamento, Velo Cash e segurança">
+        <MenuRow icon="person-outline" title="Meu perfil" subtitle="Nome, foto e dados da conta" onPress={() => router.push('/perfil')} />
+        <MenuRow icon="card-outline" title="Pagamento" subtitle="Pix direto ou dinheiro" onPress={() => router.push('/pix')} />
+        <MenuRow icon="cash-outline" title="Velo Cash" subtitle="Cashback de 2% por corrida" onPress={() => router.push('/velocash')} />
+        <MenuRow icon="shield-checkmark-outline" title="Segurança" subtitle="PIN, SOS e contatos de confiança" onPress={() => router.push('/seguranca')} />
+        <MenuRow icon="chatbubbles-outline" title="Suporte" subtitle="Fale com a VELO" onPress={() => router.push('/suporte')} />
+        <MenuRow icon="document-text-outline" title="Termos de uso" subtitle="Termos e privacidade" onPress={() => router.push('/termos')} last />
+      </AccordionGroup>
+
       <AccordionGroup icon="map-outline" title="Voz e mapa" subtitle="Estilo do mapa e trânsito">
         <GroupLabel>Mapa</GroupLabel>
         <ChoiceGrid

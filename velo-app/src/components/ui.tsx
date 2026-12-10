@@ -18,9 +18,10 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 /* ------------------------------------------------------------------ */
-/* Identidade oficial VELO (Design System): base branca e texto preto, */
-/* amarelo #FFD200 nas ações principais, verde #007F5B para texto e    */
-/* #00CD95 só em logo/destaques. Fonte: só Inter.                      */
+/* Identidade oficial VELO (Design System — Pacote 35): base branca e  */
+/* texto preto, CORAL #FF5C39 como ação principal (o amarelo #FFD200  */
+/* foi aposentado no app), verde #007F5B para texto e #00CD95 só em   */
+/* logo/destaques. Fonte: só Inter, números tabulares em valores.     */
 /* Motion: fade 200ms, slide 300ms, máximo 400ms,                     */
 /* easing cubic-bezier(.16,1,.3,1) — nunca linear.                     */
 /* ------------------------------------------------------------------ */
@@ -34,9 +35,9 @@ export const colors = {
   muted: '#5C6573',
   brand: '#007F5B', // verde VELO com contraste para texto sobre branco
   brandBright: '#00CD95', // verde do logo (preenchimentos e marcadores)
-  cta: '#FFD200', // amarelo das ações principais
-  ctaText: '#111418',
-  coral: '#FF5C39', // coral do design premium: destaque das telas de Configuração e do controle de online (o amarelo #FFD200 segue como ação principal do restante do app)
+  cta: '#FF5C39', // Coral Energia: ação principal (Pacote 35 — o amarelo #FFD200 foi aposentado no app)
+  ctaText: '#FFFFFF', // texto sobre o coral
+  coral: '#FF5C39', // = colors.cta (Coral Energia, ação principal desde o Pacote 35)
   ink: '#111418', // preto dos botões secundários fortes (estilo Uber)
   danger: '#C62F2F',
   dangerBright: '#FF6B6B', // vermelho legível sobre fundo escuro (timer, semáforo)
@@ -46,8 +47,8 @@ export const colors = {
   warningBg: '#FFF6D6', // fundo de alerta de aviso
   brandBg: '#E3F8F1', // fundo claro de confirmação / selo Pix
   brandDark: '#0E3B2E', // verde escuro (selo Pix no card escuro)
-  ctaBg: '#FFF4BF', // fundo claro amarelo
-  ctaDark: '#3A2F12', // amarelo escuro (selo Dinheiro no card escuro)
+  ctaBg: '#FFE9E4', // fundo claro coral
+  ctaDark: '#5C1A0E', // coral escuro (selo Dinheiro no card escuro)
   darkCard: '#14181D', // card escuro do motorista (offer-card)
   darkSurface: '#242A31', // superfície escura (tags, botões sobre o mapa)
   darkPanel: '#1D2228', // painel escuro (bloco do passageiro no offer-card)
@@ -73,7 +74,7 @@ export const fonts = {
   bold: 'Inter_700Bold',
 };
 
-export const radius = { sm: 10, md: 14, lg: 20, xl: 28 };
+export const radius = { sm: 10, md: 14, lg: 20, xl: 24 }; // Pacote 35: bottom sheets com 24px
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -415,7 +416,7 @@ export function Checkbox({ checked, onChange, children }: { checked: boolean; on
 type Tone = 'brand' | 'cta' | 'danger' | 'warning' | 'neutral' | 'info';
 const toneColors: Record<Tone, { bg: string; fg: string }> = {
   brand: { bg: colors.brandBg, fg: colors.brand },
-  cta: { bg: colors.ctaBg, fg: '#6B5000' },
+  cta: { bg: colors.ctaBg, fg: '#7A1F10' },
   danger: { bg: colors.dangerBg, fg: colors.danger },
   warning: { bg: colors.warningBg, fg: colors.warning },
   info: { bg: '#E8EFFD', fg: '#1D4ED8' },
@@ -536,7 +537,7 @@ const styles = StyleSheet.create({
   },
   handle: { alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: colors.border, marginBottom: 2 },
   button: {
-    minHeight: 56,
+    minHeight: 54, // Pacote 35: botão primário com 54px
     borderRadius: radius.md,
     paddingHorizontal: 18,
     alignItems: 'center',

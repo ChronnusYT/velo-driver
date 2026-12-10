@@ -5,7 +5,7 @@
  * - Bloqueia o botão voltar do Android e toques fora durante a instalação
  *   (é um Modal em tela cheia: não há "fora" para tocar).
  * - Só usa os tokens oficiais do Design System (Inter, #007F5B, #00CD95,
- *   #FFD200, #111418) e componentes de src/components/ui.tsx.
+ *   #FF5C39, #111418) e componentes de src/components/ui.tsx.
  * - Não cria dependência nova: o anel é uma borda animada e a barra é View.
  *
  * IMPORTANTE: o expo-updates não informa a % real do download. A barra é uma
