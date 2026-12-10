@@ -22,6 +22,12 @@ export interface DriverSettings {
   heatOnStart: boolean;
   /** passageiro: forma de pagamento já marcada ao pedir */
   defaultPayment: 'pix' | 'cash';
+  /** PIN de segurança da corrida: quando ligado, o motorista precisa do
+   *  código de 4 dígitos para iniciar a corrida. Desligado por padrão.
+   *  ATENÇÃO (Pacote 35): nesta versão o servidor (Velo 32) ainda gera o
+   *  código e exige ele no embarque — a opção de viajar sem código depende
+   *  de uma mudança no servidor (Velo 36, SQL, fora deste pacote). */
+  pinSeguranca: boolean;
   /** motorista: cartões do painel de ganhos (arrasta para o lado), na ordem */
   earningsCards: EarningsCard[];
 }
@@ -46,6 +52,7 @@ const DEFAULTS: DriverSettings = {
   onAccept: 'ask',
   heatOnStart: false,
   defaultPayment: 'pix',
+  pinSeguranca: false,
   earningsCards: ['today', 'week', 'avg', 'rating', 'giro'],
 };
 

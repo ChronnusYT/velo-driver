@@ -5,10 +5,15 @@
  * - PACOTE sobe a cada atualização enviada (eas update). É o número para conferir se chegou.
  *   Pacote 33: conserto da tela branca — prova do módulo nativo de áudio,
  *   ErrorBoundary na raiz e nas telas de corrida, blindagem da rota.
+ *   Pacote 34: aviso de atualização disponível — verificação de atualização
+ *   (só verifica, nunca baixa) + notificação local e banner no app.
+ *   Pacote 35: Sistema de Design e Fluxo — CTA Coral no lugar do amarelo,
+ *   fluxo de atualização estilo iPhone religado em Configurações, aviso
+ *   de atualização (Pacote 34) incluído junto, PIN de segurança opcional.
  */
 import Constants from 'expo-constants';
 
-export const PACOTE = 33;
+export const PACOTE = 35;
 export const VERSAO = Constants.expoConfig?.version ?? '1.0.0';
 
 type UpdatesModule = typeof import('expo-updates');
@@ -63,6 +68,66 @@ export async function applyUpdateNow(): Promise<'atualizado' | 'baixado' | 'indi
 }
 
 export type UpdateStage = 'verificando' | 'baixando' | 'instalando' | 'reiniciando';
+
+export interface UpdateCheckOnlyResult {
+  /** true quando a verificação rodou e há atualização nova no servidor. */
+  available: boolean;
+  /** Identificador da atualização disponível (id do manifesto), para não
+   *  avisar duas vezes sobre a mesma versão. null quando não há atualização
+   *  ou quando o id não pôde ser lido. */
+  updateId: string | null;
+  /** false quando não foi possível verificar (updates desligado, __DEV__,
+   *  outra verificação/instalação em andamento, ou erro de rede). Nesse
+   *  caso, quem chamou não deve mudar nenhum estado guardado. */
+  checked: boolean;
+}
+
+/**
+ * Verifica se há atualização disponível, SEM baixar nada.
+ *
+ * Reutiliza o carregador protegido `updates()` (require em try/catch, igual
+ * ao resto deste arquivo). Só verifica: o download e o reinício continuam
+ * exclusivos do fluxo manual (installUpdateInteractive e applyUpdateNow).
+ */
+export async function checkUpdateAvailable(): Promise<UpdateCheckOnlyResult> {
+  if (updateRunning) return { available: false, updateId: null, checked: false };
+  const U = updates();
+  if (!U || !U.isEnabled || __DEV__) return { available: false, updateId: null, checked: false };
+  try {
+    const check = await U.checkForUpdateAsync();
+    if (!check.isAvailable) return { available: false, updateId: null, checked: true };
+    // O resultado traz o manifesto da atualização (Android pode trazer
+    // manifestString, o JSON do manifesto, em vez do objeto).
+    const anyCheck = check as unknown as {
+      manifest?: { id?: unknown; createdAt?: unknown };
+      manifestString?: unknown;
+    };
+    let id: string | null = null;
+    const mid = anyCheck.manifest?.id;
+    if (typeof mid === 'string' && mid) id = mid;
+    if (!id && typeof anyCheck.manifestString === 'string' && anyCheck.manifestString) {
+      try {
+        const parsed = JSON.parse(anyCheck.manifestString) as { id?: unknown };
+        if (typeof parsed.id === 'string' && parsed.id) id = parsed.id;
+      } catch {
+        id = null;
+      }
+    }
+    if (!id) {
+      const created = anyCheck.manifest?.createdAt;
+      const d =
+        created instanceof Date
+          ? created
+          : typeof created === 'string'
+            ? new Date(created)
+            : null;
+      if (d && !Number.isNaN(d.getTime())) id = `criada-em-${d.toISOString()}`;
+    }
+    return { available: true, updateId: id ?? 'disponivel', checked: true };
+  } catch {
+    return { available: false, updateId: null, checked: false };
+  }
+}
 
 export type InstallUpdateResult =
   | 'atualizado' // não havia atualização disponível
@@ -140,7 +205,5 @@ export async function installUpdateInteractive(
     return e instanceof Error ? e.message : String(e);
   }
 }
-
-// Workflow EAS Update roda com Node 22 (eas-cli exige >= 22)
 
 // Workflow EAS Update roda com Node 22 (eas-cli exige >= 22)
