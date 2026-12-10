@@ -17,7 +17,9 @@ let giroRate: number | null = null; // centavos por km, lido uma vez
  * Ao zerar, a corrida é ignorada e a próxima aparece.
  * Pacote 35: a contagem continua em 15 s — o artefato pedia 12 s, mas o
  * servidor expira a oferta em 15 s; mudar para 12 s exige decisão do dono.
- * Valores com números tabulares (não dançam enquanto o cronômetro anda).
+ * Pacote 36: o botão principal passa a dizer "Aceitar corrida" (texto do
+ * protótipo, mesma ação de antes). Valores com números tabulares
+ * (não dançam enquanto o cronômetro anda).
  */
 export function OfferCard({
   ride,
@@ -176,7 +178,7 @@ export function OfferCard({
         <Pressable onPress={onIgnore} accessibilityRole="button" accessibilityLabel="Recusar corrida" style={styles.reject}>
           <Ionicons name="close" size={22} color="#FFFFFF" />
         </Pressable>
-        <Button title="Aceitar" icon="checkmark" onPress={onAccept} loading={busy} style={{ flex: 1 }} />
+        <Button title="Aceitar corrida" icon="checkmark" onPress={onAccept} loading={busy} style={{ flex: 1 }} />
       </Row>
       {more > 0 && (
         <T style={[styles.dim, { textAlign: 'center' }]}>
