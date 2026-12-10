@@ -2,9 +2,10 @@ import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
-import { MenuRow, MenuSection } from '@/components/menu-list';
+import { MenuRow, MenuSection, ToggleRow } from '@/components/menu-list';
 import { Icon, Segmented, T, colors, fonts, radius } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
+import { updateSettings, useSettings } from '@/lib/settings';
 
 const SUPPORT_EMAIL = 'velodriver.adm@gmail.com';
 
@@ -44,6 +45,7 @@ export default function Seguranca() {
   const [tab, setTab] = useState<'seguranca' | 'ajuda'>(aba === 'ajuda' ? 'ajuda' : 'seguranca');
   const [open, setOpen] = useState<number | null>(null);
   const isDriver = useAuth().profile?.role === 'driver';
+  const s = useSettings();
   const FAQ = isDriver ? FAQ_DRIVER : FAQ_PASSENGER;
   const TIPS = isDriver ? TIPS_DRIVER : TIPS_PASSENGER;
 
@@ -74,6 +76,31 @@ export default function Seguranca() {
               </T>
             </View>
           </View>
+
+          <MenuSection title="PIN DE SEGURANÇA">
+            <ToggleRow
+              icon="key-outline"
+              title="PIN de segurança"
+              subtitle="Código de 4 dígitos para iniciar a corrida"
+              value={s.pinSeguranca}
+              onChange={(v) => updateSettings({ pinSeguranca: v })}
+            />
+            {s.pinSeguranca ? (
+              <MenuRow
+                icon="shield-checkmark-outline"
+                title="PIN ativo"
+                subtitle="O motorista precisa do código de 4 dígitos da corrida para iniciar. O código aparece no cartão da corrida."
+                last
+              />
+            ) : (
+              <MenuRow
+                icon="information-circle-outline"
+                title="PIN desligado"
+                subtitle="Nesta versão o servidor ainda gera o código de verificação da corrida e o motorista vai pedir o código para iniciar. Viajar sem código depende de uma mudança no servidor (Velo 36) e ainda não está ativa."
+                last
+              />
+            )}
+          </MenuSection>
 
           <MenuSection title="EMERGÊNCIA">
             <MenuRow icon="shield-outline" title="Polícia Militar" subtitle="190" onPress={() => call('190')} />

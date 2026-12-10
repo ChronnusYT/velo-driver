@@ -1,6 +1,6 @@
 import * as Speech from 'expo-speech';
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, ScrollView, View } from 'react-native';
 
 import { AccordionGroup, GroupLabel } from '@/components/accordion';
@@ -9,8 +9,16 @@ import { MenuRow, MenuSection, ToggleRow } from '@/components/menu-list';
 import { PassengerConfigGroups } from '@/components/passenger-config-groups';
 import { ChoiceGrid, Icon, Segmented, T, colors, fonts } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
-import { PACOTE, VERSAO, applyUpdateNow, updateInfo } from '@/lib/app-version';
+import { UpdateOverlay } from '@/components/update-overlay';
+import {
+  PACOTE,
+  VERSAO,
+  installUpdateInteractive,
+  updateInfo,
+  type UpdateStage,
+} from '@/lib/app-version';
 import { EARNINGS_CARDS, resetSettings, speak, updateSettings, useSettings } from '@/lib/settings';
+import { supabase } from '@/lib/supabase';
 
 type VoiceOption = { id: string; label: string };
 
@@ -32,11 +40,91 @@ const MAP_NAME = { velo: 'VELO claro', noite: 'Noite', padrao: 'Colorido' } as c
  * Nada some: as opções só mudaram de lugar — inclusive "Buscar atualização"
  * e "Restaurar configurações", que ficam abaixo dos grupos.
  */
+/** Corrida ativa do usuário logado (mesmo RPC do hook useActiveRide). */
+async function checkActiveRide(): Promise<'sim' | 'nao' | 'desconhecido'> {
+  try {
+    const { data, error } = await supabase.rpc('get_active_ride');
+    if (error) return 'desconhecido';
+    return data ? 'sim' : 'nao';
+  } catch {
+    return 'desconhecido';
+  }
+}
+
 export default function Config() {
   const s = useSettings();
   const upd = updateInfo();
   const isDriver = useAuth().profile?.role === 'driver';
   const [voices, setVoices] = useState<VoiceOption[]>([]);
+
+  // --- Fluxo de atualização estilo iPhone (Pacote 30/31, religado no 35) ---
+  // Antes este arquivo usava só applyUpdateNow (só baixa, sem reiniciar) e
+  // o UpdateOverlay ficava sem uso. Agora o botão "Buscar atualização" abre
+  // a tela cheia de instalação e o app fecha e abre sozinho. A trava
+  // busyRef impede dois toques ao mesmo tempo; a trava updateRunning em
+  // app-version.ts impede rodar junto com outra verificação.
+  const [overlay, setOverlay] = useState<{ visible: boolean; stage: UpdateStage; progress: number }>({
+    visible: false,
+    stage: 'verificando',
+    progress: 0,
+  });
+  const [overlayError, setOverlayError] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
+  const busyRef = useRef(false);
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(
+    () => () => {
+      if (toastTimer.current) clearTimeout(toastTimer.current);
+    },
+    [],
+  );
+
+  const showToast = useCallback((msg: string) => {
+    setToast(msg);
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToast(null), 2600);
+  }, []);
+
+  const buscarAtualizacao = useCallback(async () => {
+    if (busyRef.current) return;
+    busyRef.current = true;
+    setOverlayError(false);
+    setOverlay({ visible: true, stage: 'verificando', progress: 0.05 });
+    try {
+      const ride = await checkActiveRide();
+      const r = await installUpdateInteractive(
+        { onStage: (stage, progress) => setOverlay((o) => ({ ...o, stage, progress })) },
+        // Sem confirmação de corrida ativa, não reinicia: baixa e aplica depois.
+        { hasActiveRide: ride !== 'nao' },
+      );
+      if (r === 'atualizado') {
+        setOverlay((o) => ({ ...o, visible: false }));
+        showToast(`Você já está na versão mais recente · pacote ${PACOTE}`);
+      } else if (r === 'adiado-corrida') {
+        setOverlay((o) => ({ ...o, visible: false }));
+        Alert.alert(
+          'Atualização disponível',
+          ride === 'sim'
+            ? 'Você tem uma corrida em andamento. A atualização já foi baixada e será aplicada quando a corrida terminar.'
+            : 'Não consegui confirmar se há uma corrida em andamento. A atualização já foi baixada e será aplicada na próxima abertura do app.',
+        );
+      } else if (r === 'falha-reinicio') {
+        // O overlay fica aberto no estado de erro (com o passo a passo manual).
+        setOverlayError(true);
+      } else if (r === 'indisponivel') {
+        setOverlay((o) => ({ ...o, visible: false }));
+        Alert.alert('Atualização', 'Atualização automática indisponível nesta versão do app.');
+      } else if (r === 'instalado') {
+        // Na prática o app já reiniciou dentro do reloadAsync antes de chegar aqui.
+      } else {
+        setOverlay((o) => ({ ...o, visible: false }));
+        Alert.alert('Não foi possível atualizar', r);
+      }
+    } finally {
+      busyRef.current = false;
+    }
+  }, [showToast]);
 
   useEffect(() => {
     Speech.getAvailableVoicesAsync()
@@ -50,6 +138,7 @@ export default function Config() {
   const test = () => speak('Em 200 metros, vire à direita. Semáforo à frente.', { force: true });
 
   return (
+    <>
     <ScrollView
       contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 40 }}
       style={{ backgroundColor: colors.surface }}
@@ -254,13 +343,7 @@ export default function Config() {
           title="Buscar atualização"
           subtitle={`Versão ${VERSAO} · pacote ${PACOTE}${upd.date ? ` · atualizado em ${upd.date.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}` : ' · versão do APK'}`}
           last
-          onPress={async () => {
-            const r = await applyUpdateNow();
-            if (r === 'atualizado') Alert.alert('Tudo certo', `Você já está na última versão (pacote ${PACOTE}).`);
-            else if (r === 'indisponivel') Alert.alert('Atualização', 'Atualização automática indisponível nesta versão do app.');
-            else if (r === 'baixado') Alert.alert('Atualização baixada', 'Feche o app por completo e abra de novo para usar a versão nova.');
-            else Alert.alert('Não foi possível atualizar', r);
-          }}
+          onPress={buscarAtualizacao}
         />
       </MenuSection>
 
@@ -279,5 +362,34 @@ export default function Config() {
         />
       </MenuSection>
     </ScrollView>
+    {toast && (
+      <View
+        style={{
+          position: 'absolute',
+          bottom: 24,
+          alignSelf: 'center',
+          backgroundColor: colors.ink,
+          paddingHorizontal: 16,
+          paddingVertical: 10,
+          borderRadius: 999,
+        }}>
+        <T style={{ color: '#FFFFFF', fontSize: 14 }}>{toast}</T>
+      </View>
+    )}
+    <UpdateOverlay
+      visible={overlay.visible}
+      stage={overlay.stage}
+      progress={overlay.progress}
+      error={
+        overlayError
+          ? 'Não foi possível reiniciar. A atualização já foi baixada. Feche o app por completo e abra novamente.'
+          : null
+      }
+      onClose={() => {
+        setOverlay((o) => ({ ...o, visible: false }));
+        setOverlayError(false);
+      }}
+    />
+    </>
   );
 }

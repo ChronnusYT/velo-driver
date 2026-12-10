@@ -8,11 +8,14 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { AppState } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { colors, fonts } from '@/components/ui';
 import { ErrorBoundary } from '@/components/error-boundary';
+import { UpdateBanner } from '@/components/update-banner';
 import { AuthProvider } from '@/lib/auth';
+import { checkForUpdateAndNotify } from '@/lib/update-notify';
 // registra a tarefa de localização e o tratamento de notificações ao abrir o app
 import '@/lib/background-location';
 import '@/lib/notifications';
@@ -39,6 +42,23 @@ export default function RootLayout() {
   // Quando o botão reiniciava, o app abria e os outros dois tentavam
   // baixar/reiniciar de novo. Por isso: automático desligado no app.json
   // (checkAutomatically NEVER) e nada de baixar ao abrir aqui.
+  //
+  // Aviso de atualização disponível (Pacote 34): ao abrir o app e ao voltar
+  // para o primeiro plano, só VERIFICA se há atualização nova — nunca baixa
+  // nem instala sozinho. Se houver versão nova, avisa por notificação local
+  // e pelo banner (UpdateBanner); a instalação continua manual, pelo botão
+  // "Atualizar agora" do banner ou "Buscar atualização" em Configurações.
+  useEffect(() => {
+    let alive = true;
+    void checkForUpdateAndNotify();
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active' && alive) void checkForUpdateAndNotify();
+    });
+    return () => {
+      alive = false;
+      sub.remove();
+    };
+  }, []);
 
   if (!loaded && !error) return null;
 
@@ -85,6 +105,7 @@ export default function RootLayout() {
           <Stack.Screen name="documentos" options={{ title: 'Documentos', headerBackTitle: 'Voltar' }} />
           <Stack.Screen name="seguranca" options={{ title: 'Segurança e ajuda', headerBackTitle: 'Voltar' }} />
         </Stack>
+          <UpdateBanner />
         </AuthProvider>
       </ErrorBoundary>
     </SafeAreaProvider>
