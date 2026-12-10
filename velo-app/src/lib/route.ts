@@ -30,7 +30,18 @@ export interface RoutePlan {
 export async function fetchRoute(from: LatLng, to: LatLng): Promise<RoutePlan | null> {
   try {
     const { data, error } = await supabase.functions.invoke<RoutePlan>('geocode', { body: { route: { from, to } } });
-    if (!error && data?.path?.length) return data;
+    if (!error && data?.path?.length) {
+      // A função implantada pode ser uma versão antiga que devolve só
+      // path/distance_m/duration_s: normaliza steps/signals para nunca
+      // chegarem undefined em navState (Pacote 33).
+      return {
+        distance_m: typeof data.distance_m === 'number' ? data.distance_m : 0,
+        duration_s: typeof data.duration_s === 'number' ? data.duration_s : 0,
+        path: data.path,
+        steps: Array.isArray(data.steps) ? data.steps : [],
+        signals: Array.isArray(data.signals) ? data.signals : [],
+      };
+    }
   } catch {
     // segue para o cálculo local
   }
@@ -46,9 +57,9 @@ export async function fetchRouteVia(points: LatLng[]): Promise<RoutePlan | null>
   let offset = 0;
   const plan: RoutePlan = { distance_m: 0, duration_s: 0, path: [], steps: [], signals: [] };
   for (const l of legs as RoutePlan[]) {
-    plan.path.push(...l.path);
-    plan.steps.push(...l.steps);
-    plan.signals.push(...l.signals.map((s) => ({ ...s, along: s.along + offset })));
+    plan.path.push(...(l.path ?? []));
+    plan.steps.push(...(l.steps ?? []));
+    plan.signals.push(...(l.signals ?? []).map((s) => ({ ...s, along: s.along + offset })));
     plan.distance_m += l.distance_m;
     plan.duration_s += l.duration_s;
     offset += l.distance_m;
@@ -280,24 +291,32 @@ export interface NavState {
 
 /** Onde o motorista está na rota e qual é a próxima manobra. */
 export function navState(plan: RoutePlan, pos: LatLng): NavState {
-  const { off, along } = locateOnPath(pos, plan.path);
+  // Blindagem (Pacote 33): a rota pode vir sem steps/signals (função geocode
+  // antiga no servidor). Sem os fallbacks, plan.steps.map / plan.signals.filter
+  // estouravam e a tela da corrida ficava branca. Sem manobras, não há
+  // próxima instrução — o mapa e a rota continuam funcionando.
+  const steps = Array.isArray(plan.steps) ? plan.steps : [];
+  const signals = Array.isArray(plan.signals) ? plan.signals : [];
+  const path = Array.isArray(plan.path) ? plan.path : [];
+  const distance_m = typeof plan.distance_m === 'number' ? plan.distance_m : 0;
+  const { off, along } = locateOnPath(pos, path);
   // posição de cada manobra ao longo da rota
   let acc = 0;
-  const marks = plan.steps.map((s) => {
+  const marks = steps.map((s) => {
     const at = acc;
     acc += s.distance;
     return at;
   });
   let index = marks.findIndex((at, i) => i > 0 && at > along + 8);
-  if (index < 0) index = plan.steps.length - 1;
-  const next = plan.steps[index] ?? null;
+  if (index < 0) index = steps.length - 1;
+  const next = steps[index] ?? null;
   const toNext = Math.max(0, (marks[index] ?? acc) - along);
-  const ahead = plan.signals.filter((s) => s.along > along + 5);
+  const ahead = signals.filter((s) => s.along > along + 5);
   return {
     next,
-    then: plan.steps[index + 1] ?? null,
+    then: steps[index + 1] ?? null,
     toNext,
-    remaining: Math.max(0, plan.distance_m - along),
+    remaining: Math.max(0, distance_m - along),
     signalsBeforeNext: ahead.filter((s) => s.along <= along + toNext + 15).length,
     nextSignal: ahead.length ? ahead[0].along - along : null,
     offRoute: off > 60,
