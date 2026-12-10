@@ -3,11 +3,12 @@
  * - VERSAO (1.0.0) é a versão do Android: só muda quando sai APK novo. Se mudasse a cada
  *   atualização automática, o celular deixaria de receber atualizações sem reinstalar.
  * - PACOTE sobe a cada atualização enviada (eas update). É o número para conferir se chegou.
- *   Pacote 32: segurança do P0 + menus reorganizados.
+ *   Pacote 33: conserto da tela branca — prova do módulo nativo de áudio,
+ *   ErrorBoundary na raiz e nas telas de corrida, blindagem da rota.
  */
 import Constants from 'expo-constants';
 
-export const PACOTE = 32;
+export const PACOTE = 33;
 export const VERSAO = Constants.expoConfig?.version ?? '1.0.0';
 
 type UpdatesModule = typeof import('expo-updates');
