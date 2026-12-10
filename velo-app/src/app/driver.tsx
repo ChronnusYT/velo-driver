@@ -938,7 +938,10 @@ function DriverWork({
 
         <ReportSheet visible={reportOpen} busy={reportBusy} onClose={() => setReportOpen(false)} onReport={sendReport} />
 
-        {/* ganhos do dia + atalhos */}
+        {/* ganhos do dia + atalhos — Pacote 36: engrenagem de Configuração
+            visível na barra superior, igual à do passageiro. Antes, a
+            Configuração do motorista só existia no Menu e no botão
+            "Ajustes" dentro do painel inferior. */}
         {!(ride && !finishedRide) && (
           <SafeAreaView
             edges={["top"]}
@@ -961,18 +964,26 @@ function DriverWork({
                 ratingCount: driver.rating_count ?? 0,
               }}
             />
-            {driver.is_online ? (
+            <Row gap={10}>
               <Pressable
-                style={styles.reportBtn}
-                onPress={() => setReportOpen(true)}
+                style={styles.menuBtn}
+                onPress={() => router.push("/config")}
                 accessibilityRole="button"
-                accessibilityLabel="Reportar um problema no mapa: trânsito, polícia, acidente e outros"
+                accessibilityLabel="Abrir Configuração: chamadas, voz e mapa, recebimento e documentos"
               >
-                <MaterialCommunityIcons name="traffic-cone" size={24} color="#FFA800" />
+                <Icon name="settings-outline" size={24} color={colors.text} />
               </Pressable>
-            ) : (
-              <View style={{ width: 48 }} />
-            )}
+              {driver.is_online && (
+                <Pressable
+                  style={styles.reportBtn}
+                  onPress={() => setReportOpen(true)}
+                  accessibilityRole="button"
+                  accessibilityLabel="Reportar um problema no mapa: trânsito, polícia, acidente e outros"
+                >
+                  <MaterialCommunityIcons name="traffic-cone" size={24} color="#FFA800" />
+                </Pressable>
+              )}
+            </Row>
           </SafeAreaView>
         )}
       </View>
@@ -1384,6 +1395,44 @@ function DriverOnboarding({
               label="Sair"
               onPress={onLogout}
             />
+          </Row>
+
+          {/* Pacote 36: stepper do cadastro do motorista — 1 Cadastro
+              (feito, no signup) → 2 Documentos (esta tela) → 3 Aprovação.
+              A selfie diária continua sendo pedida antes de ficar online. */}
+          <Row gap={0} style={{ justifyContent: "space-between" }}>
+            {[
+              { n: 1, label: "Cadastro", done: true },
+              { n: 2, label: "Documentos", done: false },
+              { n: 3, label: "Aprovação", done: false },
+            ].map((s) => (
+              <View key={s.n} style={{ flex: 1, alignItems: "center", gap: 6 }}>
+                <View
+                  style={{
+                    width: 32,
+                    height: 32,
+                    borderRadius: 16,
+                    backgroundColor: s.n === 2 ? colors.cta : s.done ? colors.brand : colors.surface2,
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}>
+                  {s.done ? (
+                    <Icon name="checkmark" size={18} color="#FFFFFF" />
+                  ) : (
+                    <T style={{ color: s.n === 2 ? "#FFFFFF" : colors.muted, fontFamily: fonts.bold, fontSize: 14 }}>{s.n}</T>
+                  )}
+                </View>
+                <T
+                  style={{
+                    fontSize: 12,
+                    fontFamily: s.n === 2 ? fonts.semibold : fonts.medium,
+                    color: s.n === 2 ? colors.text : colors.muted,
+                    textAlign: "center",
+                  }}>
+                  {s.label}
+                </T>
+              </View>
+            ))}
           </Row>
 
           <View style={{ gap: 6 }}>

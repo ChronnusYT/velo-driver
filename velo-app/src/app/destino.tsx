@@ -9,8 +9,10 @@ import {
   addRecentPlace,
   getRecentPlaces,
   getSavedPlaces,
+  isWithinServiceArea,
   kmBetween,
   kmLabel,
+  MAX_TRIP_KM,
   savePlace,
   setTripDraft,
   useTripDraft,
@@ -22,6 +24,16 @@ type Field = 'origin' | 'stop0' | 'stop1' | 'dest';
 
 const title = (p: Place) => p.address.split(',')[0];
 const subtitle = (p: Place) => p.address.split(',').slice(1, 4).join(',').trim();
+
+/** Aviso único de fora da área (Pacote 36): o destino nem chega a ser
+ *  escolhido — sem ele, a tela do passageiro calcularia o preço de uma
+ *  viagem que o servidor vai recusar (ex.: Mossoró → Natal, 247 km). */
+function outOfAreaAlert() {
+  Alert.alert(
+    'Destino fora da área atendida',
+    `A VELO atende viagens de até ${MAX_TRIP_KM} km. Escolha um destino mais perto.`,
+  );
+}
 
 /**
  * "Planeje sua próxima viagem" (como na Uber): embarque, até 2 paradas e destino em
@@ -69,6 +81,12 @@ export default function Destino() {
   function finish(o: Place | null, s: (Place | null)[], d: Place | null) {
     const filled = s.filter((x): x is Place => x != null);
     if (!o || !d || filled.length !== s.length) return false;
+    // defesa em profundidade: mesmo que a escolha tenha passado, não
+    // devolve um destino fora da área para a tela do passageiro.
+    if (!isWithinServiceArea(o, d)) {
+      outOfAreaAlert();
+      return false;
+    }
     addRecentPlace(d);
     setTripDraft({ origin: o, stops: filled, destination: d });
     router.back();
@@ -83,6 +101,13 @@ export default function Destino() {
       setSaveAs(null);
       setTexts((t) => ({ ...t, dest: '' }));
       setResults([]);
+      return;
+    }
+    // Pacote 36: destino (ou parada) fora da área não é nem escolhido —
+    // a tela do passageiro nunca chega a calcular preço para ele.
+    if (here && !isWithinServiceArea(here, p)) {
+      setResults([]);
+      outOfAreaAlert();
       return;
     }
     setResults([]);
@@ -217,6 +242,12 @@ export default function Destino() {
             </Pressable>
           )}
         </View>
+
+        {!saveAs && (
+          <T v="caption" style={{ paddingHorizontal: 16, paddingBottom: 8, fontSize: 12 }}>
+            A VELO atende viagens de até {MAX_TRIP_KM} km — destinos mais longe aparecem como fora da área atendida.
+          </T>
+        )}
 
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 24 }}>
           {!saveAs && showList.length === 0 && (

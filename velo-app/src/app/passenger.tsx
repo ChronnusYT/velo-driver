@@ -47,10 +47,22 @@ import { BelongingsReminder } from "@/components/belongings";
 import { CancelSheet, PASSENGER_REASONS } from "@/components/cancel-sheet";
 import { DraggableSheet } from "@/components/draggable-sheet";
 import { useSettings } from "@/lib/settings";
-import { clearTripDraft, getRecentPlaces, kmBetween, kmLabel, setTripDraft, useTripDraft } from "@/lib/trip-draft";
+import { clearTripDraft, getRecentPlaces, isWithinServiceArea, kmBetween, kmLabel, MAX_TRIP_KM, setTripDraft, useTripDraft } from "@/lib/trip-draft";
 import { shareRide } from "@/lib/share";
 import type { CategoryFare, FareEstimate, NearbyCar, PaymentMethod, Place } from "@/lib/types";
 
+/**
+ * Tela inicial do passageiro — redesign Pacote 36.
+ * - Mapa em tela cheia com a barra superior flutuante: menu (hambúrguer),
+ *   "Olá, <nome>" e AGORA TAMBÉM um botão de engrenagem de Configuração,
+ *   visível sem abrir o Menu (o Pacote 35 só tinha a Configuração dentro
+ *   do Menu — foi essa a reclamação do Riccardo).
+ * - Categorias com preço, tempo de chegada e selo "Cashback 2%", nas
+ *   categorias REAIS do banco (carro/premium/moto — sem Velo Black).
+ * - Trava de 150 km (Pacote 36): destino fora da área não calcula nem
+ *   mostra preço — antes, Mossoró → Natal (247 km) aparecia com
+ *   R$ 710,53 antes de ser bloqueado.
+ */
 export default function PassengerHome() {
   const { session, profile } = useAuth();
   const { ride, finishedRide, clearFinished, refresh } = useActiveRide(
@@ -115,13 +127,26 @@ export default function PassengerHome() {
     origin && destination
       ? `${origin.lat},${origin.lng}>${stopsKey}>${destination.lat},${destination.lng}`
       : "";
+  // Pacote 36 — destino fora da área atendida (mais de 150 km em linha
+  // reta do embarque): não calcula preço, não mostra categoria nem botão
+  // de confirmar. O servidor continua sendo a autoridade final (a rota
+  // pelas ruas pode passar de 150 km mesmo com a linha reta abaixo disso).
+  const outOfArea =
+    origin && destination ? !isWithinServiceArea(origin, destination) : false;
+
   const estimate =
-    estimateState && estimateState.key === routeKey
+    !outOfArea && estimateState && estimateState.key === routeKey
       ? estimateState.value
       : null;
 
   useEffect(() => {
     if (!origin || !destination) return;
+    // Pacote 36: fora da área, não chama o servidor — preço de viagem
+    // impossível não pode aparecer na tela. O preço antigo não é usado
+    // porque estimate/fares derivam null quando outOfArea é true.
+    if (outOfArea) {
+      return;
+    }
     const key = routeKey;
     const args = {
       p_origin_lat: origin.lat,
@@ -146,9 +171,9 @@ export default function PassengerHome() {
         const row = Array.isArray(data) ? data[0] : data;
         if (row) setEstimateState({ key, value: row as FareEstimate });
       });
-  }, [origin, destination, stops, routeKey]);
+  }, [origin, destination, stops, routeKey, outOfArea]);
 
-  const fares = faresState && faresState.key === routeKey ? faresState.list : null;
+  const fares = !outOfArea && faresState && faresState.key === routeKey ? faresState.list : null;
   const chosen = fares?.find((f) => f.category === category) ?? null;
   const price = chosen ? chosen.fare_cents : estimate?.fare_cents;
 
@@ -184,7 +209,7 @@ export default function PassengerHome() {
     plan: RoutePlan;
   } | null>(null);
   useEffect(() => {
-    if (!origin || !destination || ride) return;
+    if (!origin || !destination || ride || outOfArea) return;
     const key = routeKey;
     let alive = true;
     fetchRouteVia([origin, ...stops, destination]).then((plan) => {
@@ -193,16 +218,33 @@ export default function PassengerHome() {
     return () => {
       alive = false;
     };
-  }, [origin, destination, ride, stops, routeKey]);
+  }, [origin, destination, ride, stops, routeKey, outOfArea]);
   const previewPlan = preview && preview.key === routeKey ? preview.plan : null;
 
   async function chooseOnMap(p: { lat: number; lng: number }) {
     if (ride) return;
+    // Pacote 36: toque longo no mapa fora da área não marca o destino.
+    if (origin && !isWithinServiceArea(origin, p)) {
+      Alert.alert(
+        "Destino fora da área atendida",
+        `A VELO atende viagens de até ${MAX_TRIP_KM} km. Escolha um destino mais perto.`,
+      );
+      return;
+    }
     setDestination({ ...p, address: await reverseGeocode(p.lat, p.lng) });
   }
 
   async function requestRide() {
     if (!origin || !destination) return;
+    // Pacote 36: defesa em profundidade — mesmo que o destino tenha
+    // passado, não pede a corrida fora da área.
+    if (outOfArea) {
+      Alert.alert(
+        "Destino fora da área atendida",
+        `A VELO atende viagens de até ${MAX_TRIP_KM} km. Escolha um destino mais perto.`,
+      );
+      return;
+    }
     setBusy(true);
     // se o endereço de embarque ficou vazio ao abrir o app, busca de novo agora
     let originAddress = origin.address;
@@ -327,7 +369,9 @@ export default function PassengerHome() {
           bottomInset={sheetVisible + 16}
         />
 
-        {/* barra superior flutuante */}
+        {/* barra superior flutuante — Pacote 36: engrenagem de Configuração
+            visível na tela inicial, ao lado de "Olá, <nome>". Antes, a
+            Configuração só existia dentro do Menu (hambúrguer). */}
         <SafeAreaView
           edges={["top"]}
           style={styles.topBar}
@@ -349,6 +393,14 @@ export default function PassengerHome() {
               </T>
             </View>
           </Row>
+          <Pressable
+            style={styles.menuBtn}
+            onPress={() => router.push("/config")}
+            accessibilityRole="button"
+            accessibilityLabel="Abrir Configuração: conta, voz e mapa, notificações, privacidade e segurança"
+          >
+            <Icon name="settings-outline" size={24} color={colors.text} />
+          </Pressable>
           {ride &&
             ["accepted", "arriving", "in_progress"].includes(ride.status) && (
               <PanicButton
@@ -512,6 +564,45 @@ export default function PassengerHome() {
             </>
           ) : destination ? (
             /* ---------------- confirmar corrida ---------------- */
+            outOfArea ? (
+              /* Pacote 36: destino fora da área — NENHUM preço aparece.
+                 Antes, Mossoró → Natal mostrava R$ 710,53 / R$ 1.065,80 e só
+                 depois dizia que não era possível pedir. */
+              <>
+                <Row gap={10}>
+                  <View style={styles.destSquare} />
+                  <T v="strong" numberOfLines={1} style={{ flex: 1 }}>
+                    {shortAddress(destination.address)}
+                  </T>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Trocar destino"
+                    onPress={changeDestination}
+                    hitSlop={10}
+                  >
+                    <T v="strong" style={{ color: colors.brand, fontSize: 14 }}>
+                      Trocar
+                    </T>
+                  </Pressable>
+                </Row>
+                <Card style={{ gap: 10, borderColor: colors.warning }}>
+                  <Row gap={10}>
+                    <Icon name="location-outline" size={22} color={colors.warning} />
+                    <T v="h2" style={{ flex: 1 }}>Destino fora da área atendida</T>
+                  </Row>
+                  <T v="caption" style={{ fontSize: 14, lineHeight: 20 }}>
+                    A VELO atende viagens de até {MAX_TRIP_KM} km. Este destino fica a{" "}
+                    {origin ? kmLabel(kmBetween(origin, destination)) : "mais de 150 km"} do embarque.
+                    Escolha um destino mais perto para ver o preço.
+                  </T>
+                  <Button
+                    title="Escolher outro destino"
+                    variant="secondary"
+                    onPress={changeDestination}
+                  />
+                </Card>
+              </>
+            ) : (
             <>
               <Row gap={10}>
                 <View style={styles.destSquare} />
@@ -569,9 +660,14 @@ export default function PassengerHome() {
                         {!f.active
                           ? "Em breve"
                           : f.eta_minutes != null
-                            ? `Chega em ~${f.eta_minutes} min`
+                            ? `Chega em ~${f.eta_minutes} min${f.distance_km != null ? ` · ${kmLabel(Number(f.distance_km))}` : ""}`
                             : "Sem motoristas por perto"}
                       </T>
+                      {f.active && (
+                        <View style={{ marginTop: 4, alignSelf: "flex-start" }}>
+                          <Badge label="Cashback 2% em Velo Cash" tone="brand" icon="gift-outline" />
+                        </View>
+                      )}
                     </View>
                     <T v="money" style={{ fontSize: 18 }}>{money(f.fare_cents)}</T>
                   </Pressable>
@@ -608,6 +704,7 @@ export default function PassengerHome() {
                 disabled={price == null || !origin || (chosen != null && !chosen.active)}
               />
             </>
+            )
           ) : (
             /* ---------------- para onde? ---------------- */
             <>
@@ -642,6 +739,15 @@ export default function PassengerHome() {
                   key={`${r.lat},${r.lng}`}
                   accessibilityRole="button"
                   onPress={() => {
+                    // Pacote 36: destino recente fora da área não é nem
+                    // selecionado — avisa na hora, sem mostrar preço.
+                    if (origin && !isWithinServiceArea(origin, r)) {
+                      Alert.alert(
+                        "Destino fora da área atendida",
+                        `A VELO atende viagens de até ${MAX_TRIP_KM} km. Escolha um destino mais perto.`,
+                      );
+                      return;
+                    }
                     setStops([]);
                     setDestination(r);
                   }}
@@ -666,6 +772,9 @@ export default function PassengerHome() {
                   Dica: toque e segure no mapa para marcar o destino.
                 </T>
               )}
+              <T v="caption" style={{ fontSize: 12 }}>
+                A VELO atende viagens de até {MAX_TRIP_KM} km.
+              </T>
             </>
           )}
         </View>
@@ -685,6 +794,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
+    gap: 10,
   },
   menuBtn: {
     width: 46,

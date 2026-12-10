@@ -19,6 +19,7 @@ import {
 } from '@/lib/app-version';
 import { EARNINGS_CARDS, resetSettings, speak, updateSettings, useSettings } from '@/lib/settings';
 import { supabase } from '@/lib/supabase';
+import { stopBackgroundLocation } from '@/lib/background-location';
 
 type VoiceOption = { id: string; label: string };
 
@@ -36,9 +37,12 @@ const MAP_NAME = { velo: 'VELO claro', noite: 'Noite', padrao: 'Colorido' } as c
 /**
  * Configuração: grupos retráteis por perfil (antes, uma lista longa de seções).
  * Motorista: Chamadas, Voz e mapa, Recebimento, Veículo e documentos.
- * Passageiro: Voz e mapa, Notificações e sons, Privacidade e acessibilidade.
+ * Passageiro: Conta (perfil, pagamento, Velo Cash, segurança, suporte,
+ * termos), Voz e mapa, Notificações e sons, Privacidade e acessibilidade.
  * Nada some: as opções só mudaram de lugar — inclusive "Buscar atualização"
  * e "Restaurar configurações", que ficam abaixo dos grupos.
+ * Pacote 36: a Configuração agora também tem "Sair" no fim — é para cá que
+ * o botão de engrenagem da tela inicial (passageiro e motorista) leva.
  */
 /** Corrida ativa do usuário logado (mesmo RPC do hook useActiveRide). */
 async function checkActiveRide(): Promise<'sim' | 'nao' | 'desconhecido'> {
@@ -54,7 +58,8 @@ async function checkActiveRide(): Promise<'sim' | 'nao' | 'desconhecido'> {
 export default function Config() {
   const s = useSettings();
   const upd = updateInfo();
-  const isDriver = useAuth().profile?.role === 'driver';
+  const { profile, signOut } = useAuth();
+  const isDriver = profile?.role === 'driver';
   const [voices, setVoices] = useState<VoiceOption[]>([]);
 
   // --- Fluxo de atualização estilo iPhone (Pacote 30/31, religado no 35) ---
@@ -136,6 +141,35 @@ export default function Config() {
   }, []);
 
   const test = () => speak('Em 200 metros, vire à direita. Semáforo à frente.', { force: true });
+
+  // Pacote 36: "Sair" no fim da Configuração. Motorista online: tira do
+  // online e para a localização em segundo plano antes de sair, igual ao
+  // "Sair" do Menu (driver.tsx).
+  const logout = useCallback(() => {
+    Alert.alert('Sair da conta?', 'Você pode entrar de novo quando quiser.', [
+      { text: 'Cancelar', style: 'cancel' },
+      {
+        text: 'Sair',
+        style: 'destructive',
+        onPress: async () => {
+          if (isDriver) {
+            try {
+              await stopBackgroundLocation();
+            } catch {
+              // sem localização em segundo plano: segue para sair
+            }
+            try {
+              await supabase.rpc('set_driver_online', { p_online: false });
+            } catch {
+              // sem conexão: segue para sair
+            }
+          }
+          await signOut();
+          router.replace('/');
+        },
+      },
+    ]);
+  }, [isDriver, signOut]);
 
   return (
     <>
@@ -359,6 +393,16 @@ export default function Config() {
               { text: 'Restaurar', style: 'destructive', onPress: resetSettings },
             ])
           }
+        />
+      </MenuSection>
+
+      <MenuSection>
+        <MenuRow
+          icon="log-out-outline"
+          title="Sair"
+          danger
+          last
+          onPress={logout}
         />
       </MenuSection>
     </ScrollView>

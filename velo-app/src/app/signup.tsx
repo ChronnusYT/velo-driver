@@ -28,6 +28,51 @@ import { TERMS_VERSION } from "@/lib/terms";
 
 type Role = "passenger" | "driver";
 
+/**
+ * Cadastro — visual do Pacote 36: mostra em que etapa o usuário está.
+ * Passageiro: 2 passos (1 Dados → 2 Pronto, a conta já fica ativa).
+ * Motorista: 3 passos (1 Cadastro → 2 Documentos → 3 Aprovação).
+ * As etapas 2 e 3 do motorista acontecem depois, nas telas de documentos
+ * e de análise (CNH com EAR, CRLV e selfie diária) — aqui só o cadastro.
+ * Nada muda no cadastro em si: nome, celular, e-mail e senha, como antes.
+ */
+function Stepper({ labels, current }: { labels: string[]; current: number }) {
+  return (
+    <View accessibilityLabel={`Etapa ${current} de ${labels.length}: ${labels[current - 1]}`}>
+      <Row gap={0} style={{ justifyContent: "space-between" }}>
+        {labels.map((label, i) => {
+          const n = i + 1;
+          const on = n === current;
+          return (
+            <View key={label} style={{ flex: 1, alignItems: "center", gap: 6 }}>
+              <View
+                style={{
+                  width: 32,
+                  height: 32,
+                  borderRadius: 16,
+                  backgroundColor: on ? colors.cta : colors.surface2,
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}>
+                <T style={{ color: on ? "#FFFFFF" : colors.muted, fontFamily: fonts.bold, fontSize: 14 }}>{n}</T>
+              </View>
+              <T
+                style={{
+                  fontSize: 12,
+                  fontFamily: on ? fonts.semibold : fonts.medium,
+                  color: on ? colors.text : colors.muted,
+                  textAlign: "center",
+                }}>
+                {label}
+              </T>
+            </View>
+          );
+        })}
+      </Row>
+    </View>
+  );
+}
+
 export default function Signup() {
   const params = useLocalSearchParams<{ role?: string }>();
   const [role, setRole] = useState<Role>(
@@ -88,9 +133,14 @@ export default function Signup() {
     <Screen edges={["bottom"]}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <ScrollView
-          contentContainerStyle={{ padding: 20, gap: 16 }}
+          contentContainerStyle={{ padding: 16, gap: 16 }}
           keyboardShouldPersistTaps="handled"
         >
+          <Stepper
+            labels={role === "driver" ? ["Cadastro", "Documentos", "Aprovação"] : ["Seus dados", "Pronto"]}
+            current={1}
+          />
+
           <View style={{ gap: 6 }}>
             <T v="title">
               {role === "driver" ? "Dirija com a VELO" : "Bem-vindo à VELO"}

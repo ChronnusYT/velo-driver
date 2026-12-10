@@ -9,7 +9,9 @@ import {
 } from "react-native";
 
 import {
+  Badge,
   Button,
+  Card,
   Icon,
   Input,
   Logo,
@@ -21,6 +23,12 @@ import {
 import { translateAuthError } from "@/lib/auth-errors";
 import { errorMessage, supabase } from "@/lib/supabase";
 
+/**
+ * Login — visual do Pacote 36 (Sistema de Design e Fluxo).
+ * O que mudou é só o visual: a autenticação continua por e-mail + senha
+ * (Supabase Auth). NÃO há login por CPF/celular nem biometria — isso
+ * exigiria mudança no backend e não foi inventado aqui (ver guia).
+ */
 export default function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -54,10 +62,10 @@ export default function Login() {
     <Screen>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <ScrollView
-          contentContainerStyle={{ flexGrow: 1, padding: 24, gap: 28 }}
+          contentContainerStyle={{ flexGrow: 1, padding: 16, gap: 20 }}
           keyboardShouldPersistTaps="handled"
         >
-          <View style={{ marginTop: 32, gap: 20 }}>
+          <View style={{ marginTop: 24, gap: 16 }}>
             <Logo height={48} />
             <View style={{ gap: 8 }}>
               <T v="display">Sua corrida,{"\n"}do jeito certo.</T>
@@ -66,9 +74,15 @@ export default function Login() {
                 verdade.
               </T>
             </View>
+            <Row gap={8} style={{ flexWrap: "wrap" }}>
+              <Badge label="Preço antes de pedir" tone="brand" icon="pricetag-outline" />
+              <Badge label="Pix ou dinheiro" tone="neutral" icon="wallet-outline" />
+              <Badge label="Velo Cash 2%" tone="cta" icon="gift-outline" />
+            </Row>
           </View>
 
-          <View style={{ gap: 14 }}>
+          <Card style={{ gap: 14 }}>
+            <T v="h2">Entrar na sua conta</T>
             <Input
               label="E-mail"
               icon="mail-outline"
@@ -104,7 +118,7 @@ export default function Login() {
             >
               <T v="strong" style={{ color: colors.brand }}>Esqueci minha senha</T>
             </Pressable>
-          </View>
+          </Card>
 
           <View style={{ marginTop: "auto", gap: 12 }}>
             <Button
@@ -126,6 +140,9 @@ export default function Login() {
                 </T>
               </Row>
             </Pressable>
+            <T v="caption" style={{ textAlign: "center", fontSize: 12 }}>
+              Ao entrar, você concorda com os Termos de Uso da VELO.
+            </T>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
