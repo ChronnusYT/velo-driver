@@ -55,6 +55,7 @@ import { CancelSheet, DRIVER_REASONS } from "@/components/cancel-sheet";
 import { CallRadar } from "@/components/call-radar";
 import { ReportSheet } from "@/components/report-sheet";
 import { RideAudioRecorder } from "@/components/ride-audio-recorder";
+import { ErrorBoundary } from "@/components/error-boundary";
 import { RideCodeModal } from "@/components/ride-code-modal";
 import { startRideWithCode } from "@/lib/ride-code";
 import { checkRideSafety, setSafetyRide, type SafetyAlert } from "@/lib/safety-alerts";
@@ -1211,7 +1212,11 @@ function DriverWork({
               </Card>
             )}
 
-            <RideAudioRecorder rideId={ride.id} role="driver" />
+            <ErrorBoundary
+              title="A gravação de áudio falhou"
+              message="A gravação de áudio não está disponível nesta corrida. O resto do app continua normal.">
+              <RideAudioRecorder rideId={ride.id} role="driver" />
+            </ErrorBoundary>
 
             <CancelSheet
               visible={cancelOpen}

@@ -11,6 +11,7 @@ import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { colors, fonts } from '@/components/ui';
+import { ErrorBoundary } from '@/components/error-boundary';
 import { AuthProvider } from '@/lib/auth';
 // registra a tarefa de localização e o tratamento de notificações ao abrir o app
 import '@/lib/background-location';
@@ -43,8 +44,9 @@ export default function RootLayout() {
 
   return (
     <SafeAreaProvider>
-      <AuthProvider>
-        <StatusBar style="dark" />
+      <ErrorBoundary>
+        <AuthProvider>
+          <StatusBar style="dark" />
         <Stack
           screenOptions={{
             headerStyle: { backgroundColor: colors.bg },
@@ -83,7 +85,8 @@ export default function RootLayout() {
           <Stack.Screen name="documentos" options={{ title: 'Documentos', headerBackTitle: 'Voltar' }} />
           <Stack.Screen name="seguranca" options={{ title: 'Segurança e ajuda', headerBackTitle: 'Voltar' }} />
         </Stack>
-      </AuthProvider>
+        </AuthProvider>
+      </ErrorBoundary>
     </SafeAreaProvider>
   );
 }

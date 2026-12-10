@@ -15,6 +15,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { PanicButton } from "@/components/panic-button";
 import { PixPayCard } from "@/components/pix-pay-card";
 import { RideAudioRecorder } from "@/components/ride-audio-recorder";
+import { ErrorBoundary } from "@/components/error-boundary";
 import { RideCodeCard } from "@/components/ride-code-card";
 import { RateRide } from "@/components/rate-ride";
 import { RideMap } from "@/components/ride-map";
@@ -481,7 +482,11 @@ export default function PassengerHome() {
                 </Card>
               )}
 
-              <RideAudioRecorder rideId={ride.id} role="passenger" />
+              <ErrorBoundary
+                title="A gravação de áudio falhou"
+                message="A gravação de áudio não está disponível nesta corrida. O resto do app continua normal.">
+                <RideAudioRecorder rideId={ride.id} role="passenger" />
+              </ErrorBoundary>
 
               <Card style={{ gap: 12 }}>
                 <Route
