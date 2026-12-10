@@ -13,6 +13,14 @@ import { errorMessage, supabase } from '@/lib/supabase';
  *   o banco só registra quando começou e terminou.
  * - Exige o módulo nativo expo-audio: sem APK novo, o cartão mostra que a
  *   gravação ainda não está disponível, e o resto do app continua normal.
+ *
+ * Blindagem (Pacote 33): o `require('expo-audio')` carrega o JS mesmo sem o
+ * módulo nativo no APK, e o erro estourava dentro dos hooks do gravador
+ * durante a renderização — tela branca nas duas telas da corrida. Por isso,
+ * antes de montar qualquer hook, o cartão prova que o módulo nativo responde
+ * (leitura leve do status da permissão, sem pedir nada e sem gravar). Só com
+ * a prova positiva o componente interno monta. Sem prova, mostra
+ * "indisponível" e o resto da tela continua normal.
  */
 
 type AudioModule = typeof import('expo-audio');
@@ -26,6 +34,32 @@ function loadAudioModule(): AudioModule | null {
     return require('expo-audio') as AudioModule;
   } catch {
     return null;
+  }
+}
+
+/** Prova do módulo nativo que deu certo, guardada enquanto o app está aberto. */
+let nativeProbeOk: boolean | null = null;
+
+/**
+ * Prova que o módulo nativo de áudio responde. Só lê o status atual da
+ * permissão de microfone (não pede permissão, não grava nada). Se o APK não
+ * tem o módulo nativo, a chamada lança e a prova falha. Nunca rejeita:
+ * qualquer falha devolve false.
+ */
+async function probeNativeAudio(mod: AudioModule): Promise<boolean> {
+  try {
+    const audioModule = mod.AudioModule;
+    if (!audioModule || typeof audioModule.getRecordingPermissionsAsync !== 'function') return false;
+    if (typeof mod.useAudioRecorder !== 'function') return false;
+    if (typeof mod.useAudioRecorderState !== 'function') return false;
+    if (typeof mod.setAudioModeAsync !== 'function') return false;
+    const result = await Promise.race([
+      audioModule.getRecordingPermissionsAsync(),
+      new Promise<never>((_, reject) => setTimeout(() => reject(new Error('tempo esgotado')), 3000)),
+    ]);
+    return result != null && typeof result === 'object';
+  } catch {
+    return false;
   }
 }
 
@@ -54,8 +88,25 @@ export function RideAudioRecorder({
   role: 'driver' | 'passenger';
 }) {
   const [mod] = useState<AudioModule | null>(() => loadAudioModule());
+  // null = prova ainda não terminou; true/false = resultado da prova.
+  const [nativeOk, setNativeOk] = useState<boolean | null>(() => nativeProbeOk);
 
-  if (!mod) {
+  // A prova roda em efeito, nunca durante a renderização: nenhum hook do
+  // gravador monta antes de saber que o módulo nativo responde.
+  useEffect(() => {
+    if (!mod || nativeProbeOk !== null) return;
+    let alive = true;
+    void probeNativeAudio(mod).then((ok) => {
+      // só o sucesso fica guardado; a falha prova de novo na próxima montagem
+      if (ok) nativeProbeOk = true;
+      if (alive) setNativeOk(ok);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [mod]);
+
+  if (!mod || nativeOk === false) {
     return (
       <Card style={styles.card}>
         <Row gap={10}>
@@ -67,6 +118,21 @@ export function RideAudioRecorder({
       </Card>
     );
   }
+
+  if (nativeOk === null) {
+    // Prova em andamento: mostra um cartão neutro enquanto espera.
+    return (
+      <Card style={styles.card}>
+        <Row gap={10}>
+          <ActivityIndicator color={colors.brand} />
+          <T v="caption" style={{ flex: 1 }}>
+            Verificando a gravação de áudio…
+          </T>
+        </Row>
+      </Card>
+    );
+  }
+
   return <RideAudioRecorderInner mod={mod} rideId={rideId} role={role} />;
 }
 
