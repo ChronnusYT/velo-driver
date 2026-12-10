@@ -10,10 +10,14 @@
  *   Pacote 35: Sistema de Design e Fluxo — CTA Coral no lugar do amarelo,
  *   fluxo de atualização estilo iPhone religado em Configurações, aviso
  *   de atualização (Pacote 34) incluído junto, PIN de segurança opcional.
+ *   Pacote 36: Redesign completo — botão de engrenagem de Configuração na
+ *   tela inicial do passageiro (e do motorista), telas de login, recuperação
+ *   (3 etapas visuais), cadastro e destino redesenhadas no visual do
+ *   protótipo, e trava de 150 km: destino fora da área não mostra preço.
  */
 import Constants from 'expo-constants';
 
-export const PACOTE = 35;
+export const PACOTE = 36;
 export const VERSAO = Constants.expoConfig?.version ?? '1.0.0';
 
 type UpdatesModule = typeof import('expo-updates');

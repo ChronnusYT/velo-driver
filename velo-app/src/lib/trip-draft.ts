@@ -81,3 +81,23 @@ export function kmBetween(a: { lat: number; lng: number }, b: { lat: number; lng
   return 2 * R * Math.asin(Math.sqrt(x));
 }
 export const kmLabel = (km: number) => (km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(1).replace('.', ',')} km`);
+
+/* ---------- área atendida (Pacote 36) ---------- */
+
+/**
+ * Limite de viagem da VELO: 150 km (o mesmo teto do `request_ride` no
+ * servidor). É a distância em linha reta entre embarque e destino — o
+ * servidor continua sendo a autoridade final (a rota pelas ruas pode ser
+ * maior que a linha reta), mas o app não pode mostrar preço de uma viagem
+ * que já sabe que está fora da área: Mossoró → Natal tem ~247 km em linha
+ * reta e aparecia com preço de R$ 710 antes de ser bloqueada.
+ */
+export const MAX_TRIP_KM = 150;
+
+/** true quando o destino está dentro da área atendida a partir da origem. */
+export function isWithinServiceArea(
+  origin: { lat: number; lng: number },
+  destination: { lat: number; lng: number },
+) {
+  return kmBetween(origin, destination) <= MAX_TRIP_KM;
+}
