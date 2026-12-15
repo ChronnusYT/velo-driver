@@ -25,10 +25,10 @@ export function PassengerConfigGroups() {
 
   return (
     <>
-      <AccordionGroup icon="person-circle-outline" title="Conta" subtitle="Perfil, pagamento, Velo Cash e segurança">
+      <AccordionGroup icon="person-circle-outline" title="Conta" subtitle="Perfil, pagamento, Velo Coin e segurança">
         <MenuRow icon="person-outline" title="Meu perfil" subtitle="Nome, foto e dados da conta" onPress={() => router.push('/perfil')} />
         <MenuRow icon="card-outline" title="Pagamento" subtitle="Pix direto ou dinheiro" onPress={() => router.push('/pix')} />
-        <MenuRow icon="cash-outline" title="Velo Cash" subtitle="Cashback de 2% por corrida" onPress={() => router.push('/velocash')} />
+        <MenuRow icon="logo-bitcoin" title="Velo Coin" subtitle="Ganhe pontos e pague corridas com eles" onPress={() => router.push('/velocash')} />
         <MenuRow icon="shield-checkmark-outline" title="Segurança" subtitle="PIN, SOS e contatos de confiança" onPress={() => router.push('/seguranca')} />
         <MenuRow icon="chatbubbles-outline" title="Suporte" subtitle="Fale com a VELO" onPress={() => router.push('/suporte')} />
         <MenuRow icon="document-text-outline" title="Termos de uso" subtitle="Termos e privacidade" onPress={() => router.push('/termos')} last />
@@ -40,8 +40,9 @@ export function PassengerConfigGroups() {
           value={s.mapType}
           onChange={(k) => updateSettings({ mapType: k })}
           options={[
-            { key: 'velo', label: 'VELO', icon: 'map-outline', swatch: '#EEF2F5', hint: 'Claro e limpo' },
-            { key: 'noite', label: 'Noite', icon: 'moon', swatch: '#1D2430', hint: 'Escuro, cansa menos a vista' },
+            { key: 'auto', label: 'Automático', icon: 'contrast-outline', swatch: '#8FA0C2', hint: 'Claro de dia, noturno das 18h às 6h' },
+            { key: 'velo', label: 'Claro', icon: 'sunny-outline', swatch: '#EEF2F5', hint: 'Sempre claro e limpo' },
+            { key: 'noite', label: 'Noturno', icon: 'moon', swatch: '#45516E', hint: 'Azulado, cansa menos a vista' },
             { key: 'padrao', label: 'Colorido', icon: 'navigate-outline', swatch: '#FFFFFF', hint: 'Com lojas e pontos' },
           ]}
         />

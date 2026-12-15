@@ -28,7 +28,7 @@ const TIPS_DRIVER = [
   ['eye-outline', 'Confira o passageiro', 'Pergunte o nome antes de iniciar. Se não bater, não embarque.'],
   ['navigate-outline', 'Siga a rota do app', 'A rota fica registrada e a família do passageiro pode acompanhar.'],
   ['chatbubbles-outline', 'Use o chat da corrida', 'Assim seu telefone pessoal não circula.'],
-  ['moon-outline', 'À noite', 'Ative o mapa Noite em Configurações e evite parar em locais escuros.'],
+  ['moon-outline', 'À noite', 'Use o mapa Automático ou Noturno em Configurações e evite parar em locais escuros.'],
 ];
 
 const FAQ_DRIVER: { q: string; a: string }[] = [

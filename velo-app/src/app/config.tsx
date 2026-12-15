@@ -32,7 +32,7 @@ function voiceLabel(v: Speech.Voice, i: number) {
   return `Voz ${i + 1}${kind ? ` ${kind}` : ''}${net}`;
 }
 
-const MAP_NAME = { velo: 'VELO claro', noite: 'Noite', padrao: 'Colorido' } as const;
+const MAP_NAME = { auto: 'automático', velo: 'claro', noite: 'noturno', padrao: 'colorido' } as const;
 
 /**
  * Configuração: grupos retráteis por perfil (antes, uma lista longa de seções).
@@ -258,8 +258,9 @@ export default function Config() {
               value={s.mapType}
               onChange={(k) => updateSettings({ mapType: k })}
               options={[
-                { key: 'velo', label: 'VELO', icon: 'map-outline', swatch: '#EEF2F5', hint: 'Claro e limpo' },
-                { key: 'noite', label: 'Noite', icon: 'moon', swatch: '#1D2430', hint: 'Escuro, cansa menos a vista' },
+                { key: 'auto', label: 'Automático', icon: 'contrast-outline', swatch: '#8FA0C2', hint: 'Claro de dia, noturno das 18h às 6h' },
+                { key: 'velo', label: 'Claro', icon: 'sunny-outline', swatch: '#EEF2F5', hint: 'Sempre claro e limpo' },
+                { key: 'noite', label: 'Noturno', icon: 'moon', swatch: '#45516E', hint: 'Azulado, cansa menos a vista' },
                 { key: 'padrao', label: 'Colorido', icon: 'navigate-outline', swatch: '#FFFFFF', hint: 'Com lojas e pontos' },
               ]}
             />

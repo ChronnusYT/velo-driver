@@ -131,7 +131,7 @@ function Progress({ label, value, goal, text }: { label: string; value: number; 
         </Row>
       </Row>
       <View style={styles.track}>
-        <View style={[styles.fill, { width: `${pct * 100}%`, backgroundColor: done ? colors.brand : colors.cta }]} />
+        <View style={[styles.fill, { width: `${pct * 100}%`, backgroundColor: done ? colors.brand : colors.amber }]} />
       </View>
     </View>
   );
@@ -179,9 +179,9 @@ function WeekCard({ week }: { week: WeekPreview }) {
           }
         />
       )}
-      <View style={[styles.balance, { borderColor: bal >= 0 ? colors.brand : colors.cta }]}>
+      <View style={[styles.balance, { borderColor: bal >= 0 ? colors.brand : colors.amber }]}>
         <T v="overline">ACERTO PREVISTO COM A VELO</T>
-        <T v="money" style={{ color: bal >= 0 ? colors.brand : colors.cta }}>
+        <T v="money" style={{ color: bal >= 0 ? colors.brand : colors.warning }}>
           {money(Math.abs(bal))}
         </T>
         <T v="caption">
@@ -211,7 +211,7 @@ function StatementRow({ s }: { s: WeeklyStatement }) {
       </T>
       <Row style={{ justifyContent: 'space-between' }}>
         <T v="caption">{bal >= 0 ? 'VELO paga a você' : 'Você paga à VELO'}</T>
-        <T v="strong" style={{ color: bal >= 0 ? colors.brand : colors.cta }}>
+        <T v="strong" style={{ color: bal >= 0 ? colors.brand : colors.warning }}>
           {money(Math.abs(bal))}
         </T>
       </Row>

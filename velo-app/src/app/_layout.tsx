@@ -90,7 +90,9 @@ export default function RootLayout() {
           <Stack.Screen name="chat" options={{ title: 'Chat da corrida', headerBackTitle: 'Voltar' }} />
           <Stack.Screen name="menu" options={{ title: 'Menu', headerBackTitle: 'Voltar' }} />
           <Stack.Screen name="conta" options={{ title: 'Menu', headerBackTitle: 'Voltar' }} />
-          <Stack.Screen name="velocash" options={{ title: 'Velo Cash', headerBackTitle: 'Voltar' }} />
+          <Stack.Screen name="velocash" options={{ title: 'Velo Coin', headerBackTitle: 'Voltar' }} />
+          <Stack.Screen name="planejamento" options={{ title: 'Planejamento de Ganhos', headerBackTitle: 'Voltar' }} />
+          <Stack.Screen name="manutencao" options={{ title: 'Lembretes de manutenção', headerBackTitle: 'Voltar' }} />
           <Stack.Screen name="beneficios" options={{ title: 'Velo Benefícios', headerBackTitle: 'Voltar' }} />
           <Stack.Screen name="pix" options={{ title: 'Chave Pix', headerBackTitle: 'Voltar' }} />
           <Stack.Screen name="suporte" options={{ title: 'Fale com a VELO', headerBackTitle: 'Voltar' }} />

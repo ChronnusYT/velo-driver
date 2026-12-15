@@ -29,7 +29,7 @@ export default function Termos() {
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <ScrollView contentContainerStyle={{ padding: 20, gap: 16, paddingBottom: mustAccept ? 120 : 40 }}>
         {mustAccept && (
-          <Card style={{ borderColor: colors.cta, gap: 6 }}>
+          <Card style={{ borderColor: colors.amber, gap: 6 }}>
             <T v="strong">Atualizamos nossos termos</T>
             <T v="caption">Leia e aceite para continuar usando a VELO.</T>
           </Card>

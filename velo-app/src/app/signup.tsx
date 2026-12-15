@@ -24,6 +24,7 @@ import {
 } from "@/components/ui";
 import { translateAuthError } from "@/lib/auth-errors";
 import { errorMessage, supabase } from "@/lib/supabase";
+import { formatCnpj, isValidCnpj, onlyDigits, type PersonType } from "@/lib/cnpj";
 import { TERMS_VERSION } from "@/lib/terms";
 
 type Role = "passenger" | "driver";
@@ -83,6 +84,10 @@ export default function Signup() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [accepted, setAccepted] = useState(false);
+  // motorista parceiro: Pessoa Física ou MEI (Velo 37)
+  const [personType, setPersonType] = useState<PersonType>("pf");
+  const [cnpj, setCnpj] = useState("");
+  const [businessName, setBusinessName] = useState("");
   const [busy, setBusy] = useState(false);
 
   async function handleSignup() {
@@ -93,6 +98,10 @@ export default function Signup() {
     if (!email.includes("@")) return Alert.alert("Informe um e-mail válido.");
     if (password.length < 6)
       return Alert.alert("A senha precisa ter pelo menos 6 caracteres.");
+    if (role === "driver" && personType === "mei") {
+      if (!isValidCnpj(cnpj)) return Alert.alert("CNPJ inválido", "Confira os 14 números do CNPJ do seu MEI.");
+      if (businessName.trim().length < 3) return Alert.alert("Informe o nome da empresa (razão social do MEI).");
+    }
     if (!accepted)
       return Alert.alert(
         "Aceite os Termos de Uso e a Política de Privacidade.",
@@ -108,6 +117,13 @@ export default function Signup() {
           phone: digits,
           role,
           terms_version: TERMS_VERSION,
+          ...(role === "driver"
+            ? {
+                person_type: personType,
+                cnpj: personType === "mei" ? onlyDigits(cnpj) : null,
+                business_name: personType === "mei" ? businessName.trim() : null,
+              }
+            : {}),
         },
       },
     });
@@ -125,6 +141,14 @@ export default function Signup() {
       );
       router.replace("/login");
       return;
+    }
+    if (role === "driver") {
+      // já logado: grava o tipo de cadastro agora (se falhar, o app tenta de novo ao abrir)
+      await supabase.rpc("set_driver_business", {
+        p_type: personType,
+        p_cnpj: personType === "mei" ? onlyDigits(cnpj) : null,
+        p_name: personType === "mei" ? businessName.trim() : null,
+      });
     }
     router.replace("/");
   }
@@ -180,6 +204,44 @@ export default function Signup() {
                 equipe VELO confere tudo antes de liberar as corridas.
               </T>
             </Card>
+          )}
+
+          {role === "driver" && (
+            <View style={{ gap: 10 }}>
+              <T v="strong" style={{ fontSize: 14 }}>
+                Você vai dirigir como
+              </T>
+              <Segmented<PersonType>
+                value={personType}
+                onChange={setPersonType}
+                options={[
+                  { key: "pf", label: "Pessoa Física", icon: "person-outline" },
+                  { key: "mei", label: "MEI", icon: "briefcase-outline" },
+                ]}
+              />
+              {personType === "mei" && (
+                <>
+                  <Input
+                    label="CNPJ do MEI"
+                    icon="briefcase-outline"
+                    value={cnpj}
+                    onChangeText={(v) => setCnpj(formatCnpj(v))}
+                    keyboardType="number-pad"
+                    placeholder="00.000.000/0000-00"
+                  />
+                  <Input
+                    label="Nome da empresa (razão social)"
+                    icon="business-outline"
+                    value={businessName}
+                    onChangeText={setBusinessName}
+                    autoCapitalize="words"
+                  />
+                </>
+              )}
+              <T v="caption" style={{ fontSize: 12 }}>
+                Pessoa Física: você roda só com o CPF. MEI: os recebimentos ficam no CNPJ do seu MEI.
+              </T>
+            </View>
           )}
 
           <Input

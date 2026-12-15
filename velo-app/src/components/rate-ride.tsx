@@ -75,7 +75,7 @@ export function RateRide({ ride, who, onDone }: { ride: Ride; who: string; onDon
             accessibilityLabel={`${n} estrela${n > 1 ? 's' : ''}`}
             accessibilityState={{ selected: n === stars }}
             hitSlop={6}>
-            <Icon name={n <= stars ? 'star' : 'star-outline'} size={38} color={n <= stars ? colors.cta : colors.border} />
+            <Icon name={n <= stars ? 'star' : 'star-outline'} size={38} color={n <= stars ? colors.star : colors.border} />
           </Pressable>
         ))}
       </Row>

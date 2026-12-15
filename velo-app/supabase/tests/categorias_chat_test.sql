@@ -53,7 +53,7 @@ select public.set_driver_online(true, -5.805, -35.212);
 select tst.as_user('40000000-0000-0000-0000-0000000000a1');
 create temp table t_est as select * from public.estimate_fares(-5.80, -35.21, -5.85, -35.21);
 grant select on t_est to authenticated;
-select tst.check((select count(*) = 3 from t_est), 'três categorias com preço');
+select tst.check((select count(*) = (select count(*) from public.ride_categories where active) from t_est), 'todas as categorias ativas com preço');
 select tst.check((select fare_cents from t_est where category = 'premium') > (select fare_cents from t_est where category = 'carro')
              and (select fare_cents from t_est where category = 'moto') < (select fare_cents from t_est where category = 'carro'),
   'Premium mais caro, Moto mais barato');

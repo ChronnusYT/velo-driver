@@ -10,7 +10,7 @@ export function TrafficLightIcon({ size = 1 }: { size?: number }) {
   return (
     <View style={[styles.light, { transform: [{ scale: size }] }]} accessibilityLabel="Semáforo">
       <View style={[styles.lamp, { backgroundColor: colors.dangerBright }]} />
-      <View style={[styles.lamp, { backgroundColor: colors.cta }]} />
+      <View style={[styles.lamp, { backgroundColor: colors.amber }]} />
       <View style={[styles.lamp, { backgroundColor: colors.brandBright }]} />
     </View>
   );

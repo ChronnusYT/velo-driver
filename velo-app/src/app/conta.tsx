@@ -1,13 +1,15 @@
 import Constants from 'expo-constants';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 
 import { MenuRow, MenuSection } from '@/components/menu-list';
 import { PassengerConfigGroups } from '@/components/passenger-config-groups';
-import { Avatar, Icon, Row, Segmented, T, colors, fonts, radius } from '@/components/ui';
+import { ProfileHeader } from '@/components/profile-header';
+import { Badge, Segmented, T, colors } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
-import { money } from '@/lib/format';
+import { coinsLabel } from '@/lib/format';
+import { useMyPhoto } from '@/lib/profile-photo';
 import { updateSettings, useSettings } from '@/lib/settings';
 import { supabase } from '@/lib/supabase';
 
@@ -20,11 +22,13 @@ export default function PassengerMenu() {
   const { session, profile, signOut } = useAuth();
   const settings = useSettings();
   const uid = session?.user.id;
+  const { photo, reload: reloadPhoto } = useMyPhoto();
   const [stats, setStats] = useState<{ rides: number; since: string | null; rating: number | null }>({ rides: 0, since: null, rating: null });
   const [cash, setCash] = useState<number | null>(null);
 
   const load = useCallback(async () => {
     if (!uid) return;
+    reloadPhoto();
     const [{ count }, { data: p }] = await Promise.all([
       supabase.from('rides').select('id', { count: 'exact', head: true }).eq('passenger_id', uid).eq('status', 'completed'),
       supabase.from('profiles').select('created_at, rating_avg, rating_count').eq('id', uid).single(),
@@ -42,7 +46,7 @@ export default function PassengerMenu() {
     });
     const { data: w, error } = await supabase.rpc('my_velo_cash');
     setCash(error ? null : ((w as { balance_cents: number }).balance_cents ?? 0));
-  }, [uid]);
+  }, [uid, reloadPhoto]);
 
   useFocusEffect(
     useCallback(() => {
@@ -68,60 +72,40 @@ export default function PassengerMenu() {
   const since = stats.since ? new Date(stats.since).toLocaleDateString('pt-BR', { month: 'short', year: 'numeric' }) : '—';
 
   return (
-    <ScrollView style={{ backgroundColor: colors.surface }} contentContainerStyle={{ padding: 16, gap: 22, paddingBottom: 40 }}>
-      <Pressable style={styles.head} onPress={() => router.push('/perfil')} accessibilityRole="button" accessibilityLabel="Abrir meu perfil">
-        <Row gap={14}>
-          <Avatar name={profile?.full_name} size={64} />
-          <View style={{ flex: 1, gap: 2 }}>
-            <T v="h2" numberOfLines={1}>
-              {profile?.full_name || 'Passageiro VELO'}
-            </T>
-            <T v="caption" numberOfLines={1}>
-              {session?.user.email}
-            </T>
-          </View>
-          <Icon name="chevron-forward" size={20} color="#9AA3AF" />
-        </Row>
-        <View style={styles.stats}>
-          <View style={styles.stat}>
-            <T style={styles.statValue}>{stats.rides}</T>
-            <T v="caption" style={{ fontSize: 11 }}>
-              corridas
-            </T>
-          </View>
-          <View style={styles.statSep} />
-          <View style={styles.stat}>
-            <T style={styles.statValue}>{stats.rating != null ? `★ ${stats.rating.toFixed(2).replace('.', ',')}` : '★ —'}</T>
-            <T v="caption" style={{ fontSize: 11 }}>
-              sua nota
-            </T>
-          </View>
-          <View style={styles.statSep} />
-          <View style={styles.stat}>
-            <T style={styles.statValue}>{since}</T>
-            <T v="caption" style={{ fontSize: 11 }}>
-              na VELO desde
-            </T>
-          </View>
-        </View>
-      </Pressable>
+    <ScrollView style={{ backgroundColor: colors.surface }} contentContainerStyle={{ padding: 16, gap: 24, paddingBottom: 48 }}>
+      <ProfileHeader
+        uid={uid}
+        name={profile?.full_name || 'Passageiro VELO'}
+        subtitle={session?.user.email}
+        photo={photo}
+        onPhotoSent={reloadPhoto}
+        onPress={() => router.push('/perfil')}
+        stats={[
+          { value: String(stats.rides), label: 'corridas' },
+          { value: stats.rating != null ? `★ ${stats.rating.toFixed(2).replace('.', ',')}` : '★ —', label: 'sua nota' },
+          { value: since, label: 'na VELO desde' },
+        ]}
+      />
 
-      <MenuSection title="CONTA">
-        <MenuRow icon="person-outline" title="Meu perfil" subtitle="Nome e telefone" onPress={() => router.push('/perfil')} />
+      <MenuSection title="Conta">
+        <MenuRow icon="person-outline" title="Meu perfil" subtitle="Nome, foto e telefone" onPress={() => router.push('/perfil')} />
         <MenuRow icon="time-outline" title="Minhas corridas" subtitle="Histórico e recibos" onPress={() => router.push('/history')} last />
       </MenuSection>
 
-      <MenuSection title="PAGAMENTO">
+      <MenuSection title="Pagamento">
         <MenuRow
-          icon="gift-outline"
-          title="Velo Cash"
-          subtitle={cash == null ? 'Saldo e extrato' : cash < 0 ? `Pendência de ${money(-cash)}` : `Saldo ${money(cash)}`}
-          right={cash != null && cash < 0 ? <View style={styles.dot} /> : undefined}
+          icon="logo-bitcoin"
+          title="Velo Coin"
+          subtitle={
+            cash == null ? 'Seus pontos para pagar corridas' : cash < 0 ? 'Você tem uma pendência para regularizar' : `${coinsLabel(cash)} disponíveis`
+          }
+          right={cash != null && cash < 0 ? <View style={styles.dot} /> : <Badge label="Novo" tone="brand" />}
           onPress={() => router.push('/velocash')}
         />
-        <MenuRow icon="sparkles-outline" title="Velo Benefícios" subtitle="Em construção" onPress={() => router.push('/beneficios')} />
-        <View style={{ padding: 12, gap: 8 }}>
-          <T v="caption">Forma de pagamento padrão</T>
+        <View style={{ padding: 16, gap: 10 }}>
+          <T v="strong" style={{ fontSize: 14 }}>
+            Forma de pagamento padrão
+          </T>
           <Segmented
             options={[
               { key: 'pix', label: 'Pix', icon: 'qr-code-outline' },
@@ -136,25 +120,29 @@ export default function PassengerMenu() {
         </View>
       </MenuSection>
 
-      <View style={{ gap: 6 }}>
-        <T v="overline" style={{ paddingHorizontal: 4 }}>
+      <MenuSection title="Vantagens">
+        <MenuRow icon="sparkles-outline" title="Velo Benefícios" subtitle="Novidades para quem viaja, em breve" onPress={() => router.push('/beneficios')} last />
+      </MenuSection>
+
+      <View style={{ gap: 8 }}>
+        <T v="overline" style={{ paddingHorizontal: 6 }}>
           CONFIGURAÇÃO
         </T>
-        <View style={{ gap: 16 }}>
+        <View style={{ gap: 12 }}>
           <PassengerConfigGroups />
         </View>
       </View>
 
-      <MenuSection title="SEGURANÇA E AJUDA">
+      <MenuSection title="Ajuda e segurança">
         <MenuRow icon="shield-half-outline" title="Central de segurança" subtitle="SOS, emergência e dicas" onPress={() => router.push('/seguranca')} />
-        <MenuRow icon="chatbubbles-outline" title="Fale com a VELO" subtitle="Atendimento por pessoas da equipe, não robô" onPress={() => router.push('/suporte')} />
-        <MenuRow icon="bulb-outline" title="Sugerir melhoria" subtitle="Sua ideia chega direto na equipe VELO" onPress={() => router.push('/sugestao')} />
+        <MenuRow icon="chatbubbles-outline" title="Fale com a VELO" subtitle="Atendimento por pessoas, não robô" onPress={() => router.push('/suporte')} />
+        <MenuRow icon="bulb-outline" title="Sugerir melhoria" subtitle="Sua ideia vai direto para a equipe" onPress={() => router.push('/sugestao')} />
         <MenuRow icon="help-buoy-outline" title="Dúvidas frequentes" onPress={() => router.push({ pathname: '/seguranca', params: { aba: 'ajuda' } })} />
         <MenuRow icon="document-lock-outline" title="Termos e privacidade" onPress={() => router.push('/termos')} last />
       </MenuSection>
 
       <MenuSection>
-        <MenuRow icon="log-out-outline" title="Sair" danger onPress={logout} last />
+        <MenuRow icon="log-out-outline" title="Sair da conta" danger onPress={logout} last />
       </MenuSection>
 
       <T v="caption" style={{ textAlign: 'center', fontSize: 12 }}>
@@ -165,10 +153,5 @@ export default function PassengerMenu() {
 }
 
 const styles = StyleSheet.create({
-  head: { backgroundColor: colors.bg, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: 16, gap: 16 },
-  stats: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface, borderRadius: radius.md, paddingVertical: 12 },
-  stat: { flex: 1, alignItems: 'center', gap: 2 },
-  statValue: { fontFamily: fonts.display, fontSize: 18, color: colors.text },
   dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.danger },
-  statSep: { width: 1, height: 28, backgroundColor: colors.border },
 });

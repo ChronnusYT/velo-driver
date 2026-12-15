@@ -12,8 +12,10 @@ export interface DriverSettings {
   announceOffers: boolean;
   /** vibra quando chega uma corrida */
   vibrate: boolean;
-  /** visual do mapa */
-  mapType: 'velo' | 'noite' | 'padrao';
+  /** visual do mapa: 'auto' = claro de dia e noturno das 18h às 6h */
+  mapType: 'auto' | 'velo' | 'noite' | 'padrao';
+  /** controle interno: já migrou o mapa para o modo automático (Pacote 37) */
+  mapAutoV37?: boolean;
   /** app aberto pelo botão "Abrir navegação" */
   navApp: 'waze' | 'google';
   /** o que fazer ao aceitar uma corrida: perguntar, GPS da VELO ou abrir Waze/Maps */
@@ -47,7 +49,8 @@ const DEFAULTS: DriverSettings = {
   voiceRate: 1,
   announceOffers: true,
   vibrate: true,
-  mapType: 'velo',
+  mapType: 'auto',
+  mapAutoV37: true,
   navApp: 'waze',
   onAccept: 'ask',
   heatOnStart: false,
@@ -64,8 +67,11 @@ function load(): DriverSettings {
   try {
     const raw = Storage.getItemSync(KEY);
     const saved = raw ? { ...DEFAULTS, ...JSON.parse(raw) } : DEFAULTS;
-    // 'satelite' era do Google Maps; no MapLibre volta ao padrão
-    return { ...saved, mapType: saved.mapType === 'satelite' ? 'velo' : saved.mapType };
+    // 'satelite' era do Google Maps; no MapLibre volta ao padrão.
+    // Pacote 37: quem estava no claro padrão passa para o Automático (uma vez só);
+    // quem escolheu Noite ou Colorido continua com a escolha.
+    const legacy = saved.mapType === 'satelite' || (saved.mapType === 'velo' && !saved.mapAutoV37);
+    return { ...saved, mapType: legacy ? 'auto' : saved.mapType, mapAutoV37: true };
   } catch {
     return DEFAULTS;
   }
@@ -110,4 +116,11 @@ export function speak(text: string, opts: { force?: boolean } = {}) {
     rate: s.voiceRate,
     ...(s.voiceId ? { voice: s.voiceId } : {}),
   });
+}
+
+/** Visual do mapa a usar agora: no modo automático, noturno das 18h às 6h. */
+export function resolveMapLook(type: DriverSettings['mapType'], now = new Date()): 'velo' | 'noite' | 'padrao' {
+  if (type !== 'auto') return type;
+  const h = now.getHours();
+  return h >= 18 || h < 6 ? 'noite' : 'velo';
 }

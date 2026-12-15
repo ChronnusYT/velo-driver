@@ -16,6 +16,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { TrafficLightIcon } from './nav-banner';
 import { T, colors, fonts } from './ui';
 import { reportMeta, type RoadReport } from '@/lib/road-reports';
+import { resolveMapLook } from '@/lib/settings';
 
 type Point = { lat: number; lng: number; heading?: number | null } | null | undefined;
 
@@ -26,11 +27,12 @@ const NATAL: LngLat = [-35.211, -5.7945];
 const STYLES = {
   velo: 'https://tiles.openfreemap.org/styles/positron', // claro e limpo, como Uber/99
   padrao: 'https://tiles.openfreemap.org/styles/liberty', // colorido, com mais pontos
-  noite: 'https://tiles.openfreemap.org/styles/dark', // escuro, para dirigir à noite
+  // noturno azulado (fundo #45516E): o 'dark' antigo era quase preto e escondia as ruas
+  noite: 'https://tiles.openfreemap.org/styles/fiord',
 } as const;
 
 // 'satelite' ficou de fora: não há imagem de satélite gratuita; cai no visual VELO.
-export type MapLook = 'velo' | 'noite' | 'padrao' | 'satelite';
+export type MapLook = 'auto' | 'velo' | 'noite' | 'padrao' | 'satelite';
 
 /** Cor da zona pelo valor: amarelo → laranja → vermelho → vermelho-escuro (escala de calor VELO). */
 function surgeColor(cents: number) {
@@ -147,7 +149,15 @@ export function RideMap({
   const d = toLngLat(destination);
   const m = toLngLat(driver);
   const heading = driver?.heading;
-  const styleUrl = look === 'noite' ? STYLES.noite : look === 'padrao' ? STYLES.padrao : STYLES.velo;
+  // modo automático: confere a hora a cada 5 min para trocar claro/noturno sozinho
+  const [clock, setClock] = useState(() => Date.now());
+  useEffect(() => {
+    if (look !== 'auto') return;
+    const t = setInterval(() => setClock(Date.now()), 5 * 60 * 1000);
+    return () => clearInterval(t);
+  }, [look]);
+  const resolved = look === 'auto' || look == null ? resolveMapLook('auto', new Date(clock)) : look;
+  const styleUrl = resolved === 'noite' ? STYLES.noite : resolved === 'padrao' ? STYLES.padrao : STYLES.velo;
 
   const line = useMemo(() => (route ?? []).map((p) => [p.lng, p.lat] as LngLat), [route]);
 
@@ -292,7 +302,7 @@ export function RideMap({
       })}
       {(cars ?? []).map((c, i) => (
         <Marker key={`c${i}-${c.lat},${c.lng}`} id={`c${i}`} lngLat={[c.lng, c.lat]} anchor="center">
-          <View style={[styles.nearCar, c.category === 'premium' && { backgroundColor: '#3A3F47' }]}>
+          <View style={[styles.nearCar, c.category === 'premium' && { backgroundColor: colors.navyGlow }]}>
             <Ionicons name={c.category === 'moto' ? 'bicycle' : 'car-sport'} size={15} color="#fff" />
           </View>
         </Marker>

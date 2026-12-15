@@ -113,7 +113,7 @@ export default function Acerto() {
         <T v="strong">Como funciona</T>
         <T v="caption">• Você não paga nada antes de trabalhar. O passageiro paga a corrida direto para você.</T>
         <T v="caption">• A comissão da VELO (15%) é somada na semana e acertada depois que a semana fecha.</T>
-        <T v="caption">• O Giro-Back e as corridas não pagas cobertas pelo Velo Cash já são descontados.</T>
+        <T v="caption">• O Giro-Back e as corridas não pagas cobertas pelo Velo Coin, e os Velo Coins usados pelos passageiros, entram a seu favor.</T>
         {debt.mode === 'block' && (
           <T v="caption">
             • Se o acerto ficar {debt.grace_days} dias atrasado e passar de {money(debt.limit_cents)}, novas corridas ficam pausadas até acertar.

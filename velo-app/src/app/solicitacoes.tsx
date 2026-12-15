@@ -30,7 +30,8 @@ export default function Solicitacoes() {
   const [busy, setBusy] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    let { data, error } = await supabase.rpc('list_open_rides_v5');
+    let { data, error } = await supabase.rpc('list_open_rides_v6');
+    if (error) ({ data, error } = await supabase.rpc('list_open_rides_v5'));
     if (error) ({ data } = await supabase.rpc('list_open_rides_v4'));
     setRides((data as OpenRide[] | null) ?? []);
     setLoading(false);
@@ -129,7 +130,7 @@ export default function Solicitacoes() {
                 </T>
               </Row>
               <Row gap={8} style={{ alignItems: 'flex-start' }}>
-                <View style={[styles.dot, { backgroundColor: colors.cta, borderRadius: 2 }]} />
+                <View style={[styles.dot, { backgroundColor: colors.ink, borderRadius: 2 }]} />
                 <T style={{ flex: 1, fontSize: 14 }} numberOfLines={2}>
                   <T style={{ fontFamily: fonts.semibold, fontSize: 14 }}>({r.est_minutes} min, {km(Number(r.distance_km))})</T> {shortAddress(r.dest_address)}
                 </T>

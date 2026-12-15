@@ -70,3 +70,9 @@ export function maskPixKey(key: string, type: 'cpf' | 'celular' | 'email' | 'ale
   }
   return `${key.slice(0, 8)}…`;
 }
+
+/** Velo Coin (Velo 37): 1 Velo Coin = R$ 0,01. Os valores vêm em centavos. */
+export function coinsLabel(cents: number): string {
+  const n = Math.max(0, Math.round(cents));
+  return `${n.toLocaleString('pt-BR')} Velo Coin${n === 1 ? '' : 's'}`;
+}
