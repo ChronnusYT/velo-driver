@@ -20,10 +20,14 @@
  *   cadastro e recuperar senha, e topo azul nas telas do Menu.
  *   Pacote 39: aparência Liquid Glass no painel de baixo do mapa e nos botões
  *   redondos (menu, configuração, reportar), para motorista e passageiro.
+ *   Pacote 40: Menu e Configuração sem repetição, textos e espaços menores,
+ *   perfil com dados escondidos, olho nos ganhos, cartão na maquininha,
+ *   dados completos do motorista, gravação em pop-up, tela de permissões,
+ *   miniaturas de mapa e nomes de voz.
  */
 import Constants from 'expo-constants';
 
-export const PACOTE = 39;
+export const PACOTE = 40;
 export const VERSAO = Constants.expoConfig?.version ?? '1.0.0';
 
 type UpdatesModule = typeof import('expo-updates');

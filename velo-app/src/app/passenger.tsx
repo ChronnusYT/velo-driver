@@ -39,7 +39,7 @@ import {
 import { useActiveRide } from "@/hooks/use-active-ride";
 import { useNavigation } from "@/hooks/use-navigation";
 import { useAuth } from "@/lib/auth";
-import { money, paymentLabel, shortAddress, statusLabel } from "@/lib/format";
+import { categoryLabel, money, paymentLabel, shortAddress, statusLabel } from "@/lib/format";
 import { getCurrentPosition, reverseGeocode } from "@/lib/geo";
 import { fetchRouteVia, type RoutePlan } from "@/lib/route";
 import { errorMessage, supabase } from "@/lib/supabase";
@@ -227,6 +227,25 @@ export default function PassengerHome() {
     return () => clearInterval(t);
   }, [origin, ride]);
 
+  // Velo 39: cartão na maquininha — quantos motoristas com maquininha estão por perto
+  const [cardNearby, setCardNearby] = useState<number | null>(null);
+  useEffect(() => {
+    if (!origin || ride || payment !== "card") return;
+    let alive = true;
+    const load = () =>
+      supabase.rpc("card_drivers_nearby", { p_lat: origin.lat, p_lng: origin.lng }).then(({ data, error }) => {
+        // sem o SQL Velo 39 a função não existe: não bloqueia o pedido
+        if (alive) setCardNearby(error ? null : Number(data ?? 0));
+      });
+    load();
+    const t = setInterval(load, 30000);
+    return () => {
+      alive = false;
+      clearInterval(t);
+    };
+  }, [origin, ride, payment]);
+  const noCardDriver = payment === "card" && cardNearby === 0;
+
   // tempo até o carro livre mais próximo (25 km/h, ruas x 1,3)
   const nearestMin = (() => {
     if (!origin || !cars.length) return null;
@@ -395,6 +414,16 @@ export default function PassengerHome() {
       ? { lat: ride.driver.lat, lng: ride.driver.lng }
       : null;
   const firstName = (profile?.full_name ?? "").split(" ")[0];
+  // Pacote 40: tempo do motorista até o embarque (ou até o destino em viagem)
+  const driverEta = (() => {
+    if (!ride?.driver || !["accepted", "arriving", "in_progress"].includes(ride.status)) return null;
+    const target = ride.status === "in_progress" ? { lat: ride.dest_lat, lng: ride.dest_lng } : { lat: ride.origin_lat, lng: ride.origin_lng };
+    let min: number | null = ridePlan && ridePlan.duration_s > 0 ? Math.ceil(ridePlan.duration_s / 60) : null;
+    if (min == null && driverPos) min = Math.max(1, Math.ceil(((distKm(driverPos, target) * 1.3) / 25) * 60));
+    if (ride.status === "in_progress") return min != null ? `Chegada ao destino em ~${min} min` : null;
+    if (driverPos && distKm(driverPos, target) < 0.08) return "O motorista chegou ao local de embarque";
+    return min != null ? `Motorista chega em ~${min} min` : "Motorista a caminho";
+  })();
 
   return (
     <KeyboardAvoidingView
@@ -433,7 +462,7 @@ export default function PassengerHome() {
             </Pressable>
             <View style={styles.hello}>
               <Logo mark height={22} />
-              <T v="strong" numberOfLines={1}>
+              <T v="strong" numberOfLines={1} style={{ fontSize: 14, flexShrink: 1 }}>
                 {firstName ? `Olá, ${firstName}` : "VELO"}
               </T>
             </View>
@@ -519,6 +548,14 @@ export default function PassengerHome() {
               {ride.payment_method === "pix" && ["arriving", "in_progress"].includes(ride.status) && ride.driver && (
                 <PixPayCard pix={ride.driver.pix} amountCents={ride.fare_cents - Number(ride.coin_used_cents ?? 0)} driverName={ride.driver.name} />
               )}
+              {ride.payment_method === "card" && ["arriving", "in_progress"].includes(ride.status) && (
+                <Row gap={10} style={[styles.surgeNote, { backgroundColor: colors.surface }]}>
+                  <Icon name="card-outline" size={18} color={colors.text} />
+                  <T style={{ flex: 1, fontSize: 13 }}>
+                    Pague {money(ride.fare_cents - Number(ride.coin_used_cents ?? 0))} no cartão (crédito ou débito) na maquininha do motorista.
+                  </T>
+                </Row>
+              )}
 
               {ride.status === "requested" && (
                 <Card
@@ -537,30 +574,55 @@ export default function PassengerHome() {
               )}
 
               {ride.driver && (
-                <Card style={{ gap: 14 }}>
+                <Card style={{ gap: 12 }}>
+                  {/* Pacote 40: tempo de chegada em destaque */}
+                  {driverEta && (
+                    <Row gap={8} style={styles.etaBar}>
+                      <Icon name={ride.status === "in_progress" ? "flag-outline" : "car-sport-outline"} size={18} color={colors.ctaText} />
+                      <T style={{ flex: 1, fontFamily: fonts.bold, fontSize: 15, color: colors.ctaText }}>{driverEta}</T>
+                    </Row>
+                  )}
                   <Row gap={12}>
-                    <PhotoAvatar name={ride.driver.name} path={ride.driver.photo_path} />
-                    <View style={{ flex: 1 }}>
-                      <T v="strong" numberOfLines={1}>
-                        {ride.driver.name}
+                    <PhotoAvatar name={ride.driver.name} path={ride.driver.photo_path} size={56} />
+                    <View style={{ flex: 1, gap: 2 }}>
+                      <T v="strong" numberOfLines={1} style={{ fontSize: 16 }}>
+                        {ride.driver.name.split(" ")[0]}
                       </T>
                       <Row gap={4}>
                         <Icon name="star" size={13} color={colors.star} />
-                        <T v="caption">
-                          {Number(ride.driver.rating).toFixed(1)}
+                        <T v="caption" numberOfLines={1}>
+                          {Number(ride.driver.rating).toFixed(1).replace(".", ",")}
+                          {ride.driver.rating_count ? ` (${ride.driver.rating_count})` : ""}
+                          {ride.driver.rides != null ? ` · ${ride.driver.rides} ${ride.driver.rides === 1 ? "corrida" : "corridas"}` : ""}
                         </T>
-                        {ride.driver.vehicle && (
-                          <T v="caption" numberOfLines={1}>
-                            · {ride.driver.vehicle.model}{" "}
-                            {ride.driver.vehicle.color}
-                          </T>
-                        )}
                       </Row>
+                      {ride.driver.since && (
+                        <T v="caption" style={{ fontSize: 12 }} numberOfLines={1}>
+                          Na VELO desde {new Date(ride.driver.since).toLocaleDateString("pt-BR", { month: "short", year: "numeric" })}
+                        </T>
+                      )}
                     </View>
-                    {ride.driver.vehicle && (
-                      <Plate plate={ride.driver.vehicle.plate} />
-                    )}
                   </Row>
+                  {ride.driver.vehicle && (
+                    <Row gap={12} style={styles.carRow}>
+                      <Icon name={ride.category === "moto" || ride.category === "entrega_moto" ? "bicycle-outline" : "car-outline"} size={22} color={colors.text} />
+                      <View style={{ flex: 1 }}>
+                        <T v="strong" numberOfLines={1} style={{ fontSize: 15 }}>
+                          {ride.driver.vehicle.model}
+                          {ride.driver.vehicle.year ? ` ${ride.driver.vehicle.year}` : ""}
+                        </T>
+                        <T v="caption" numberOfLines={1}>
+                          {ride.driver.vehicle.color} · {categoryLabel(ride.category)}
+                        </T>
+                      </View>
+                      <Plate plate={ride.driver.vehicle.plate} />
+                    </Row>
+                  )}
+                  {ride.driver.vehicle && ["accepted", "arriving"].includes(ride.status) && (
+                    <T v="caption" style={{ fontSize: 12 }}>
+                      Confira a placa e o carro antes de entrar.
+                    </T>
+                  )}
                   <Row>
                     <Button
                       title="Mensagem"
@@ -748,8 +810,19 @@ export default function PassengerHome() {
                 options={[
                   { key: "pix", label: "Pix", icon: "qr-code-outline" },
                   { key: "cash", label: "Dinheiro", icon: "cash-outline" },
+                  { key: "card", label: "Cartão", icon: "card-outline" },
                 ]}
               />
+              {payment === "card" && (
+                <Row gap={8} style={[styles.surgeNote, !noCardDriver && { backgroundColor: colors.surface }]}>
+                  <Icon name={noCardDriver ? "alert-circle-outline" : "card-outline"} size={16} color={noCardDriver ? colors.warning : colors.text} />
+                  <T style={{ flex: 1, fontSize: 13, color: noCardDriver ? colors.warning : colors.text }}>
+                    {noCardDriver
+                      ? "Nenhum motorista com maquininha por perto agora. Escolha Pix ou dinheiro."
+                      : "Crédito ou débito na maquininha do motorista, no fim da corrida."}
+                  </T>
+                </Row>
+              )}
 
               {coinBal > 0 && price != null && (
                 <Pressable
@@ -781,6 +854,7 @@ export default function PassengerHome() {
                 disabled={
                   price == null ||
                   !origin ||
+                  noCardDriver ||
                   (chosen != null && !chosen.active) ||
                   (chosen != null && !BASE_CATEGORIES.includes(chosen.category) && Number(chosen.drivers_nearby ?? 0) === 0)
                 }
@@ -882,6 +956,8 @@ const styles = StyleSheet.create({
   },
   // Pacote 39: botões redondos com aparência Liquid Glass
   menuBtn: { ...glassCircle, width: 46, height: 46, borderRadius: 23 },
+  etaBar: { backgroundColor: colors.cta, borderRadius: radius.md, paddingHorizontal: 12, paddingVertical: 10 },
+  carRow: { backgroundColor: colors.bg, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: 10 },
   surgeNote: { backgroundColor: colors.warningBg, borderRadius: radius.md, paddingHorizontal: 12, paddingVertical: 8 },
   cancelChip: {
     flexDirection: "row",
@@ -925,7 +1001,7 @@ const styles = StyleSheet.create({
     paddingLeft: 10,
     paddingRight: 16,
     height: 46,
-    maxWidth: "60%",
+    flexShrink: 1,
   },
   rideOption: {
     flexDirection: "row",

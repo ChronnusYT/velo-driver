@@ -100,14 +100,15 @@ export default function Solicitacoes() {
       )}
 
       {sorted.map((r) => {
-        const isCash = r.payment_method === 'cash';
+        const isCash = r.payment_method === 'cash' || r.payment_method === 'card';
+        const payIcon = r.payment_method === 'card' ? 'card-outline' : r.payment_method === 'cash' ? 'cash-outline' : 'qr-code-outline';
         const pickupMin = Math.max(1, Math.round((Number(r.pickup_km) / 25) * 60));
         return (
           <View key={r.id} style={styles.card}>
             <Row style={{ justifyContent: 'space-between' }}>
               <T v="caption" style={{ fontFamily: fonts.semibold, color: colors.text }}>{r.category_name ?? 'VELO Carro'}</T>
               <View style={[styles.pay, { backgroundColor: isCash ? colors.warningBg : colors.brandBg }]}>
-                <Ionicons name={isCash ? 'cash-outline' : 'qr-code-outline'} size={12} color={isCash ? colors.warning : colors.brand} />
+                <Ionicons name={payIcon} size={12} color={isCash ? colors.warning : colors.brand} />
                 <T style={{ fontSize: 12, fontFamily: fonts.semibold, color: isCash ? colors.warning : colors.brand }}>{paymentLabel[r.payment_method]}</T>
               </View>
             </Row>

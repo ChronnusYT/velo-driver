@@ -2,6 +2,9 @@ import * as Speech from 'expo-speech';
 import Storage from 'expo-sqlite/kv-store';
 import { useSyncExternalStore } from 'react';
 
+/** Estilo do mapa escolhido na Configuração. */
+export type MapType = 'auto' | 'velo' | 'noite' | 'padrao';
+
 /** Preferências do app (motorista e passageiro), guardadas só neste celular. */
 export interface DriverSettings {
   /** voz da navegação e dos avisos */
@@ -13,7 +16,7 @@ export interface DriverSettings {
   /** vibra quando chega uma corrida */
   vibrate: boolean;
   /** visual do mapa: 'auto' = claro de dia e noturno das 18h às 6h */
-  mapType: 'auto' | 'velo' | 'noite' | 'padrao';
+  mapType: MapType;
   /** controle interno: já migrou o mapa para o modo automático (Pacote 37) */
   mapAutoV37?: boolean;
   /** app aberto pelo botão "Abrir navegação" */
@@ -23,7 +26,7 @@ export interface DriverSettings {
   /** mapa de calor ligado ao ficar online */
   heatOnStart: boolean;
   /** passageiro: forma de pagamento já marcada ao pedir */
-  defaultPayment: 'pix' | 'cash';
+  defaultPayment: 'pix' | 'cash' | 'card';
   /** PIN de segurança da corrida: quando ligado, o motorista precisa do
    *  código de 4 dígitos para iniciar a corrida. Desligado por padrão.
    *  ATENÇÃO (Pacote 35): nesta versão o servidor (Velo 32) ainda gera o
@@ -32,6 +35,8 @@ export interface DriverSettings {
   pinSeguranca: boolean;
   /** motorista: cartões do painel de ganhos (arrasta para o lado), na ordem */
   earningsCards: EarningsCard[];
+  /** Pacote 40: esconder valores de ganhos na tela (botão de olho) */
+  hideMoney: boolean;
 }
 
 export type EarningsCard = 'today' | 'week' | 'avg' | 'rating' | 'giro';
@@ -57,6 +62,7 @@ const DEFAULTS: DriverSettings = {
   defaultPayment: 'pix',
   pinSeguranca: false,
   earningsCards: ['today', 'week', 'avg', 'rating', 'giro'],
+  hideMoney: false,
 };
 
 const KEY = 'velo.driver.settings.v1';

@@ -1,17 +1,16 @@
 import Constants from 'expo-constants';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
 import { MenuRow, MenuSection } from '@/components/menu-list';
 import { ProfileHeader } from '@/components/profile-header';
 import { Badge, Icon, Plate, T, colors, radius } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
-import { stopBackgroundLocation } from '@/lib/background-location';
 import { docsNeedingAction, type DriverSummary } from '@/lib/driver-summary';
 import { levelInfo } from '@/lib/levels';
 import { useMyPhoto } from '@/lib/profile-photo';
-import { errorMessage, supabase } from '@/lib/supabase';
+import { supabase } from '@/lib/supabase';
 
 const CAT_NAME: Record<string, string> = {
   carro: 'Carro',
@@ -26,7 +25,7 @@ const CAT_NAME: Record<string, string> = {
 
 /** Menu do motorista: conta, veículo, documentos, dinheiro, configurações e ajuda. */
 export default function DriverMenu() {
-  const { signOut, session } = useAuth();
+  const { session } = useAuth();
   const { photo, reload: reloadPhoto } = useMyPhoto();
   const [s, setS] = useState<DriverSummary | null>(null);
   const [missing, setMissing] = useState(false);
@@ -49,26 +48,6 @@ export default function DriverMenu() {
     }, [load]),
   );
 
-  function logout() {
-    Alert.alert('Sair da conta?', 'Você fica offline e para de receber corridas.', [
-      { text: 'Cancelar', style: 'cancel' },
-      {
-        text: 'Sair',
-        style: 'destructive',
-        onPress: async () => {
-          try {
-            await stopBackgroundLocation();
-            await supabase.rpc('set_driver_online', { p_online: false });
-          } catch (e) {
-            console.log('offline ao sair', errorMessage(e));
-          }
-          await signOut();
-          router.replace('/');
-        },
-      },
-    ]);
-  }
-
   const lv = s?.level ? levelInfo[s.level.level] : null;
   const pendingDocs = docsNeedingAction(s);
   const req = s?.vehicle_request?.status === 'pending' ? s.vehicle_request : null;
@@ -77,7 +56,7 @@ export default function DriverMenu() {
   return (
     <ScrollView
       style={{ backgroundColor: colors.surface }}
-      contentContainerStyle={{ padding: 16, gap: 24, paddingBottom: 48 }}
+      contentContainerStyle={{ padding: 16, gap: 18, paddingBottom: 40 }}
       refreshControl={<RefreshControl refreshing={loading} onRefresh={load} />}>
       <ProfileHeader
         uid={session?.user.id}
@@ -109,8 +88,9 @@ export default function DriverMenu() {
         </View>
       )}
 
-      <MenuSection title="Conta">
-        <MenuRow icon="person-outline" title="Meu perfil" subtitle="Nome, telefone e tipo de cadastro" onPress={() => router.push('/perfil')} />
+      {/* Pacote 40: cada opção aparece uma vez só. Perfil, Ajuda e Sair ficam
+          na Configuração; Preferências de chamadas, no painel do mapa e na Configuração. */}
+      <MenuSection title="Seu carro">
         <MenuRow
           icon="car-sport-outline"
           title="Veículo"
@@ -146,7 +126,7 @@ export default function DriverMenu() {
       </MenuSection>
 
       <MenuSection title="No dia a dia">
-        <MenuRow icon="options-outline" title="Preferências de chamadas" subtitle="Tipos de corrida, dinheiro e destino" onPress={() => router.push('/preferencias-chamadas')} />
+        <MenuRow icon="time-outline" title="Minhas corridas" subtitle="Histórico e valores" onPress={() => router.push('/history')} />
         <MenuRow
           icon="build-outline"
           title="Lembretes de manutenção"
@@ -154,27 +134,17 @@ export default function DriverMenu() {
           onPress={() => router.push('/manutencao')}
         />
         <MenuRow icon="construct-outline" title="Velo Carry" subtitle="Peças e serviços parcelados no acerto" onPress={() => router.push('/carry')} />
-        <MenuRow icon="time-outline" title="Minhas corridas" subtitle="Histórico e valores" onPress={() => router.push('/history')} last />
-      </MenuSection>
-
-      <MenuSection title="Vantagens">
         <MenuRow icon="gift-outline" title="Velo Benefícios" subtitle="Novidades para motoristas, em breve" onPress={() => router.push('/beneficios')} last />
       </MenuSection>
 
-      <MenuSection title="Aplicativo">
-        <MenuRow icon="settings-outline" title="Configuração" subtitle="Voz, mapa, chamadas e atualização" onPress={() => router.push('/config')} last />
-      </MenuSection>
-
-      <MenuSection title="Ajuda e segurança">
-        <MenuRow icon="shield-half-outline" title="Central de segurança" subtitle="SOS, emergência e dicas" onPress={() => router.push('/seguranca')} />
-        <MenuRow icon="chatbubbles-outline" title="Fale com a VELO" subtitle="Atendimento por pessoas, não robô" onPress={() => router.push('/suporte')} />
-        <MenuRow icon="bulb-outline" title="Sugerir melhoria" subtitle="Sua ideia vai direto para a equipe" onPress={() => router.push('/sugestao')} />
-        <MenuRow icon="help-buoy-outline" title="Dúvidas frequentes" onPress={() => router.push({ pathname: '/seguranca', params: { aba: 'ajuda' } })} />
-        <MenuRow icon="document-lock-outline" title="Termos e privacidade" onPress={() => router.push('/termos')} last />
-      </MenuSection>
-
       <MenuSection>
-        <MenuRow icon="log-out-outline" title="Sair da conta" danger onPress={logout} last />
+        <MenuRow
+          icon="settings-outline"
+          title="Configuração"
+          subtitle="Conta, voz e mapa, ajuda e segurança"
+          onPress={() => router.push('/config')}
+          last
+        />
       </MenuSection>
 
       <T v="caption" style={{ textAlign: 'center', fontSize: 12 }}>

@@ -8,7 +8,8 @@ export type RideStatus =
   | 'completed'
   | 'cancelled';
 
-export type PaymentMethod = 'cash' | 'pix';
+/** card = cartão de crédito/débito na maquininha do motorista (Velo 39) */
+export type PaymentMethod = 'cash' | 'pix' | 'card';
 
 export interface Profile {
   id: string;
@@ -86,6 +87,10 @@ export interface ActiveRide extends Ride {
     lat: number | null;
     lng: number | null;
     rating: number;
+    /** Velo 39: nº de avaliações, corridas feitas e desde quando está na VELO */
+    rating_count?: number;
+    rides?: number;
+    since?: string;
     vehicle: Vehicle | null;
     /** só vem para o passageiro, em corrida paga com Pix (Velo 19) */
     pix?: { type: 'cpf' | 'celular' | 'email' | 'aleatoria'; key: string; name: string | null } | null;

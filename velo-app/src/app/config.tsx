@@ -7,8 +7,9 @@ import { Alert, Pressable, ScrollView, View } from 'react-native';
 import { AccordionGroup, GroupLabel } from '@/components/accordion';
 import { CallPreferences } from '@/components/call-preferences';
 import { MenuRow, MenuSection, ToggleRow } from '@/components/menu-list';
+import { MapStylePicker } from '@/components/map-style-picker';
 import { PassengerConfigGroups } from '@/components/passenger-config-groups';
-import { ChoiceGrid, Icon, Segmented, T, colors, fonts } from '@/components/ui';
+import { Icon, Segmented, T, colors, fonts } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { UpdateOverlay } from '@/components/update-overlay';
 import {
@@ -22,15 +23,36 @@ import { EARNINGS_CARDS, resetSettings, speak, updateSettings, useSettings } fro
 import { supabase } from '@/lib/supabase';
 import { stopBackgroundLocation } from '@/lib/background-location';
 
-type VoiceOption = { id: string; label: string };
+type VoiceOption = { id: string; label: string; tags: string };
 
-/** Nome amigável para as vozes do Android/iOS (que vêm com códigos). */
-function voiceLabel(v: Speech.Voice, i: number) {
-  const n = v.name.toLowerCase();
-  const kind = /female|feminina|-f-|#female/.test(n) ? 'feminina' : /male|masculina|-m-|#male/.test(n) ? 'masculina' : null;
-  const net = /network|online/.test(n) ? ' (internet)' : '';
-  if (v.name && !/^pt-br-x-|^pt_br|^com\.apple/i.test(v.name) && v.name.length < 24) return v.name + net;
-  return `Voz ${i + 1}${kind ? ` ${kind}` : ''}${net}`;
+/**
+ * Pacote 40: as vozes do celular vêm com códigos (pt-br-x-afs-local, "Voz 3"…).
+ * Cada uma ganha um nome fácil de lembrar, inspirado em lugares do RN, e
+ * etiquetas úteis: se funciona sem internet e se é de alta qualidade.
+ * Não damos nome de pessoa (homem/mulher) porque o celular nem sempre diz
+ * se a voz é feminina ou masculina — e um nome errado confundiria.
+ */
+const VOICE_NAMES = ['Natal', 'Mossoró', 'Pipa', 'Seridó', 'Potengi', 'Tibau', 'Genipabu', 'Caicó', 'Touros', 'Maracajaú', 'Galinhos', 'Martins'];
+
+function voiceOptions(list: Speech.Voice[]): VoiceOption[] {
+  const pt = list.filter((v) => /^pt[-_]BR/i.test(v.language));
+  // o Android lista a mesma voz duas vezes (no aparelho e pela internet): fica a do aparelho
+  const seen = new Map<string, Speech.Voice>();
+  for (const v of pt) {
+    const base = v.identifier.replace(/[-_](local|network)$/i, '');
+    const prev = seen.get(base);
+    if (!prev || (/network/i.test(prev.identifier) && !/network/i.test(v.identifier))) seen.set(base, v);
+  }
+  return [...seen.values()].map((v, i) => {
+    const n = `${v.identifier} ${v.name}`.toLowerCase();
+    const kind = /female|feminina/.test(n) ? 'feminina' : /\bmale\b|masculina/.test(n) ? 'masculina' : null;
+    const tags = [
+      kind,
+      /network|online/.test(n) ? 'usa internet' : 'funciona sem internet',
+      String(v.quality).toLowerCase() === 'enhanced' ? 'alta qualidade' : null,
+    ].filter(Boolean);
+    return { id: v.identifier, label: `Voz ${VOICE_NAMES[i % VOICE_NAMES.length]}${i >= VOICE_NAMES.length ? ` ${Math.floor(i / VOICE_NAMES.length) + 1}` : ''}`, tags: tags.join(' · ') };
+  });
 }
 
 const MAP_NAME = { auto: 'automático', velo: 'claro', noite: 'noturno', padrao: 'colorido' } as const;
@@ -135,8 +157,7 @@ export default function Config() {
   useEffect(() => {
     Speech.getAvailableVoicesAsync()
       .then((list) => {
-        const pt = list.filter((v) => /^pt[-_]BR/i.test(v.language));
-        setVoices(pt.map((v, i) => ({ id: v.identifier, label: voiceLabel(v, i) })));
+        setVoices(voiceOptions(list));
       })
       .catch(() => setVoices([]));
   }, []);
@@ -178,6 +199,16 @@ export default function Config() {
       contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 40 }}
       style={{ backgroundColor: colors.surface }}
       keyboardShouldPersistTaps="handled">
+      {/* Pacote 40: Configuração = Conta + Preferências + Ajuda e segurança + Sobre o app.
+          Nada aqui se repete no Menu. */}
+      <MenuSection title="Conta">
+        <MenuRow icon="person-outline" title="Meu perfil" subtitle={isDriver ? 'Nome, telefone e tipo de cadastro' : 'Nome, foto e telefone'} onPress={() => router.push('/perfil')} />
+        <MenuRow icon="document-lock-outline" title="Termos e privacidade" onPress={() => router.push('/termos')} last />
+      </MenuSection>
+
+      <T v="overline" style={{ paddingHorizontal: 6, marginBottom: -8 }}>
+        PREFERÊNCIAS
+      </T>
       {isDriver ? (
         <>
           <AccordionGroup icon="call-outline" title="Chamadas" subtitle="Tipos de corrida, dinheiro e meu destino">
@@ -222,7 +253,7 @@ export default function Config() {
                 onChange={(k) => updateSettings({ voiceRate: Number(k) })}
               />
             </View>
-            {[{ id: '', label: 'Padrão do celular' }, ...voices].map((v, i, arr) => {
+            {[{ id: '', label: 'Padrão do celular', tags: 'a voz que o celular já usa' }, ...voices].map((v, i, arr) => {
               const on = (s.voiceId ?? '') === v.id;
               return (
                 <Pressable
@@ -244,7 +275,15 @@ export default function Config() {
                     backgroundColor: pressed ? colors.surface : colors.bg,
                   })}>
                   <Icon name={on ? 'radio-button-on' : 'radio-button-off'} size={22} color={on ? colors.ink : '#9AA3AF'} />
-                  <T style={{ flex: 1, fontFamily: on ? fonts.semibold : fonts.medium, fontSize: 15 }}>{v.label}</T>
+                  <View style={{ flex: 1, paddingVertical: 8 }}>
+                    <T style={{ fontFamily: on ? fonts.semibold : fonts.medium, fontSize: 15 }}>{v.label}</T>
+                    {!!v.tags && (
+                      <T v="caption" style={{ fontSize: 12 }}>
+                        {v.tags}
+                      </T>
+                    )}
+                  </View>
+                  {on && <Icon name="volume-high-outline" size={18} color={colors.brand} />}
                 </Pressable>
               );
             })}
@@ -255,16 +294,7 @@ export default function Config() {
             )}
             <MenuRow icon="play-circle-outline" title="Ouvir exemplo" onPress={test} last />
             <GroupLabel>Mapa</GroupLabel>
-            <ChoiceGrid
-              value={s.mapType}
-              onChange={(k) => updateSettings({ mapType: k })}
-              options={[
-                { key: 'auto', label: 'Automático', icon: 'contrast-outline', swatch: '#8FA0C2', hint: 'Claro de dia, noturno das 18h às 6h' },
-                { key: 'velo', label: 'Claro', icon: 'sunny-outline', swatch: '#EEF2F5', hint: 'Sempre claro e limpo' },
-                { key: 'noite', label: 'Noturno', icon: 'moon', swatch: '#45516E', hint: 'Azulado, cansa menos a vista' },
-                { key: 'padrao', label: 'Colorido', icon: 'navigate-outline', swatch: '#FFFFFF', hint: 'Com lojas e pontos' },
-              ]}
-            />
+            <MapStylePicker value={s.mapType} onChange={(k) => updateSettings({ mapType: k })} />
             <MenuRow
               icon="car-outline"
               title="Trânsito no mapa"
@@ -321,11 +351,8 @@ export default function Config() {
             </View>
           </AccordionGroup>
 
-          <AccordionGroup icon="wallet-outline" title="Recebimento" subtitle="Chave Pix, ganhos e acerto semanal">
-            <MenuRow icon="qr-code-outline" title="Chave Pix para receber" subtitle="Corridas em Pix caem direto na sua conta" onPress={() => router.push('/pix')} />
-            <MenuRow icon="wallet-outline" title="Ganhos e acerto semanal" subtitle="Hoje, semana e acerto" onPress={() => router.push('/ganhos')} />
-            <MenuRow icon="receipt-outline" title="Acerto com a VELO" subtitle="Quanto falta acertar e Pix para pagar" onPress={() => router.push('/acerto')} />
-            <GroupLabel>Painel de ganhos</GroupLabel>
+          {/* Pacote 40: Pix, Ganhos e Acerto ficam só no Menu; aqui só o visual do painel do topo */}
+          <AccordionGroup icon="speedometer-outline" title="Painel de ganhos" subtitle="O que aparece no topo do mapa">
             {EARNINGS_CARDS.filter((c) => GIROBACK_VISIVEL || c.key !== 'giro').map((c, i, arr) => {
               const on = s.earningsCards.includes(c.key);
               return (
@@ -353,27 +380,24 @@ export default function Config() {
             </View>
           </AccordionGroup>
 
-          <AccordionGroup icon="car-sport-outline" title="Veículo e documentos" subtitle="Veículo, CNH e documentos">
-            <MenuRow
-              icon="car-sport-outline"
-              title="Veículo"
-              subtitle="Cadastrar ou trocar veículo"
-              onPress={() => router.push('/veiculo')}
-            />
-            <MenuRow
-              icon="folder-open-outline"
-              title="Documentos"
-              subtitle="CNH e documentos do veículo"
-              onPress={() => router.push('/documentos')}
-              last
-            />
-          </AccordionGroup>
         </>
       ) : (
         <PassengerConfigGroups />
       )}
 
-      <MenuSection title="SOBRE O APP">
+      <MenuSection title="Ajuda e segurança">
+        <MenuRow icon="shield-half-outline" title="Central de segurança" subtitle={isDriver ? 'SOS, emergência e dicas' : 'SOS, PIN, contatos de confiança e dicas'} onPress={() => router.push('/seguranca')} />
+        <MenuRow icon="chatbubbles-outline" title="Fale com a VELO" subtitle="Atendimento por pessoas, não robô" onPress={() => router.push('/suporte')} />
+        <MenuRow icon="bulb-outline" title="Sugerir melhoria" subtitle="Sua ideia vai direto para a equipe" onPress={() => router.push('/sugestao')} />
+        <MenuRow
+          icon="help-buoy-outline"
+          title="Dúvidas frequentes"
+          onPress={() => router.push({ pathname: '/seguranca', params: { aba: 'ajuda' } })}
+          last
+        />
+      </MenuSection>
+
+      <MenuSection title="Sobre o app">
         <MenuRow
           icon="cloud-download-outline"
           title="Buscar atualização"
@@ -401,7 +425,7 @@ export default function Config() {
       <MenuSection>
         <MenuRow
           icon="log-out-outline"
-          title="Sair"
+          title="Sair da conta"
           danger
           last
           onPress={logout}

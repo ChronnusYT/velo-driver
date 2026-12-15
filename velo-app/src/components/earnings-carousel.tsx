@@ -3,9 +3,9 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
-import { T, colors, fonts } from './ui';
-import { money } from '@/lib/format';
-import { useSettings, type EarningsCard } from '@/lib/settings';
+import { Icon, Row, T, colors, fonts } from './ui';
+import { HIDDEN_MONEY, money } from '@/lib/format';
+import { updateSettings, useSettings, type EarningsCard } from '@/lib/settings';
 
 export interface EarningsData {
   count: number;
@@ -26,7 +26,9 @@ const GAP = 8;
  * números; toque abre os ganhos; segurar abre a personalização (quais cartões aparecem).
  */
 export function EarningsCarousel({ data }: { data: EarningsData }) {
-  const { earningsCards } = useSettings();
+  const { earningsCards, hideMoney } = useSettings();
+  // Pacote 40: botão de olho esconde os valores (a nota continua visível)
+  const m = (cents: number) => (hideMoney ? HIDDEN_MONEY : money(cents));
   const visible = earningsCards.filter((k) => GIROBACK_VISIVEL || k !== 'giro');
   const cards = visible.length ? visible : (['today'] as EarningsCard[]);
   const [page, setPage] = useState(0);
@@ -35,19 +37,19 @@ export function EarningsCarousel({ data }: { data: EarningsData }) {
     switch (k) {
       case 'today':
         return {
-          big: money(data.net),
+          big: m(data.net),
           small: `hoje · ${data.count} corrida${data.count === 1 ? '' : 's'}`,
           label: `Ganhos de hoje ${money(data.net)}, ${data.count} corridas`,
         };
       case 'week':
         return {
-          big: money(data.weekNet),
+          big: m(data.weekNet),
           small: `semana · ${data.weekCount} corrida${data.weekCount === 1 ? '' : 's'}`,
           label: `Ganhos da semana ${money(data.weekNet)}, ${data.weekCount} corridas`,
         };
       case 'avg': {
         const avg = data.count ? Math.round(data.net / data.count) : 0;
-        return { big: data.count ? money(avg) : '—', small: 'média por corrida hoje', label: `Média por corrida hoje ${money(avg)}` };
+        return { big: data.count ? m(avg) : '—', small: 'média por corrida hoje', label: `Média por corrida hoje ${money(avg)}` };
       }
       case 'rating':
         return {
@@ -56,7 +58,7 @@ export function EarningsCarousel({ data }: { data: EarningsData }) {
           label: `Sua nota ${data.ratingCount ? data.rating.toFixed(2) : 'sem avaliações'}`,
         };
       case 'giro':
-        return { big: money(data.weekGiro), small: 'Giro-Back da semana', label: `Giro-Back da semana ${money(data.weekGiro)}` };
+        return { big: m(data.weekGiro), small: 'Giro-Back da semana', label: `Giro-Back da semana ${money(data.weekGiro)}` };
     }
   };
 
@@ -79,10 +81,21 @@ export function EarningsCarousel({ data }: { data: EarningsData }) {
               onPress={() => router.push('/ganhos')}
               onLongPress={() => router.push('/config')}
               accessibilityRole="button"
-              accessibilityLabel={`${c.label}. Toque para abrir ganhos, segure para personalizar`}>
-              <T style={styles.big} numberOfLines={1}>
-                {c.big}
-              </T>
+              accessibilityLabel={`${hideMoney ? 'Valores escondidos' : c.label}. Toque para abrir ganhos, segure para personalizar`}>
+              <Row gap={8} style={{ justifyContent: 'center' }}>
+                <T style={styles.big} numberOfLines={1}>
+                  {c.big}
+                </T>
+                {k !== 'rating' && (
+                  <Pressable
+                    onPress={() => updateSettings({ hideMoney: !hideMoney })}
+                    hitSlop={10}
+                    accessibilityRole="button"
+                    accessibilityLabel={hideMoney ? 'Mostrar valores' : 'Esconder valores'}>
+                    <Icon name={hideMoney ? 'eye-off-outline' : 'eye-outline'} size={18} color="rgba(255,255,255,0.75)" />
+                  </Pressable>
+                )}
+              </Row>
               <T v="caption" style={styles.small} numberOfLines={1}>
                 {c.small}
               </T>

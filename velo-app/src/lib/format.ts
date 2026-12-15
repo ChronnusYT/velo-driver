@@ -1,8 +1,21 @@
 import type { PaymentMethod, RideStatus } from './types';
 
+/** Valor escondido (botão de olho, Pacote 40). */
+export const HIDDEN_MONEY = 'R$ ••••';
+
 export function money(cents: number): string {
   return (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 }
+
+/** Pacote 40: o motorista vê o status do ponto de vista dele. */
+export const driverStatusLabel: Record<RideStatus, string> = {
+  requested: 'Nova corrida',
+  accepted: 'Corrida aceita',
+  arriving: 'Indo buscar o passageiro',
+  in_progress: 'Levando ao destino',
+  completed: 'Concluída',
+  cancelled: 'Cancelada',
+};
 
 export const statusLabel: Record<RideStatus, string> = {
   requested: 'Procurando motorista',
@@ -16,6 +29,14 @@ export const statusLabel: Record<RideStatus, string> = {
 export const paymentLabel: Record<PaymentMethod, string> = {
   cash: 'Dinheiro',
   pix: 'Pix',
+  card: 'Cartão',
+};
+
+/** "no Pix", "em dinheiro", "no cartão" — para frases como "Recebeu R$ 12 no cartão?" */
+export const paymentIn: Record<PaymentMethod, string> = {
+  cash: 'em dinheiro',
+  pix: 'no Pix',
+  card: 'no cartão',
 };
 
 export function dateTime(iso: string): string {
@@ -56,6 +77,14 @@ export function maskPhone(phone: string | null | undefined): string {
   return `(${dd.slice(0, 2)}) ${dd.slice(2, 3)}****-**${dd.slice(-2)}`;
 }
 
+/** Pacote 40: e-mail na tela sem expor o endereço inteiro: "al•••@gmail.com". */
+export function maskEmail(email: string | null | undefined): string {
+  if (!email) return '';
+  const [user, domain] = email.split('@');
+  if (!domain) return '••••••';
+  return `${(user ?? '').slice(0, 2)}•••@${domain}`;
+}
+
 /** Mascara chave Pix na tela: celular e CPF mostram só o fim; e-mail mostra o início. */
 export function maskPixKey(key: string, type: 'cpf' | 'celular' | 'email' | 'aleatoria'): string {
   if (type === 'celular') return maskPhone(key);
@@ -75,4 +104,19 @@ export function maskPixKey(key: string, type: 'cpf' | 'celular' | 'email' | 'ale
 export function coinsLabel(cents: number): string {
   const n = Math.max(0, Math.round(cents));
   return `${n.toLocaleString('pt-BR')} Velo Coin${n === 1 ? '' : 's'}`;
+}
+
+/** Nome de exibição da categoria pelo código (Velo 37). */
+const CATEGORY_NAME: Record<string, string> = {
+  carro: 'VELO Carro',
+  premium: 'VELO Premium',
+  moto: 'VELO Moto',
+  conforto: 'VELO Conforto',
+  xl: 'VELO XL',
+  pet: 'VELO Pet',
+  entrega_moto: 'VELO Entrega Moto',
+  entrega_carro: 'VELO Entrega Carro',
+};
+export function categoryLabel(code: string | null | undefined): string {
+  return CATEGORY_NAME[code ?? 'carro'] ?? 'VELO';
 }

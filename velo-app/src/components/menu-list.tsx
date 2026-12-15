@@ -6,7 +6,7 @@ import { Icon, T, colors, fonts, radius, type IconName } from './ui';
 /** Bloco de opções com título, no estilo dos menus de Uber/99. */
 export function MenuSection({ title, children, footer }: { title?: string; children: ReactNode; footer?: string }) {
   return (
-    <View style={{ gap: 8 }}>
+    <View style={{ gap: 6 }}>
       {title && (
         <T v="overline" style={{ paddingHorizontal: 6 }}>
           {title.toUpperCase()}
@@ -48,12 +48,12 @@ export function MenuRow({
       accessibilityLabel={subtitle ? `${title}. ${subtitle}` : title}
       style={({ pressed }) => [styles.row, !last && styles.sep, pressed && { backgroundColor: colors.surface }]}>
       <View style={[styles.icon, danger && { backgroundColor: colors.dangerBg }]}>
-        <Icon name={icon} size={20} color={danger ? colors.danger : colors.text} />
+        <Icon name={icon} size={18} color={danger ? colors.danger : colors.text} />
       </View>
       <View style={{ flex: 1 }}>
         <T style={[styles.title, danger && { color: colors.danger }]}>{title}</T>
         {subtitle ? (
-          <T v="caption" numberOfLines={2} style={{ fontSize: 13, marginTop: 2 }}>
+          <T v="caption" numberOfLines={1} style={{ fontSize: 12.5, lineHeight: 17, marginTop: 1 }}>
             {subtitle}
           </T>
         ) : null}
@@ -83,7 +83,7 @@ export function ToggleRow({
   return (
     <View style={[styles.row, !last && styles.sep]}>
       <View style={styles.icon}>
-        <Icon name={icon} size={20} color={colors.text} />
+        <Icon name={icon} size={18} color={colors.text} />
       </View>
       <View style={{ flex: 1 }}>
         <T style={styles.title}>{title}</T>
@@ -144,9 +144,9 @@ export function ChoiceGrid<K extends string>({
 
 const styles = StyleSheet.create({
   box: { backgroundColor: colors.bg, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, paddingVertical: 14, minHeight: 66 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 10, minHeight: 54 },
   sep: { borderBottomWidth: 1, borderBottomColor: colors.border },
-  icon: { width: 40, height: 40, borderRadius: 12, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
+  icon: { width: 34, height: 34, borderRadius: 10, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
   title: { fontFamily: fonts.semibold, fontSize: 15, color: colors.text },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, padding: 12 },
   choice: {

@@ -82,7 +82,9 @@ export function OfferCard({
   const width = `${Math.max(0, 100 - (elapsed / (SECONDS * 1000)) * 100)}%` as const;
 
   const perKm = ride.per_km_cents ?? (Number(ride.distance_km) > 0 ? Math.round(Number(ride.fare_cents) / Number(ride.distance_km)) : null);
-  const isCash = ride.payment_method === 'cash';
+  // dinheiro e cartão: o motorista recebe na mão (tag âmbar); Pix: verde
+  const isCash = ride.payment_method === 'cash' || ride.payment_method === 'card';
+  const payIcon = ride.payment_method === 'card' ? 'card-outline' : ride.payment_method === 'cash' ? 'cash-outline' : 'qr-code-outline';
   const rating = ride.passenger_rating != null ? Number(ride.passenger_rating).toFixed(2).replace('.', ',') : null;
   const rides = ride.passenger_rides != null ? Number(ride.passenger_rides) : null;
   const km = (v: number) => (v < 1 ? `${Math.round(v * 1000)} m` : `${v.toFixed(1).replace('.', ',')} km`);
@@ -96,7 +98,7 @@ export function OfferCard({
       <Row style={{ justifyContent: 'space-between' }}>
         <Row gap={6}>
           <View style={[styles.tag, { backgroundColor: isCash ? colors.ctaDark : colors.brandDark }]}>
-            <Ionicons name={isCash ? 'cash-outline' : 'qr-code-outline'} size={13} color={isCash ? colors.amber : colors.brandBright} />
+            <Ionicons name={payIcon} size={13} color={isCash ? colors.amber : colors.brandBright} />
             <T style={[styles.tagText, { color: isCash ? colors.amber : colors.brandBright }]}>{paymentLabel[ride.payment_method]}</T>
           </View>
           <View style={styles.tag}>
@@ -124,12 +126,13 @@ export function OfferCard({
             <T style={[styles.dim, { color: colors.amber, fontFamily: fonts.semibold }]}>· ⚡ Dinâmica +{money(Number(ride.surge_cents))}</T>
           )}
           {GIROBACK_VISIVEL && giro > 0 && <T style={[styles.dim, { color: colors.brandBright, fontFamily: fonts.semibold }]}>· +{money(giro)} Giro-Back</T>}
-          {Number(ride.coin_used_cents ?? 0) > 0 && (
-            <T style={[styles.dim, { color: colors.brandBright, fontFamily: fonts.semibold }]}>
-              · passageiro paga {money(Number(ride.fare_cents) - Number(ride.coin_used_cents))} + {money(Number(ride.coin_used_cents))} em Velo Coin (no seu acerto)
-            </T>
-          )}
         </Row>
+        {/* Pacote 40: linha própria (antes começava com um "·" solto ao quebrar a linha) */}
+        {Number(ride.coin_used_cents ?? 0) > 0 && (
+          <T style={[styles.dim, { color: colors.brandBright, fontFamily: fonts.semibold }]}>
+            Passageiro paga {money(Number(ride.fare_cents) - Number(ride.coin_used_cents))} + {money(Number(ride.coin_used_cents))} em Velo Coin (entra no seu acerto)
+          </T>
+        )}
       </View>
 
       {(rating || rides != null) && (
