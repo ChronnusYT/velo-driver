@@ -247,7 +247,7 @@ function SubscriptionCard({ sub, onCancel }: { sub: CarrySubscription; onCancel:
       <T v="caption">{priceText(sub)}</T>
       <Row style={{ justifyContent: 'space-between' }}>
         <T v="caption">Pago: {money(paidTotal)}</T>
-        <T v="caption" style={pendingTotal > 0 ? { color: colors.cta } : undefined}>
+        <T v="caption" style={pendingTotal > 0 ? { color: colors.warning } : undefined}>
           A pagar: {money(pendingTotal)}
         </T>
       </Row>

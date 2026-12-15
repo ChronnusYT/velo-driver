@@ -28,12 +28,11 @@ const TIPS_DRIVER = [
   ['eye-outline', 'Confira o passageiro', 'Pergunte o nome antes de iniciar. Se não bater, não embarque.'],
   ['navigate-outline', 'Siga a rota do app', 'A rota fica registrada e a família do passageiro pode acompanhar.'],
   ['chatbubbles-outline', 'Use o chat da corrida', 'Assim seu telefone pessoal não circula.'],
-  ['moon-outline', 'À noite', 'Ative o mapa Noite em Configurações e evite parar em locais escuros.'],
+  ['moon-outline', 'À noite', 'Use o mapa Automático ou Noturno em Configurações e evite parar em locais escuros.'],
 ];
 
 const FAQ_DRIVER: { q: string; a: string }[] = [
-  { q: 'Como funciona o Giro-Back?', a: 'A cada km rodado com passageiro você acumula um valor extra, pago junto no acerto semanal. O total aparece em Ganhos.' },
-  { q: 'Quando recebo o acerto semanal?', a: 'A semana fecha no domingo. Na segunda você vê o valor em Ganhos: corridas, menos a comissão, mais o Giro-Back, menos as parcelas do Velo Carry.' },
+  { q: 'Quando recebo o acerto semanal?', a: 'A semana fecha no domingo. Na segunda você vê o valor em Ganhos: corridas, menos a comissão, menos as parcelas do Velo Carry.' },
   { q: 'Posso recusar corridas?', a: 'Pode. Ignorar uma oferta não gera multa. Cancelar depois de aceitar conta na sua taxa de conclusão, que aparece no seu perfil.' },
   { q: 'O passageiro vê meu telefone?', a: 'Não. Vocês conversam pelo chat da corrida. O passageiro vê seu primeiro nome, foto, carro e placa.' },
   { q: 'Como subo de nível?', a: 'Os níveis Bronze, Prata, Ouro e Diamante dependem de corridas feitas, nota e tempo na VELO. Veja o que falta em Ganhos.' },

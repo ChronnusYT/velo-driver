@@ -14,13 +14,13 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { PanicButton } from "@/components/panic-button";
 import { PixPayCard } from "@/components/pix-pay-card";
+import { PhotoAvatar } from "@/components/profile-header";
 import { RideAudioRecorder } from "@/components/ride-audio-recorder";
 import { ErrorBoundary } from "@/components/error-boundary";
 import { RideCodeCard } from "@/components/ride-code-card";
 import { RateRide } from "@/components/rate-ride";
 import { RideMap } from "@/components/ride-map";
 import {
-  Avatar,
   Badge,
   Button,
   Card,
@@ -63,6 +63,21 @@ import type { CategoryFare, FareEstimate, NearbyCar, PaymentMethod, Place } from
  *   mostra preço — antes, Mossoró → Natal (247 km) aparecia com
  *   R$ 710,53 antes de ser bloqueado.
  */
+/** Categorias que podem ser pedidas mesmo sem motorista por perto no momento. */
+const BASE_CATEGORIES = ["carro", "moto"];
+
+/** Ícone de cada categoria (Velo 37: categorias novas). */
+const CATEGORY_ICON: Record<string, "car-outline" | "car-sport" | "bicycle" | "people" | "paw" | "cube-outline" | "snow-outline"> = {
+  carro: "car-outline",
+  premium: "car-sport",
+  moto: "bicycle",
+  conforto: "snow-outline",
+  xl: "people",
+  pet: "paw",
+  entrega_moto: "cube-outline",
+  entrega_carro: "cube-outline",
+};
+
 export default function PassengerHome() {
   const { session, profile } = useAuth();
   const { ride, finishedRide, clearFinished, refresh } = useActiveRide(
@@ -84,6 +99,10 @@ export default function PassengerHome() {
   } | null>(null);
   const prefs = useSettings();
   const [payment, setPayment] = useState<PaymentMethod>(prefs.defaultPayment);
+  // Velo Coin (Velo 37): saldo e % máximo da corrida que pode ser pago com pontos
+  const [coinBal, setCoinBal] = useState(0);
+  const [coinMaxPct, setCoinMaxPct] = useState(50);
+  const [useCoins, setUseCoins] = useState(true);
   const [category, setCategory] = useState("carro");
   const [faresState, setFaresState] = useState<{ key: string; list: CategoryFare[] } | null>(null);
   const [cars, setCars] = useState<NearbyCar[]>([]);
@@ -176,6 +195,25 @@ export default function PassengerHome() {
   const fares = !outOfArea && faresState && faresState.key === routeKey ? faresState.list : null;
   const chosen = fares?.find((f) => f.category === category) ?? null;
   const price = chosen ? chosen.fare_cents : estimate?.fare_cents;
+  const coinOff = price != null && useCoins ? Math.min(coinBal, Math.floor((price * coinMaxPct) / 100)) : 0;
+  // ao abrir a confirmação, confere o saldo de Velo Coin
+  useEffect(() => {
+    if (!destination) return;
+    let alive = true;
+    (async () => {
+      const [{ data: w }, { data: fs }] = await Promise.all([
+        supabase.rpc("my_velo_cash"),
+        supabase.from("fare_settings").select("coin_max_pct").eq("id", 1).single(),
+      ]);
+      if (!alive) return;
+      setCoinBal(Math.max(0, Number((w as { balance_cents?: number } | null)?.balance_cents ?? 0)));
+      const pct = (fs as { coin_max_pct?: number } | null)?.coin_max_pct;
+      if (pct != null) setCoinMaxPct(pct);
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [destination]);
 
   useEffect(() => {
     if (!origin || ride) return;
@@ -261,23 +299,29 @@ export default function PassengerHome() {
       p_dest_address: destination.address,
       p_payment_method: payment,
     };
-    let { error } = await supabase.rpc("request_ride_v3", { ...base, p_category: category, p_stops: stops });
+    let { data: created, error } = await supabase.rpc("request_ride_v3", { ...base, p_category: category, p_stops: stops });
     // servidor sem o Velo 23 (paradas): pede pela v2, só se não houver parada
     if (error && /request_ride_v3|PGRST202|function/i.test(error.message) && !stops.length) {
-      ({ error } = await supabase.rpc("request_ride_v2", { ...base, p_category: category }));
+      ({ data: created, error } = await supabase.rpc("request_ride_v2", { ...base, p_category: category }));
     }
     // servidor ainda sem a Velo 11: pede como Carro pela função antiga
     if (error && /request_ride_v2|PGRST202|function/i.test(error.message) && category === "carro") {
-      ({ error } = await supabase.rpc("request_ride", base));
+      ({ data: created, error } = await supabase.rpc("request_ride", base));
     }
     setBusy(false);
     if (error && /pendência/i.test(error.message))
       return Alert.alert("Corrida pendente", errorMessage(error), [
         { text: "Agora não", style: "cancel" },
-        { text: "Ver Velo Cash", onPress: () => router.push("/velocash") },
+        { text: "Ver Velo Coin", onPress: () => router.push("/velocash") },
       ]);
     if (error)
       return Alert.alert("Não foi possível pedir", errorMessage(error));
+    // Velo Coin: abate parte da corrida com os pontos (se falhar, a corrida segue normal)
+    const rideId = (created as { id?: string } | null)?.id;
+    if (rideId && coinOff > 0) {
+      const { error: coinErr } = await supabase.rpc("use_velo_coin", { p_ride_id: rideId });
+      if (coinErr) console.log("velo coin", errorMessage(coinErr));
+    }
     setDestination(null);
     setStops([]);
     clearTripDraft();
@@ -462,8 +506,17 @@ export default function PassengerHome() {
 
               {ride.status === "in_progress" && nearDest && <BelongingsReminder />}
 
+              {Number(ride.coin_used_cents ?? 0) > 0 && (
+                <Row gap={8} style={styles.coinNote}>
+                  <Icon name="logo-bitcoin" size={16} color={colors.brand} />
+                  <T style={{ flex: 1, fontSize: 13, color: colors.text }}>
+                    {money(Number(ride.coin_used_cents))} pagos com Velo Coin. Você paga {money(ride.fare_cents - Number(ride.coin_used_cents))} ao motorista.
+                  </T>
+                </Row>
+              )}
+
               {ride.payment_method === "pix" && ["arriving", "in_progress"].includes(ride.status) && ride.driver && (
-                <PixPayCard pix={ride.driver.pix} amountCents={ride.fare_cents} driverName={ride.driver.name} />
+                <PixPayCard pix={ride.driver.pix} amountCents={ride.fare_cents - Number(ride.coin_used_cents ?? 0)} driverName={ride.driver.name} />
               )}
 
               {ride.status === "requested" && (
@@ -485,13 +538,13 @@ export default function PassengerHome() {
               {ride.driver && (
                 <Card style={{ gap: 14 }}>
                   <Row gap={12}>
-                    <Avatar name={ride.driver.name} />
+                    <PhotoAvatar name={ride.driver.name} path={ride.driver.photo_path} />
                     <View style={{ flex: 1 }}>
                       <T v="strong" numberOfLines={1}>
                         {ride.driver.name}
                       </T>
                       <Row gap={4}>
-                        <Icon name="star" size={13} color={colors.cta} />
+                        <Icon name="star" size={13} color={colors.star} />
                         <T v="caption">
                           {Number(ride.driver.rating).toFixed(1)}
                         </T>
@@ -641,15 +694,17 @@ export default function PassengerHome() {
                 est_minutes: estimate.est_minutes, drivers_nearby: cars.length, eta_minutes: nearestMin,
               } as CategoryFare] : [])).map((f) => {
                 const on = f.category === category;
-                const icon = f.category === "moto" ? "bicycle" : f.category === "premium" ? "car-sport" : "car-outline";
+                const icon = CATEGORY_ICON[f.category] ?? "car-outline";
+                // categorias novas (Velo 37) só podem ser pedidas com motorista por perto
+                const unavailable = f.active && !BASE_CATEGORIES.includes(f.category) && Number(f.drivers_nearby ?? 0) === 0;
                 return (
                   <Pressable
                     key={f.category}
-                    disabled={!f.active}
+                    disabled={!f.active || unavailable}
                     onPress={() => setCategory(f.category)}
                     accessibilityRole="radio"
-                    accessibilityState={{ selected: on, disabled: !f.active }}
-                    style={[styles.rideOption, on && styles.rideOptionOn, !f.active && { opacity: 0.5 }]}
+                    accessibilityState={{ selected: on, disabled: !f.active || unavailable }}
+                    style={[styles.rideOption, on && styles.rideOptionOn, (!f.active || unavailable) && { opacity: 0.5 }]}
                   >
                     <View style={styles.rideIcon}>
                       <Icon name={icon} size={20} color="#fff" />
@@ -659,13 +714,15 @@ export default function PassengerHome() {
                       <T v="caption" numberOfLines={1} style={{ fontSize: 12 }}>
                         {!f.active
                           ? "Em breve"
-                          : f.eta_minutes != null
+                          : unavailable
+                            ? "Sem motoristas desta categoria por perto agora"
+                            : f.eta_minutes != null
                             ? `Chega em ~${f.eta_minutes} min${f.distance_km != null ? ` · ${kmLabel(Number(f.distance_km))}` : ""}`
                             : "Sem motoristas por perto"}
                       </T>
                       {f.active && (
                         <View style={{ marginTop: 4, alignSelf: "flex-start" }}>
-                          <Badge label="Cashback 2% em Velo Cash" tone="brand" icon="gift-outline" />
+                          <Badge label="Ganha Velo Coin" tone="brand" icon="gift-outline" />
                         </View>
                       )}
                     </View>
@@ -693,15 +750,39 @@ export default function PassengerHome() {
                 ]}
               />
 
+              {coinBal > 0 && price != null && (
+                <Pressable
+                  onPress={() => setUseCoins(!useCoins)}
+                  accessibilityRole="switch"
+                  accessibilityState={{ checked: useCoins }}
+                  style={[styles.coinRow, useCoins && { borderColor: colors.brand, backgroundColor: colors.brandBg }]}
+                >
+                  <Icon name={useCoins ? "checkmark-circle" : "ellipse-outline"} size={22} color={useCoins ? colors.brand : colors.muted} />
+                  <View style={{ flex: 1 }}>
+                    <T v="strong" style={{ fontSize: 14 }}>Usar Velo Coin</T>
+                    <T v="caption" style={{ fontSize: 12 }}>
+                      {useCoins
+                        ? `Abate ${money(coinOff)} desta corrida`
+                        : `Você tem ${money(coinBal)} em Velo Coin`}
+                    </T>
+                  </View>
+                </Pressable>
+              )}
+
               <Button
                 title={
                   price != null
-                    ? `Confirmar ${chosen?.name ?? "VELO"} · ${money(price)}`
+                    ? `Confirmar ${chosen?.name ?? "VELO"} · ${money(price - coinOff)}`
                     : "Confirmar VELO"
                 }
                 onPress={requestRide}
                 loading={busy}
-                disabled={price == null || !origin || (chosen != null && !chosen.active)}
+                disabled={
+                  price == null ||
+                  !origin ||
+                  (chosen != null && !chosen.active) ||
+                  (chosen != null && !BASE_CATEGORIES.includes(chosen.category) && Number(chosen.drivers_nearby ?? 0) === 0)
+                }
               />
             </>
             )
@@ -784,6 +865,8 @@ export default function PassengerHome() {
 }
 
 const styles = StyleSheet.create({
+  coinRow: { flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: 14, borderWidth: 1.5, borderColor: colors.border },
+  coinNote: { backgroundColor: colors.brandBg, borderRadius: 12, padding: 10, alignItems: "flex-start" },
   topBar: {
     position: "absolute",
     top: 0,

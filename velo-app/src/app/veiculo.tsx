@@ -3,14 +3,19 @@ import { useCallback, useEffect, useState } from 'react';
 import { Alert, KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
 
 import { MenuRow, MenuSection } from '@/components/menu-list';
-import { Badge, Button, Icon, Input, Plate, Row, T, colors, radius } from '@/components/ui';
+import { Badge, Button, Icon, Input, Plate, Row, T, colors, radius, type IconName } from '@/components/ui';
 import type { DriverSummary } from '@/lib/driver-summary';
 import { errorMessage, supabase } from '@/lib/supabase';
 
-const CAT_INFO: Record<string, { name: string; rule: string }> = {
-  carro: { name: 'VELO Carro', rule: 'Carro 4 portas, ano 2012 ou mais novo, com ar-condicionado' },
-  premium: { name: 'VELO Premium', rule: 'Sedã ou SUV, ano 2018 ou mais novo, nota acima de 4,8' },
-  moto: { name: 'VELO Moto', rule: 'Moto até 10 anos, capacete extra para o passageiro' },
+const CAT_INFO: Record<string, { name: string; rule: string; icon: IconName }> = {
+  carro: { name: 'VELO Carro', rule: 'Carro 4 portas, ano 2012 ou mais novo, com ar-condicionado', icon: 'car-outline' },
+  conforto: { name: 'VELO Conforto', rule: 'Carro espaçoso com ar-condicionado, ano 2016 ou mais novo', icon: 'snow-outline' },
+  premium: { name: 'VELO Premium', rule: 'Sedã ou SUV, ano 2018 ou mais novo, nota acima de 4,8', icon: 'diamond-outline' },
+  xl: { name: 'VELO XL', rule: 'Carro de 7 lugares (até 6 passageiros)', icon: 'people-outline' },
+  pet: { name: 'VELO Pet', rule: 'Aceita levar pets (em caixa de transporte ou com guia)', icon: 'paw-outline' },
+  moto: { name: 'VELO Moto', rule: 'Moto até 10 anos, capacete extra para o passageiro', icon: 'bicycle-outline' },
+  entrega_moto: { name: 'VELO Entrega Moto', rule: 'Pacotes pequenos até 10 kg, com baú ou bag', icon: 'cube-outline' },
+  entrega_carro: { name: 'VELO Entrega Carro', rule: 'Pacotes até 30 kg no porta-malas', icon: 'cube-outline' },
 };
 
 /** Veículo do motorista: dados atuais, categorias e pedido de troca. */
@@ -106,7 +111,7 @@ export default function Veiculo() {
           {Object.entries(CAT_INFO).map(([k, c], i, arr) => (
             <MenuRow
               key={k}
-              icon={k === 'moto' ? 'bicycle-outline' : k === 'premium' ? 'diamond-outline' : 'car-outline'}
+              icon={c.icon}
               title={c.name}
               subtitle={c.rule}
               right={cats.includes(k) ? <Badge label="Ativa" tone="brand" /> : <Badge label="Não liberada" tone="neutral" />}

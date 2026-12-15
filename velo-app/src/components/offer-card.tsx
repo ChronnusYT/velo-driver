@@ -1,3 +1,4 @@
+import { GIROBACK_VISIVEL } from '@/lib/features';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Vibration, View } from 'react-native';
@@ -75,7 +76,7 @@ export function OfferCard({
         ? Math.round(Number(ride.distance_km) * rate)
         : 0;
   // quanto fica com o motorista: tarifa − comissão + Giro-Back
-  const net = ride.commission_cents != null ? Number(ride.fare_cents) - Number(ride.commission_cents) + giro : null;
+  const net = ride.commission_cents != null ? Number(ride.fare_cents) - Number(ride.commission_cents) + (GIROBACK_VISIVEL ? giro : 0) : null;
   const catLabel = (ride.category_name ?? 'VELO Carro').toUpperCase();
   const left = Math.max(0, Math.ceil(SECONDS - elapsed / 1000));
   const width = `${Math.max(0, 100 - (elapsed / (SECONDS * 1000)) * 100)}%` as const;
@@ -95,8 +96,8 @@ export function OfferCard({
       <Row style={{ justifyContent: 'space-between' }}>
         <Row gap={6}>
           <View style={[styles.tag, { backgroundColor: isCash ? colors.ctaDark : colors.brandDark }]}>
-            <Ionicons name={isCash ? 'cash-outline' : 'qr-code-outline'} size={13} color={isCash ? colors.cta : colors.brandBright} />
-            <T style={[styles.tagText, { color: isCash ? colors.cta : colors.brandBright }]}>{paymentLabel[ride.payment_method]}</T>
+            <Ionicons name={isCash ? 'cash-outline' : 'qr-code-outline'} size={13} color={isCash ? colors.amber : colors.brandBright} />
+            <T style={[styles.tagText, { color: isCash ? colors.amber : colors.brandBright }]}>{paymentLabel[ride.payment_method]}</T>
           </View>
           <View style={styles.tag}>
             <T style={styles.tagText}>{catLabel}</T>
@@ -120,9 +121,14 @@ export function OfferCard({
         <Row gap={6} style={{ flexWrap: 'wrap', marginTop: 2 }}>
           {net != null && <T style={styles.dim}>Corrida {money(ride.fare_cents)}</T>}
           {Number(ride.surge_cents ?? 0) > 0 && (
-            <T style={[styles.dim, { color: colors.cta, fontFamily: fonts.semibold }]}>· ⚡ Dinâmica +{money(Number(ride.surge_cents))}</T>
+            <T style={[styles.dim, { color: colors.amber, fontFamily: fonts.semibold }]}>· ⚡ Dinâmica +{money(Number(ride.surge_cents))}</T>
           )}
-          {giro > 0 && <T style={[styles.dim, { color: colors.brandBright, fontFamily: fonts.semibold }]}>· +{money(giro)} Giro-Back</T>}
+          {GIROBACK_VISIVEL && giro > 0 && <T style={[styles.dim, { color: colors.brandBright, fontFamily: fonts.semibold }]}>· +{money(giro)} Giro-Back</T>}
+          {Number(ride.coin_used_cents ?? 0) > 0 && (
+            <T style={[styles.dim, { color: colors.brandBright, fontFamily: fonts.semibold }]}>
+              · passageiro paga {money(Number(ride.fare_cents) - Number(ride.coin_used_cents))} + {money(Number(ride.coin_used_cents))} em Velo Coin (no seu acerto)
+            </T>
+          )}
         </Row>
       </View>
 
@@ -131,7 +137,7 @@ export function OfferCard({
           <Ionicons name="person-circle-outline" size={18} color={colors.darkMuted} />
           {rating && (
             <T style={styles.light}>
-              <Ionicons name="star" size={12} color={colors.cta} /> {rating}
+              <Ionicons name="star" size={12} color={colors.star} /> {rating}
             </T>
           )}
           {rides != null && <T style={styles.light}>· {rides === 0 ? 'Primeira corrida na VELO' : `${rides} ${rides === 1 ? 'corrida' : 'corridas'}`}</T>}
@@ -164,7 +170,7 @@ export function OfferCard({
           </Row>
         )}
         <Row gap={10} style={{ alignItems: 'flex-start' }}>
-          <View style={[styles.dot, { backgroundColor: colors.cta, borderRadius: 2 }]} />
+          <View style={[styles.dot, { backgroundColor: colors.darkText, borderRadius: 2 }]} />
           <View style={{ flex: 1 }}>
             <T style={styles.leg}>
               {ride.est_minutes} min ({km(Number(ride.distance_km))}) de viagem

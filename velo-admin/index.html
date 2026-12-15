@@ -307,6 +307,7 @@
   <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="M12 8v4M12 16h.01"/></symbol>
   <symbol id="i-id" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M15 8h2M15 12h2M7 16h10"/></symbol>
   <symbol id="i-route" viewBox="0 0 24 24"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></symbol>
   <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
   <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></symbol>
   <symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></symbol>
@@ -394,6 +395,7 @@ where id = (select id from auth.users where email = 'SEU-EMAIL');</pre>
       <div class="navgrp">Pessoas</div>
       <a href="#motoristas" data-view="motoristas" data-label="Motoristas"><svg class="ic"><use href="#i-id"/></svg><span class="lbl">Motoristas</span><span id="pendCount" class="navbadge hidden" style="background:var(--amber);animation:none"></span></a>
       <a href="#selfies" data-view="selfies" data-label="Selfie do dia"><svg class="ic"><use href="#i-id"/></svg><span class="lbl">Selfie do dia</span><span id="selfieCount" class="navbadge hidden" style="background:var(--amber);animation:none"></span></a>
+      <a href="#fotos" data-view="fotos" data-label="Fotos de perfil"><svg class="ic"><use href="#i-camera"/></svg><span class="lbl">Fotos de perfil</span><span id="photoCount" class="navbadge hidden" style="background:var(--amber);animation:none"></span></a>
       <a href="#passageiros" data-view="passageiros" data-label="Passageiros"><svg class="ic"><use href="#i-users"/></svg><span class="lbl">Passageiros</span></a>
       <div class="navgrp">Financeiro</div>
       <a href="#acerto" data-view="acerto" data-label="Acerto semanal"><svg class="ic"><use href="#i-wallet"/></svg><span class="lbl">Acerto semanal</span></a>
@@ -525,6 +527,13 @@ where id = (select id from auth.users where email = 'SEU-EMAIL');</pre>
         </section>
       </div>
 
+      <div id="v-fotos" class="view hidden">
+        <section>
+          <h2><svg class="ic"><use href="#i-camera"/></svg>Fotos de perfil</h2>
+          <p class="small" style="margin-top:-6px">Motoristas e passageiros enviam a foto pelo Menu do app. Ela só aparece no app depois de aprovada aqui. Confira: rosto de frente, bem iluminado, sem óculos escuros, sem boné e sem outras pessoas. Ao recusar, o motivo aparece para a pessoa.</p>
+          <div id="photoList"></div>
+        </section>
+      </div>
       <div id="v-selfies" class="view hidden">
         <section>
           <h2><svg class="ic"><use href="#i-id"/></svg>Selfie do dia</h2>
@@ -670,6 +679,13 @@ where id = (select id from auth.users where email = 'SEU-EMAIL');</pre>
             <label>Ganho mínimo na semana para descontar (R$)<input name="carry_min_week_cents" type="number" min="0" step="0.01" data-money></label>
             <div class="form-actions"><button class="btn primary" type="submit">Salvar</button></div>
           </form>
+          <h3 style="margin:22px 0 6px">Velo Coin (pontos do passageiro)</h3>
+          <p class="small" style="margin-top:0">1 Velo Coin = R$ 0,01. Cada corrida concluída rende pontos; o passageiro usa os pontos para pagar parte das próximas corridas. O motorista recebe o valor dos pontos no acerto semanal.</p>
+          <form id="coinForm" class="form">
+            <label>Pontos por corrida (% do valor)<input name="earn" type="number" min="0" max="20" step="0.5"></label>
+            <label>Uso máximo por corrida (% do valor)<input name="max" type="number" min="0" max="100" step="5"></label>
+            <div class="form-actions"><button class="btn primary" type="submit">Salvar Velo Coin</button></div>
+          </form>
           <p class="small">A nova tarifa vale para os próximos pedidos. O Giro-Back novo vale para corridas finalizadas depois de salvar. Avise os motoristas com 7 dias de antecedência, como dizem os termos.</p>
         </section>
       </div>
@@ -715,7 +731,7 @@ const RIDE_COLOR = { requested: 'var(--amber)', accepted: 'var(--blue)', arrivin
 const LEVEL = { bronze: 'Bronze', prata: 'Prata', ouro: 'Ouro', diamante: 'Diamante' };
 const CAT = { oficina: 'Oficina', lava_jato: 'Lava-jato', locadora: 'Locadora', loja: 'Loja', alimentacao: 'Alimentação', outro: 'Outro' };
 const SUB = { active: 'Ativo', suspended: 'Suspenso', cancelled: 'Cancelado', finished: 'Quitado' };
-const VIEWS = ['geral', 'mapa', 'atendimento', 'sugestoes', 'alertas', 'selfies', 'motoristas', 'corridas', 'passageiros', 'acerto', 'carry', 'dinamica', 'tarifa'];
+const VIEWS = ['geral', 'mapa', 'atendimento', 'sugestoes', 'alertas', 'fotos', 'selfies', 'motoristas', 'corridas', 'passageiros', 'acerto', 'carry', 'dinamica', 'tarifa'];
 const GOAL = 50;
 
 let drivers = [], rides = [], pax = [], alerts = [], levels = {}, partners = [], plans = [], subs = [], statements = [], fare = null;
@@ -808,6 +824,8 @@ async function loadAll() {
   drivers = d.data || [];
   if (!cnhs.error) { const m = Object.fromEntries((cnhs.data || []).map((x) => [x.driver_id, x.cnh_number])); drivers.forEach((x) => { if (m[x.id] !== undefined) x.cnh_number = m[x.id]; }); }
   allRides = r.data || []; rides = allRides.filter((x) => !x.is_test); pax = p.data || []; fare = f.data || null;
+  fillCoin();
+  sb.rpc('admin_pending_photos').then(({ data: ph }) => { const n = (ph || []).length; $('photoCount').textContent = n; $('photoCount').classList.toggle('hidden', !n); });
   rides7d = w7.error ? rides : (w7.data || []).filter((x) => !x.is_test); /* se a consulta falhar, volta à base antiga em vez de zerar o gráfico */
   alerts = a.data || []; partners = pa.data || []; plans = pl.data || []; subs = su.data || []; statements = st.data || [];
   levels = Object.fromEntries((lv.data || []).map((x) => [x.driver_id, x]));
@@ -1104,6 +1122,16 @@ async function openDocs(driverId) {
     return;
   }
   const docs = data || [];
+  // Velo 37: tipo de cadastro (PF/MEI) e categorias que o motorista atende
+  const [bz, ct, rc] = await Promise.all([
+    sb.rpc('admin_driver_business'),
+    sb.rpc('admin_driver_categories'),
+    sb.from('ride_categories').select('code, name, active, sort').order('sort'),
+  ]);
+  const biz = (bz.data || []).find((x) => x.driver_id === driverId);
+  const myCats = ((ct.data || []).find((x) => x.driver_id === driverId)?.categories) || [];
+  const allCats = rc.data || [];
+  const fmtCnpj = (c) => String(c || '').replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5');
   const urls = {};
   await Promise.all(docs.map(async (x) => {
     const r = await sb.storage.from('driver-docs').createSignedUrl(x.file_path, 600);
@@ -1143,7 +1171,13 @@ async function openDocs(driverId) {
       ${info('Placa', v ? `<span class="plate">${esc(v.plate)}</span>` : '—')}
       ${info('Validade do CRLV', crlv?.expires_at ? esc(crlv.expires_at.split('-').reverse().join('/')) + ' ' + expiryTag(crlv.expires_at) : '—')}
       ${info('Nota', dv?.rating_count ? '★ ' + Number(dv.rating_avg).toFixed(2) + ` (${dv.rating_count})` : '—')}
-    </div>`;
+      ${info('Cadastro como', biz ? (biz.person_type === 'mei' ? `MEI · ${esc(fmtCnpj(biz.cnpj))}<div class="small">${esc(biz.business_name || '')}</div>` : 'Pessoa Física') : '—')}
+    </div>
+    ${allCats.length ? `<h4 style="margin:6px 0">Categorias que atende</h4>
+    <div id="catBox" style="display:flex;gap:10px 16px;flex-wrap:wrap;margin-bottom:8px">
+      ${allCats.map((c) => `<label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" value="${esc(c.code)}" ${myCats.includes(c.code) ? 'checked' : ''}> ${esc(c.name)}${c.active ? '' : ' (desligada)'}</label>`).join('')}
+    </div>
+    <div class="row-actions" style="margin-bottom:12px"><button class="btn" data-cats-save="${esc(driverId)}">Salvar categorias</button></div>` : ''}`;
   dlg.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
       <h3 style="margin:0">Motorista · ${esc(dv?.profile?.full_name || 'motorista')}</h3>
       <button class="btn" data-docs-close="1">Fechar</button></div>
@@ -1177,6 +1211,15 @@ document.addEventListener('click', async (e) => {
     return loadAll();
   }
   if (b.dataset.docsClose) { docsDialog().close(); return; }
+  if (b.dataset.catsSave) {
+    const cats = [...document.querySelectorAll('#catBox input:checked')].map((x) => x.value);
+    if (!cats.length) return toast('Marque pelo menos uma categoria.');
+    b.disabled = true;
+    const { error } = await sb.rpc('admin_set_driver_categories', { p_driver_id: b.dataset.catsSave, p_categories: cats });
+    b.disabled = false;
+    toast(error ? 'Erro: ' + error.message : 'Categorias salvas. O motorista já recebe chamadas delas.');
+    return;
+  }
   if (b.dataset.docOk || b.dataset.docNo) {
     const ok = Boolean(b.dataset.docOk);
     let note = null;
@@ -1376,6 +1419,55 @@ $('selfieMode').addEventListener('change', async (e) => {
   if (!error && fare) fare.daily_selfie_mode = e.target.value;
 });
 $('selfieDay').addEventListener('change', loadSelfies);
+
+/* ---------------- fotos de perfil (Velo 37) ---------------- */
+async function loadPhotos() {
+  const { data, error } = await sb.rpc('admin_pending_photos');
+  if (error) { $('photoList').innerHTML = `<p class="small">Rode no Supabase o SQL "Velo 37 - Foto, Velo Coin, PF-MEI e categorias". (${esc(error.message)})</p>`; return; }
+  const list = data || [];
+  $('photoCount').textContent = list.length; $('photoCount').classList.toggle('hidden', !list.length);
+  if (!list.length) { $('photoList').innerHTML = '<p class="small">Nenhuma foto aguardando aprovação.</p>'; return; }
+  const sign = async (path) => (path ? (await sb.storage.from('avatars').createSignedUrl(path, 600)).data?.signedUrl : null);
+  const rows = await Promise.all(list.map(async (x) => {
+    const [nova, atual] = await Promise.all([sign(x.pending_path), sign(x.current_path)]);
+    const img = (u, lb) => u ? `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="${lb}" style="width:120px;height:120px;object-fit:cover;border-radius:60px"></a><div class="small" style="text-align:center">${lb}</div>` : `<div class="small" style="width:120px;text-align:center">${lb}: sem foto</div>`;
+    return `<div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;padding:12px 0;border-top:1px solid var(--line,#eee)">
+      <div>${img(nova, 'Nova')}</div><div>${img(atual, 'Atual')}</div>
+      <div style="flex:1;min-width:180px"><b>${esc(x.name || 'Usuário')}</b> <span class="tag t-pending">${x.role === 'driver' ? 'Motorista' : 'Passageiro'}</span>
+        <div class="small">${esc(x.phone || '')} · enviada ${dt(x.sent_at)}</div>
+        <div class="row-actions" style="margin-top:8px"><button class="btn ok" data-photo-ok="${esc(x.user_id)}">Aprovar</button><button class="btn bad" data-photo-no="${esc(x.user_id)}">Recusar</button></div></div></div>`;
+  }));
+  $('photoList').innerHTML = rows.join('');
+}
+$('photoList').addEventListener('click', async (e) => {
+  const b = e.target.closest('button[data-photo-ok], button[data-photo-no]');
+  if (!b) return;
+  const ok = Boolean(b.dataset.photoOk);
+  let note = null;
+  if (!ok) { note = prompt('Motivo da recusa (a pessoa vê esta mensagem). Ex.: rosto cortado, foto escura, de óculos escuros:'); if (!note) return; }
+  b.disabled = true;
+  const { error } = await sb.rpc('admin_review_photo', { p_user: b.dataset.photoOk || b.dataset.photoNo, p_approve: ok, p_note: note });
+  if (error) { toast('Erro: ' + error.message); b.disabled = false; return; }
+  toast(ok ? 'Foto aprovada. Já aparece no app.' : 'Foto recusada. A pessoa vai ver o motivo.');
+  loadPhotos();
+});
+
+/* ---------------- Velo Coin (Velo 37) ---------------- */
+function fillCoin() {
+  const f = $('coinForm');
+  if (!fare || !f) return;
+  if (document.activeElement?.form !== f) {
+    f.earn.value = fare.velo_cash_pct ?? 2;
+    f.max.value = fare.coin_max_pct ?? 50;
+  }
+}
+$('coinForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = e.target;
+  const { error } = await sb.rpc('admin_set_coin_rules', { p_earn_pct: Number(f.earn.value), p_max_pct: Number(f.max.value) });
+  if (error) return toast('Erro: ' + error.message);
+  toast('Regras do Velo Coin salvas.'); loadAll();
+});
 
 /* ---------------- atendimento (Velo 22) ---------------- */
 let supThreads = [], supCurrent = null, supTimer = null;
@@ -1621,6 +1713,7 @@ function go(v) {
   if (v === 'mapa') openLiveMap(); else clearInterval(liveTimer);
   clearInterval(supTimer);
   if (v === 'sugestoes') loadSuggestions();
+  if (v === 'fotos') loadPhotos();
   if (v === 'acerto') loadDebts(true);
   if (v === 'atendimento') { loadSupport(); supTimer = setInterval(() => { if (!document.hidden) loadSupport(); }, 15000); }
 }

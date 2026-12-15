@@ -69,6 +69,8 @@ export interface Ride {
       Só é devolvido para a passageira, com a corrida aceita ou aguardando embarque. */
   verification_code?: string | null;
   verified_at?: string | null;
+  /** Velo 37: parte da corrida paga com Velo Coin (centavos) */
+  coin_used_cents?: number;
 }
 
 /** Retorno de get_active_ride(): corrida + dados da outra parte */
@@ -79,6 +81,8 @@ export interface ActiveRide extends Ride {
     // P0 (Velo 35): true quando o telefone veio mascarado — para a passageira,
     // o telefone real do motorista nunca chega ao app.
     phone_masked?: boolean;
+    /** Velo 37: foto aprovada pela gestão (caminho no armazenamento) */
+    photo_path?: string | null;
     lat: number | null;
     lng: number | null;
     rating: number;
@@ -86,7 +90,7 @@ export interface ActiveRide extends Ride {
     /** só vem para o passageiro, em corrida paga com Pix (Velo 19) */
     pix?: { type: 'cpf' | 'celular' | 'email' | 'aleatoria'; key: string; name: string | null } | null;
   };
-  passenger?: { name: string; phone: string | null; rating?: number; rating_count?: number };
+  passenger?: { name: string; phone: string | null; photo_path?: string | null; rating?: number; rating_count?: number };
 }
 
 export interface OpenRide {
@@ -116,6 +120,8 @@ export interface OpenRide {
   passenger_rides?: number | null;
   per_km_cents?: number | null;
   on_my_way?: boolean | null;
+  // list_open_rides_v6 (Velo 37): parte paga com Velo Coin
+  coin_used_cents?: number | null;
 }
 
 /** Zona da dinâmica (surge_map, Velo 14) */

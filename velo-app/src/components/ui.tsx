@@ -18,45 +18,55 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 /* ------------------------------------------------------------------ */
-/* Identidade oficial VELO (Design System — Pacote 35): base branca e  */
-/* texto preto, CORAL #FF5C39 como ação principal (o amarelo #FFD200  */
-/* foi aposentado no app), verde #007F5B para texto e #00CD95 só em   */
-/* logo/destaques. Fonte: só Inter, números tabulares em valores.     */
-/* Motion: fade 200ms, slide 300ms, máximo 400ms,                     */
-/* easing cubic-bezier(.16,1,.3,1) — nunca linear.                     */
+/* Identidade oficial VELO (Pacote 37): azul-marinho profundo + verde   */
+/* vivo, tirados do vídeo de referência aprovado pelo Riccardo.         */
+/*  - Verde #17D386: ação principal (botões, ficar online, aceitar).    */
+/*    Texto sobre o verde é azul-marinho (contraste alto).              */
+/*  - Azul-marinho #06103A / #020A2A: cartões escuros, destaques,       */
+/*    pílula de ganhos, cartão de chamada.                              */
+/*  - Verde #0B8A5C para texto sobre branco (contraste AA).             */
+/*  - Âmbar para atenção (dinheiro, saldo a acertar, semáforo) e        */
+/*    dourado só nas estrelas. Fonte: só Inter.                         */
+/* Motion: fade 200ms, slide 300ms, máximo 400ms,                       */
+/* easing cubic-bezier(.16,1,.3,1) — nunca linear.                      */
 /* ------------------------------------------------------------------ */
 
 export const colors = {
   bg: '#FFFFFF',
-  surface: '#F6F7F9',
-  surface2: '#EEF0F3',
-  border: '#E2E5EA',
-  text: '#111418',
-  muted: '#5C6573',
-  brand: '#007F5B', // verde VELO com contraste para texto sobre branco
-  brandBright: '#00CD95', // verde do logo (preenchimentos e marcadores)
-  cta: '#FF5C39', // Coral Energia: ação principal (Pacote 35 — o amarelo #FFD200 foi aposentado no app)
-  ctaText: '#FFFFFF', // texto sobre o coral
-  coral: '#FF5C39', // = colors.cta (Coral Energia, ação principal desde o Pacote 35)
-  ink: '#111418', // preto dos botões secundários fortes (estilo Uber)
+  surface: '#F5F7FB',
+  surface2: '#ECF0F7',
+  border: '#DFE4EE',
+  text: '#0B1230', // quase preto azulado
+  muted: '#5A6478',
+  brand: '#0B8A5C', // verde VELO para texto/ícones sobre branco
+  brandBright: '#17D386', // verde vivo da marca (preenchimentos e marcadores)
+  cta: '#17D386', // ação principal (Pacote 37: verde no lugar do coral)
+  ctaText: '#04103A', // texto sobre o verde
+  coral: '#17D386', // nome antigo mantido por compatibilidade: = colors.cta
+  navy: '#06103A', // azul-marinho da marca
+  navyDeep: '#020A2A', // fundo mais escuro (telas e cartões de destaque)
+  navyGlow: '#0B2B9C', // brilho azul (detalhes e gradientes)
+  ink: '#06103A', // botões secundários fortes e textos de destaque escuros
+  amber: '#F5A524', // atenção: dinheiro, saldo a acertar, semáforo amarelo
+  star: '#FFB800', // estrelas de avaliação
   danger: '#C62F2F',
   dangerBright: '#FF6B6B', // vermelho legível sobre fundo escuro (timer, semáforo)
   dangerBg: '#FDECEC', // fundo de alerta de erro
-  dangerDark: '#3A1212', // fundo escuro de pendência (Velo Cash)
-  warning: '#9A5B00',
-  warningBg: '#FFF6D6', // fundo de alerta de aviso
-  brandBg: '#E3F8F1', // fundo claro de confirmação / selo Pix
-  brandDark: '#0E3B2E', // verde escuro (selo Pix no card escuro)
-  ctaBg: '#FFE9E4', // fundo claro coral
-  ctaDark: '#5C1A0E', // coral escuro (selo Dinheiro no card escuro)
-  darkCard: '#14181D', // card escuro do motorista (offer-card)
-  darkSurface: '#242A31', // superfície escura (tags, botões sobre o mapa)
-  darkPanel: '#1D2228', // painel escuro (bloco do passageiro no offer-card)
-  darkMuted: '#9AA4B1', // texto secundário sobre fundo escuro
-  darkText: '#E6EAEF', // texto claro sobre fundo escuro
-  car: '#111418',
+  dangerDark: '#3A1212', // fundo escuro de pendência
+  warning: '#8A5300',
+  warningBg: '#FFF4DC', // fundo de alerta de aviso
+  brandBg: '#E1F8EE', // fundo claro de confirmação / selo Pix
+  brandDark: '#0B3B33', // verde escuro (selo Pix no cartão escuro)
+  ctaBg: '#E1F8EE', // fundo claro do verde
+  ctaDark: '#3D2A05', // âmbar escuro (selo Dinheiro no cartão escuro)
+  darkCard: '#081440', // cartão escuro (chamada do motorista)
+  darkSurface: '#13245A', // superfície escura (tags, botões sobre o mapa)
+  darkPanel: '#0E1C4D', // painel escuro (bloco do passageiro na chamada)
+  darkMuted: '#9DAAC8', // texto secundário sobre fundo escuro
+  darkText: '#E8EEFF', // texto claro sobre fundo escuro
+  car: '#06103A',
   // aliases usados pelo restante do app
-  accent: '#007F5B',
+  accent: '#0B8A5C',
   accentText: '#FFFFFF',
 };
 
@@ -416,10 +426,10 @@ export function Checkbox({ checked, onChange, children }: { checked: boolean; on
 type Tone = 'brand' | 'cta' | 'danger' | 'warning' | 'neutral' | 'info';
 const toneColors: Record<Tone, { bg: string; fg: string }> = {
   brand: { bg: colors.brandBg, fg: colors.brand },
-  cta: { bg: colors.ctaBg, fg: '#7A1F10' },
+  cta: { bg: colors.ctaBg, fg: colors.brand },
   danger: { bg: colors.dangerBg, fg: colors.danger },
   warning: { bg: colors.warningBg, fg: colors.warning },
-  info: { bg: '#E8EFFD', fg: '#1D4ED8' },
+  info: { bg: '#E6ECFF', fg: colors.navyGlow },
   neutral: { bg: colors.surface2, fg: colors.muted },
 };
 
@@ -578,9 +588,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   segmentText: { fontFamily: fonts.semibold, fontSize: 15, color: colors.muted },
-  choiceGrid: { flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingBottom: 12 },
+  choiceGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 16, paddingBottom: 12 },
   choiceCell: {
-    flex: 1,
+    flexBasis: '46%', // 2 por linha: cabe "Automático" sem cortar
+    flexGrow: 1,
     borderRadius: radius.md,
     borderWidth: 1.5,
     borderColor: colors.border,

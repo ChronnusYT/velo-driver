@@ -2,14 +2,24 @@ import { useCallback, useEffect, useState } from 'react';
 import { Alert, KeyboardAvoidingView, ScrollView, View } from 'react-native';
 
 import { MenuRow, MenuSection } from '@/components/menu-list';
-import { Avatar, Badge, Button, Input, Row, T, colors } from '@/components/ui';
+import { Avatar, Badge, Button, Input, Row, Segmented, T, colors } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
+import { formatCnpj, isValidCnpj, onlyDigits, type PersonType } from '@/lib/cnpj';
 import type { DriverSummary } from '@/lib/driver-summary';
 import { errorMessage, supabase } from '@/lib/supabase';
 
-const CAT_NAME: Record<string, string> = { carro: 'VELO Carro', premium: 'VELO Premium', moto: 'VELO Moto' };
+const CAT_NAME: Record<string, string> = {
+  carro: 'VELO Carro',
+  premium: 'VELO Premium',
+  moto: 'VELO Moto',
+  conforto: 'VELO Conforto',
+  xl: 'VELO XL',
+  pet: 'VELO Pet',
+  entrega_moto: 'VELO Entrega Moto',
+  entrega_carro: 'VELO Entrega Carro',
+};
 
-/** Perfil do motorista: dados da conta e telefone. */
+/** Perfil (motorista e passageiro): dados da conta, telefone e, no motorista, Pessoa Física ou MEI. */
 export default function Perfil() {
   const { session, profile } = useAuth();
   const isDriver = profile?.role === 'driver';
@@ -18,6 +28,11 @@ export default function Perfil() {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [busy, setBusy] = useState(false);
+  // motorista: Pessoa Física ou MEI (Velo 37)
+  const [ptype, setPtype] = useState<PersonType>('pf');
+  const [cnpj, setCnpj] = useState('');
+  const [bizName, setBizName] = useState('');
+  const [bizBusy, setBizBusy] = useState(false);
 
   const load = useCallback(async () => {
     if (!uid) return;
@@ -26,6 +41,15 @@ export default function Perfil() {
       supabase.from('profiles').select('full_name, phone').eq('id', uid).single(),
     ]);
     if (sum) setS(sum as DriverSummary);
+    if (isDriver) {
+      const { data: b } = await supabase.rpc('my_driver_business');
+      const biz = b as { person_type?: PersonType; cnpj?: string | null; business_name?: string | null } | null;
+      if (biz?.person_type) {
+        setPtype(biz.person_type);
+        setCnpj(biz.cnpj ? formatCnpj(biz.cnpj) : '');
+        setBizName(biz.business_name ?? '');
+      }
+    }
     const p = prof as { full_name: string; phone: string | null } | null;
     setName(p?.full_name ?? '');
     setPhone(p?.phone ?? '');
@@ -48,6 +72,22 @@ export default function Perfil() {
     load();
   }
 
+  async function saveBusiness() {
+    if (ptype === 'mei') {
+      if (!isValidCnpj(cnpj)) return Alert.alert('CNPJ inválido', 'Confira os 14 números do CNPJ do seu MEI.');
+      if (bizName.trim().length < 3) return Alert.alert('Informe o nome da empresa (razão social do MEI).');
+    }
+    setBizBusy(true);
+    const { error } = await supabase.rpc('set_driver_business', {
+      p_type: ptype,
+      p_cnpj: ptype === 'mei' ? onlyDigits(cnpj) : null,
+      p_name: ptype === 'mei' ? bizName.trim() : null,
+    });
+    setBizBusy(false);
+    if (error) return Alert.alert('Não foi possível salvar', errorMessage(error));
+    Alert.alert('Tipo de cadastro salvo', ptype === 'mei' ? 'Você agora é parceiro VELO como MEI.' : 'Você agora é parceiro VELO como Pessoa Física.');
+  }
+
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.surface }} behavior="padding" keyboardVerticalOffset={90}>
       <ScrollView contentContainerStyle={{ padding: 16, gap: 22, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
@@ -59,11 +99,9 @@ export default function Perfil() {
             {s?.status === 'pending' && <Badge label="Em análise" tone="warning" />}
             {s?.status === 'blocked' && <Badge label="Bloqueado" tone="danger" />}
           </Row>
-          {isDriver && (
-            <T v="caption" style={{ textAlign: 'center' }}>
-              A foto de perfil é enviada em Documentos › Foto de perfil.
-            </T>
-          )}
+          <T v="caption" style={{ textAlign: 'center' }}>
+            Para trocar a foto, toque na câmera no topo do Menu. A equipe VELO aprova antes de aparecer.
+          </T>
         </View>
 
         <MenuSection title="DADOS PESSOAIS">
@@ -73,6 +111,34 @@ export default function Perfil() {
             <Button title="Salvar" onPress={save} loading={busy} size="md" />
           </View>
         </MenuSection>
+
+        {isDriver && (
+          <MenuSection title="Tipo de cadastro" footer="Pessoa Física roda só com o CPF. MEI recebe no CNPJ do seu microempreendedor.">
+            <View style={{ padding: 14, gap: 12 }}>
+              <Segmented<PersonType>
+                value={ptype}
+                onChange={setPtype}
+                options={[
+                  { key: 'pf', label: 'Pessoa Física', icon: 'person-outline' },
+                  { key: 'mei', label: 'MEI', icon: 'briefcase-outline' },
+                ]}
+              />
+              {ptype === 'mei' && (
+                <>
+                  <Input
+                    label="CNPJ do MEI"
+                    value={cnpj}
+                    onChangeText={(v) => setCnpj(formatCnpj(v))}
+                    keyboardType="number-pad"
+                    placeholder="00.000.000/0000-00"
+                  />
+                  <Input label="Nome da empresa (razão social)" value={bizName} onChangeText={setBizName} autoCapitalize="words" />
+                </>
+              )}
+              <Button title="Salvar tipo de cadastro" onPress={saveBusiness} loading={bizBusy} size="md" variant="secondary" />
+            </View>
+          </MenuSection>
+        )}
 
         <MenuSection title="CONTA">
           <MenuRow icon="mail-outline" title="E-mail" subtitle={session?.user.email ?? '—'} last={!isDriver} />

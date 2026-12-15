@@ -4,22 +4,29 @@ import { Alert, KeyboardAvoidingView, Modal, Pressable, RefreshControl, ScrollVi
 
 import { MenuSection } from '@/components/menu-list';
 import { Badge, Button, Icon, Input, Row, T, colors, fonts, radius } from '@/components/ui';
-import { money } from '@/lib/format';
+import { coinsLabel, money } from '@/lib/format';
 import { errorMessage, supabase } from '@/lib/supabase';
 
 type Entry = { id: string; ride_id: string | null; amount_cents: number; kind: string; note: string | null; created_at: string };
 type Report = { ride_id: string; fare_cents: number; status: 'open' | 'disputed'; created_at: string; can_dispute: boolean };
 type Wallet = { balance_cents: number; pct: number; history: Entry[]; open_reports: Report[] };
 
-const KIND: Record<string, { label: string; icon: 'gift-outline' | 'alert-circle-outline' | 'checkmark-circle-outline' | 'refresh-circle-outline' | 'construct-outline' }> = {
-  cashback: { label: 'Velo Cash da corrida', icon: 'gift-outline' },
+type KindIcon = 'gift-outline' | 'alert-circle-outline' | 'checkmark-circle-outline' | 'refresh-circle-outline' | 'construct-outline' | 'car-outline';
+const KIND: Record<string, { label: string; icon: KindIcon }> = {
+  cashback: { label: 'Velo Coin ganho na corrida', icon: 'gift-outline' },
+  coin_payment: { label: 'Velo Coin usado numa corrida', icon: 'car-outline' },
+  coin_refund: { label: 'Velo Coin devolvido (corrida cancelada)', icon: 'refresh-circle-outline' },
   unpaid_charge: { label: 'Corrida em dinheiro não paga', icon: 'alert-circle-outline' },
   debt_payment: { label: 'Pagamento de pendência', icon: 'checkmark-circle-outline' },
   refund: { label: 'Estorno', icon: 'refresh-circle-outline' },
   admin: { label: 'Ajuste da equipe VELO', icon: 'construct-outline' },
 };
 
-/** Carteira Velo Cash do passageiro: saldo, pendências e extrato. */
+/**
+ * Velo Coin do passageiro (Pacote 37, no lugar do Velo Cash): pontos ganhos em
+ * cada corrida, usados para pagar parte das próximas. 1 Velo Coin = R$ 0,01.
+ * Pendências de corrida em dinheiro não paga continuam aparecendo em reais.
+ */
 export default function VeloCash() {
   const [w, setW] = useState<Wallet | null>(null);
   const [loading, setLoading] = useState(false);
@@ -27,9 +34,16 @@ export default function VeloCash() {
   const [dispute, setDispute] = useState<string | null>(null);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
+  const [maxPct, setMaxPct] = useState<number | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
+    supabase
+      .from('fare_settings')
+      .select('coin_max_pct')
+      .eq('id', 1)
+      .single()
+      .then(({ data }) => setMaxPct((data as { coin_max_pct?: number } | null)?.coin_max_pct ?? null));
     const { data, error } = await supabase.rpc('my_velo_cash');
     setLoading(false);
     setMissing(Boolean(error));
@@ -64,25 +78,53 @@ export default function VeloCash() {
       contentContainerStyle={{ padding: 16, gap: 20, paddingBottom: 40 }}
       refreshControl={<RefreshControl refreshing={loading} onRefresh={load} />}>
       <View style={[styles.card, debt && { backgroundColor: colors.dangerDark }]}>
-        <T v="overline" style={{ color: 'rgba(255,255,255,0.7)' }}>
-          {debt ? 'PENDÊNCIA' : 'SALDO VELO CASH'}
-        </T>
-        <T style={styles.balance}>{money(Math.abs(bal))}</T>
-        <T style={{ color: 'rgba(255,255,255,0.8)', fontSize: 13 }}>
+        <Row gap={8}>
+          <View style={styles.coin}>
+            <T style={styles.coinText}>V</T>
+          </View>
+          <T v="overline" style={{ color: 'rgba(255,255,255,0.75)' }}>
+            {debt ? 'PENDÊNCIA' : 'SEU SALDO VELO COIN'}
+          </T>
+        </Row>
+        <T style={styles.balance}>{debt ? money(-bal) : coinsLabel(bal)}</T>
+        <T style={{ color: 'rgba(255,255,255,0.85)', fontSize: 13 }}>
           {debt
             ? 'Regularize para voltar a pedir corridas.'
-            : `Você ganha ${String(w?.pct ?? 2).replace('.', ',')}% de cada corrida em Velo Cash.`}
+            : `Vale ${money(bal)} para pagar suas próximas corridas.`}
         </T>
       </View>
 
+      {!debt && (
+        <MenuSection title="Como funciona">
+          <View style={{ padding: 16, gap: 10 }}>
+            <Row gap={10} style={{ alignItems: 'flex-start' }}>
+              <Icon name="gift-outline" size={20} color={colors.brand} />
+              <T style={styles.howText}>
+                Cada corrida concluída rende {String(w?.pct ?? 2).replace('.', ',')}% do valor em Velo Coin. Ex.: corrida de R$ 15,00 = {Math.floor(1500 * (w?.pct ?? 2) / 100)} coins.
+              </T>
+            </Row>
+            <Row gap={10} style={{ alignItems: 'flex-start' }}>
+              <Icon name="car-outline" size={20} color={colors.brand} />
+              <T style={styles.howText}>
+                Ao pedir uma corrida, ligue &quot;Usar Velo Coin&quot;: você paga até {maxPct ?? 50}% da corrida com seus pontos e o resto em Pix ou dinheiro.
+              </T>
+            </Row>
+            <Row gap={10} style={{ alignItems: 'flex-start' }}>
+              <Icon name="swap-horizontal-outline" size={20} color={colors.brand} />
+              <T style={styles.howText}>1 Velo Coin = R$ 0,01. Se a corrida for cancelada, os pontos voltam para você.</T>
+            </Row>
+          </View>
+        </MenuSection>
+      )}
+
       {missing && (
         <T v="caption" style={{ textAlign: 'center' }}>
-          O Velo Cash ainda não foi ativado no servidor (SQL &quot;Velo 13&quot;).
+          Não foi possível carregar seus Velo Coins agora. Puxe para baixo para tentar de novo.
         </T>
       )}
 
       {debt && (
-        <MenuSection title="COMO REGULARIZAR">
+        <MenuSection title="Como regularizar">
           <View style={{ padding: 14, gap: 10 }}>
             <T style={{ fontSize: 14, lineHeight: 20 }}>
               1. Faça um Pix de {money(-bal)} para a VELO.{'\n'}2. Envie o comprovante para o suporte.{'\n'}3. A equipe confirma e sua conta é liberada. O valor vai para o motorista.
@@ -94,14 +136,14 @@ export default function VeloCash() {
               onPress={() => router.push({ pathname: '/seguranca', params: { aba: 'ajuda' } })}
             />
             <T v="caption" style={{ fontSize: 12 }}>
-              O Velo Cash das próximas corridas também abate a pendência automaticamente.
+              Os Velo Coins das próximas corridas também abatem a pendência automaticamente.
             </T>
           </View>
         </MenuSection>
       )}
 
       {(w?.open_reports ?? []).length > 0 && (
-        <MenuSection title="COBRANÇAS EM ABERTO">
+        <MenuSection title="Cobranças em aberto">
           {w!.open_reports.map((r, i) => (
             <View key={r.ride_id} style={[styles.row, i > 0 && styles.sep]}>
               <Icon name="alert-circle-outline" size={22} color={colors.danger} />
@@ -123,7 +165,7 @@ export default function VeloCash() {
         </MenuSection>
       )}
 
-      <MenuSection title="EXTRATO" footer={w && !w.history.length ? 'Seu Velo Cash aparece aqui depois da primeira corrida.' : undefined}>
+      <MenuSection title="Extrato" footer={w && !w.history.length ? 'Seus Velo Coins aparecem aqui depois da primeira corrida.' : undefined}>
         {(w?.history ?? []).map((e, i) => {
           const k = KIND[e.kind] ?? KIND.admin;
           const plus = e.amount_cents > 0;
@@ -138,7 +180,7 @@ export default function VeloCash() {
               </View>
               <T style={{ fontFamily: fonts.semibold, color: plus ? colors.brand : colors.danger }}>
                 {plus ? '+' : '−'}
-                {money(Math.abs(e.amount_cents))}
+                {e.kind === 'unpaid_charge' || e.kind === 'debt_payment' ? money(Math.abs(e.amount_cents)) : coinsLabel(Math.abs(e.amount_cents))}
               </T>
             </View>
           );
@@ -164,8 +206,11 @@ export default function VeloCash() {
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: colors.ink, borderRadius: radius.lg, padding: 20, gap: 6 },
-  balance: { fontFamily: fonts.display, fontSize: 36, lineHeight: 42, color: '#FFFFFF' },
+  card: { backgroundColor: colors.navy, borderRadius: radius.lg, padding: 20, gap: 8 },
+  balance: { fontFamily: fonts.display, fontSize: 32, lineHeight: 40, color: '#FFFFFF', fontVariant: ['tabular-nums'] },
+  coin: { width: 26, height: 26, borderRadius: 13, backgroundColor: colors.cta, alignItems: 'center', justifyContent: 'center' },
+  coinText: { fontFamily: fonts.display, fontSize: 14, color: colors.ctaText },
+  howText: { flex: 1, fontSize: 14, lineHeight: 20, color: colors.text },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 12, backgroundColor: colors.bg },
   sep: { borderTopWidth: 1, borderTopColor: colors.border },
   backdrop: { flex: 1, backgroundColor: 'rgba(17,20,24,0.45)', justifyContent: 'center', padding: 24 },

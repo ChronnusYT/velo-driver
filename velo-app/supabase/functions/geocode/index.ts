@@ -185,7 +185,7 @@ Deno.serve(async (req: Request) => {
   });
   if (!who.ok) return json({ error: "Sessão inválida, faça login de novo" }, 401);
 
-  let body: { q?: string; lat?: number; lng?: number; route?: { from?: unknown; to?: unknown } };
+  let body: { q?: string; near?: unknown; lat?: number; lng?: number; route?: { from?: unknown; to?: unknown } };
   try {
     body = await req.json();
   } catch {
@@ -203,19 +203,28 @@ Deno.serve(async (req: Request) => {
     if (typeof body.q === "string") {
       const q = body.q.trim().slice(0, 200);
       if (q.length < 3) return json({ results: [] });
-      const url = `${BASE}/autocomplete?key=${KEY}&q=${encodeURIComponent(q)}` +
-        `&countrycodes=br&limit=6&accept-language=pt&format=json`;
-      const r = await fetch(url);
-      if (r.status === 404) return json({ results: [] });
-      if (!r.ok) return json({ error: `Falha na busca (${r.status})` }, 502);
-      const data = (await r.json()) as LiqPlace[];
-      return json({
-        results: data.map((p) => ({
-          lat: Number(p.lat),
-          lng: Number(p.lon),
-          address: p.display_name,
-        })),
-      });
+      const base = `${BASE}/autocomplete?key=${KEY}&q=${encodeURIComponent(q)}` +
+        `&countrycodes=br&limit=8&accept-language=pt&format=json`;
+      // Pacote 37: com a posição de quem busca, procura primeiro na região
+      // (caixa de ~1,6° ≈ 180 km, o estado/cidade da pessoa) e só depois no Brasil.
+      const near = isPt(body.near) ? (body.near as Pt) : null;
+      const ask = async (url: string): Promise<LiqPlace[] | null> => {
+        const r = await fetch(url);
+        if (r.status === 404) return [];
+        if (!r.ok) return null;
+        return (await r.json()) as LiqPlace[];
+      };
+      let data: LiqPlace[] | null = null;
+      if (near) {
+        const d = 1.6;
+        const box = `${near.lng - d},${near.lat + d},${near.lng + d},${near.lat - d}`;
+        data = await ask(`${base}&viewbox=${box}&bounded=1`);
+      }
+      if (!data || data.length === 0) data = await ask(base);
+      if (data === null) return json({ error: "Falha na busca" }, 502);
+      let results = data.map((p) => ({ lat: Number(p.lat), lng: Number(p.lon), address: p.display_name }));
+      if (near) results = results.sort((a, b) => meters(near, a) - meters(near, b));
+      return json({ results: results.slice(0, 6) });
     }
 
     if (typeof body.lat === "number" && typeof body.lng === "number") {

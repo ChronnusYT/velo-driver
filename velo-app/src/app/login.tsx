@@ -77,7 +77,7 @@ export default function Login() {
             <Row gap={8} style={{ flexWrap: "wrap" }}>
               <Badge label="Preço antes de pedir" tone="brand" icon="pricetag-outline" />
               <Badge label="Pix ou dinheiro" tone="neutral" icon="wallet-outline" />
-              <Badge label="Velo Cash 2%" tone="cta" icon="gift-outline" />
+              <Badge label="Ganhe Velo Coin" tone="cta" icon="gift-outline" />
             </Row>
           </View>
 

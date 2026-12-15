@@ -6,10 +6,10 @@ import { Icon, T, colors, fonts, radius, type IconName } from './ui';
 /** Bloco de opções com título, no estilo dos menus de Uber/99. */
 export function MenuSection({ title, children, footer }: { title?: string; children: ReactNode; footer?: string }) {
   return (
-    <View style={{ gap: 6 }}>
+    <View style={{ gap: 8 }}>
       {title && (
-        <T v="overline" style={{ paddingHorizontal: 4 }}>
-          {title}
+        <T v="overline" style={{ paddingHorizontal: 6 }}>
+          {title.toUpperCase()}
         </T>
       )}
       <View style={styles.box}>{children}</View>
@@ -53,7 +53,7 @@ export function MenuRow({
       <View style={{ flex: 1 }}>
         <T style={[styles.title, danger && { color: colors.danger }]}>{title}</T>
         {subtitle ? (
-          <T v="caption" numberOfLines={2} style={{ fontSize: 13 }}>
+          <T v="caption" numberOfLines={2} style={{ fontSize: 13, marginTop: 2 }}>
             {subtitle}
           </T>
         ) : null}
@@ -127,7 +127,7 @@ export function ChoiceGrid<K extends string>({
             accessibilityLabel={o.hint ? `${o.label}. ${o.hint}` : o.label}
             style={[styles.choice, on && styles.choiceOn]}>
             <View style={[styles.swatch, { backgroundColor: o.swatch ?? colors.surface2 }]}>
-              <Icon name={o.icon} size={22} color={o.swatch && o.swatch !== '#FFFFFF' && o.swatch !== '#EEF2F5' ? '#FFFFFF' : colors.text} />
+              <Icon name={o.icon} size={22} color={o.swatch && o.swatch !== '#FFFFFF' && o.swatch !== '#EEF2F5' && o.swatch !== '#8FA0C2' ? '#FFFFFF' : colors.text} />
             </View>
             <T style={[styles.title, { fontSize: 14 }]}>{o.label}</T>
             {o.hint && (
@@ -144,9 +144,9 @@ export function ChoiceGrid<K extends string>({
 
 const styles = StyleSheet.create({
   box: { backgroundColor: colors.bg, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 12, minHeight: 60 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, paddingVertical: 14, minHeight: 66 },
   sep: { borderBottomWidth: 1, borderBottomColor: colors.border },
-  icon: { width: 38, height: 38, borderRadius: 12, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
+  icon: { width: 40, height: 40, borderRadius: 12, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
   title: { fontFamily: fonts.semibold, fontSize: 15, color: colors.text },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, padding: 12 },
   choice: {

@@ -1,3 +1,6 @@
+import { GIROBACK_VISIVEL } from '@/lib/features';
+import { scheduleMaintenanceReminders } from '@/lib/maintenance';
+import KvStorage from 'expo-sqlite/kv-store';
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import * as Location from "expo-location";
 import * as Notifications from "expo-notifications";
@@ -81,7 +84,44 @@ const nextAction: Record<
   in_progress: { title: "Finalizar corrida", icon: "flag" },
 };
 
+/**
+ * Taxímetro Giro-Back: OCULTO no piloto (Pacote 37, pedido do Riccardo).
+ * Aparece como "em construção" em Velo Benefícios; para liberar depois do
+ * piloto, troque para true.
+ */
+const TAXIMETRO_LIBERADO = GIROBACK_VISIVEL;
+
 export default function DriverHome() {
+  // Velo 37: tipo de cadastro (PF/MEI) escolhido no cadastro é gravado no
+  // primeiro acesso, caso o cadastro tenha exigido confirmar o e-mail antes.
+  const { session: bizSession } = useAuth();
+  useEffect(() => {
+    const meta = bizSession?.user.user_metadata as { person_type?: string; cnpj?: string; business_name?: string } | undefined;
+    const uidBiz = bizSession?.user.id;
+    if (!uidBiz || meta?.person_type !== 'mei' || !meta.cnpj) return;
+    const flag = `velo.biz.applied.${uidBiz}`;
+    try {
+      if (KvStorage.getItemSync(flag)) return; // só uma vez: depois quem manda é o Perfil
+    } catch {
+      return;
+    }
+    supabase.rpc('my_driver_business').then(async ({ data, error }) => {
+      if (error) return;
+      if ((data as { person_type?: string } | null)?.person_type !== 'mei') {
+        const { error: e2 } = await supabase.rpc('set_driver_business', { p_type: 'mei', p_cnpj: meta.cnpj, p_name: meta.business_name ?? '' });
+        if (e2) return;
+      }
+      try {
+        KvStorage.setItemSync(flag, '1');
+      } catch {
+        // sem armazenamento: tenta de novo no próximo acesso
+      }
+    });
+  }, [bizSession?.user.id, bizSession?.user.user_metadata]);
+  // Velo 37: lembretes diários de manutenção (óleo, pneus, revisão) — reagenda ao abrir
+  useEffect(() => {
+    if (bizSession?.user.id) scheduleMaintenanceReminders(bizSession.user.id);
+  }, [bizSession?.user.id]);
   const { session, signOut } = useAuth();
   const uid = session?.user.id;
   const [driver, setDriver] = useState<Driver | null>(null);
@@ -542,7 +582,8 @@ function DriverWork({
     let pending: ReturnType<typeof setTimeout> | null = null;
     const load = async () => {
       // v3 (Velo 14) traz dinâmica; reservas para o servidor antigo
-      let { data, error } = await supabase.rpc("list_open_rides_v5");
+      let { data, error } = await supabase.rpc("list_open_rides_v6");
+      if (error) ({ data, error } = await supabase.rpc("list_open_rides_v5"));
       if (error) ({ data, error } = await supabase.rpc("list_open_rides_v4"));
       if (error) ({ data, error } = await supabase.rpc("list_open_rides_v3"));
       if (error) ({ data, error } = await supabase.rpc("list_open_rides_v2"));
@@ -735,7 +776,7 @@ function DriverWork({
   function reportUnpaid(rideId: string) {
     Alert.alert(
       "O passageiro não pagou?",
-      "O valor será cobrado do Velo Cash do passageiro e repassado a você no acerto semanal. A comissão desta corrida não será cobrada. Avisos falsos bloqueiam sua conta.",
+      "O valor será cobrado do saldo Velo Coin do passageiro e repassado a você no acerto semanal. A comissão desta corrida não será cobrada. Avisos falsos bloqueiam sua conta.",
       [
         { text: "Voltar", style: "cancel" },
         {
@@ -1058,7 +1099,8 @@ function DriverWork({
                 <Row gap={10}>
                   <Icon name={finishedRide.payment_method === "pix" ? "qr-code-outline" : "cash-outline"} size={24} color={colors.text} />
                   <T v="strong" style={{ flex: 1 }}>
-                    Recebeu {money(finishedRide.fare_cents)} {finishedRide.payment_method === "pix" ? "no Pix" : "em dinheiro"}?
+                    Recebeu {money(finishedRide.fare_cents - Number(finishedRide.coin_used_cents ?? 0))} {finishedRide.payment_method === "pix" ? "no Pix" : "em dinheiro"}?
+                    {Number(finishedRide.coin_used_cents ?? 0) > 0 ? ` (+ ${money(Number(finishedRide.coin_used_cents))} em Velo Coin no acerto)` : ""}
                   </T>
                 </Row>
                 <Row>
@@ -1201,7 +1243,7 @@ function DriverWork({
               </Card>
             )}
 
-            {ride.status === "in_progress" && <GiroBackMeter ride={ride} />}
+            {TAXIMETRO_LIBERADO && ride.status === "in_progress" && <GiroBackMeter ride={ride} />}
 
             {safetyAlert && (
               <Card style={{ gap: 6, borderColor: colors.warning }}>

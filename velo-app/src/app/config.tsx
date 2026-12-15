@@ -1,3 +1,4 @@
+import { GIROBACK_VISIVEL } from '@/lib/features';
 import * as Speech from 'expo-speech';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -32,7 +33,7 @@ function voiceLabel(v: Speech.Voice, i: number) {
   return `Voz ${i + 1}${kind ? ` ${kind}` : ''}${net}`;
 }
 
-const MAP_NAME = { velo: 'VELO claro', noite: 'Noite', padrao: 'Colorido' } as const;
+const MAP_NAME = { auto: 'automático', velo: 'claro', noite: 'noturno', padrao: 'colorido' } as const;
 
 /**
  * Configuração: grupos retráteis por perfil (antes, uma lista longa de seções).
@@ -258,8 +259,9 @@ export default function Config() {
               value={s.mapType}
               onChange={(k) => updateSettings({ mapType: k })}
               options={[
-                { key: 'velo', label: 'VELO', icon: 'map-outline', swatch: '#EEF2F5', hint: 'Claro e limpo' },
-                { key: 'noite', label: 'Noite', icon: 'moon', swatch: '#1D2430', hint: 'Escuro, cansa menos a vista' },
+                { key: 'auto', label: 'Automático', icon: 'contrast-outline', swatch: '#8FA0C2', hint: 'Claro de dia, noturno das 18h às 6h' },
+                { key: 'velo', label: 'Claro', icon: 'sunny-outline', swatch: '#EEF2F5', hint: 'Sempre claro e limpo' },
+                { key: 'noite', label: 'Noturno', icon: 'moon', swatch: '#45516E', hint: 'Azulado, cansa menos a vista' },
                 { key: 'padrao', label: 'Colorido', icon: 'navigate-outline', swatch: '#FFFFFF', hint: 'Com lojas e pontos' },
               ]}
             />
@@ -321,10 +323,10 @@ export default function Config() {
 
           <AccordionGroup icon="wallet-outline" title="Recebimento" subtitle="Chave Pix, ganhos e acerto semanal">
             <MenuRow icon="qr-code-outline" title="Chave Pix para receber" subtitle="Corridas em Pix caem direto na sua conta" onPress={() => router.push('/pix')} />
-            <MenuRow icon="wallet-outline" title="Ganhos e acerto semanal" subtitle="Hoje, semana e Giro-Back" onPress={() => router.push('/ganhos')} />
+            <MenuRow icon="wallet-outline" title="Ganhos e acerto semanal" subtitle="Hoje, semana e acerto" onPress={() => router.push('/ganhos')} />
             <MenuRow icon="receipt-outline" title="Acerto com a VELO" subtitle="Quanto falta acertar e Pix para pagar" onPress={() => router.push('/acerto')} />
             <GroupLabel>Painel de ganhos</GroupLabel>
-            {EARNINGS_CARDS.map((c, i) => {
+            {EARNINGS_CARDS.filter((c) => GIROBACK_VISIVEL || c.key !== 'giro').map((c, i, arr) => {
               const on = s.earningsCards.includes(c.key);
               return (
                 <ToggleRow
@@ -333,7 +335,7 @@ export default function Config() {
                   title={c.title}
                   subtitle={c.subtitle}
                   value={on}
-                  last={i === EARNINGS_CARDS.length - 1}
+                  last={i === arr.length - 1}
                   onChange={(v) => {
                     const next = v
                       ? EARNINGS_CARDS.map((x) => x.key).filter((k) => k === c.key || s.earningsCards.includes(k))
