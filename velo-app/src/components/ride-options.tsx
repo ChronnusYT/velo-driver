@@ -129,7 +129,7 @@ function CategoryRow({ f, on, best, fastest, onPress }: { f: FareRow; on: boolea
           {sub}
         </T>
         {!!f.description && f.active && !f.unavailable && (
-          <T v="caption" style={{ fontSize: 11.5, color: '#8A93A6' }} numberOfLines={1}>
+          <T v="caption" style={{ fontSize: 11.5, color: '#8A93A6' }} numberOfLines={2}>
             {f.description}
           </T>
         )}
@@ -163,7 +163,7 @@ function CategoryRow({ f, on, best, fastest, onPress }: { f: FareRow; on: boolea
 
 /** Lista de categorias em grupos. `only` mostra só alguns grupos (painel fechado). */
 export function CategoryGroups({
-  fares,
+  fares: allFares,
   selected,
   onSelect,
   part,
@@ -174,13 +174,16 @@ export function CategoryGroups({
   /** 'top' = só Recomendações (painel fechado); 'rest' = os outros grupos */
   part: 'top' | 'rest' | 'all';
 }) {
-  const usable = fares.filter((f) => f.active && !f.unavailable);
+  // Pacote 43: categoria desativada no painel não aparece (antes: "Em breve")
+  const fares = allFares.filter((f) => f.active);
+  const usable = fares.filter((f) => !f.unavailable);
   const best = usable.length > 1 ? usable.reduce((a, b) => (b.fare_cents < a.fare_cents ? b : a)).category : null;
   const withEta = usable.filter((f) => f.eta_minutes != null);
   const fastestCode =
     withEta.length > 1 ? withEta.reduce((a, b) => (Number(b.eta_minutes) < Number(a.eta_minutes) ? b : a)).category : null;
   const fastest = fastestCode === best ? null : fastestCode;
 
+  // Pacote 43: categoria desativada no painel não aparece (antes: "Em breve")
   const known = new Set(GROUPS.flatMap((g) => g.codes));
   const groups = [...GROUPS, { title: 'Outras', codes: fares.filter((f) => !known.has(f.category)).map((f) => f.category) }]
     .map((g, i) => ({ ...g, i, rows: g.codes.map((c) => fares.find((f) => f.category === c)).filter((f): f is FareRow => !!f) }))
@@ -302,15 +305,6 @@ export function PaymentBar({
                   </Pressable>
                 );
               })}
-              <View style={[styles.payRow, styles.sep, { opacity: 0.55 }]}>
-                <Icon name="add-circle-outline" size={22} color="#0A1F44" />
-                <View style={{ flex: 1 }}>
-                  <T style={{ fontFamily: fonts.semibold, fontSize: 15 }}>Cartão cadastrado no app</T>
-                  <T v="caption" style={{ fontSize: 12 }}>
-                    Em breve
-                  </T>
-                </View>
-              </View>
             </View>
           </Pressable>
         </Pressable>

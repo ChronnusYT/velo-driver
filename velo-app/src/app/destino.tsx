@@ -195,19 +195,7 @@ export default function Destino() {
           <T style={styles.title}>{saveAs ? (saveAs === 'home' ? 'Endereço da sua casa' : 'Endereço do trabalho') : 'Planeje sua próxima viagem'}</T>
         </View>
 
-        {!saveAs && (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} style={{ flexGrow: 0 }}>
-            <Pressable style={styles.chip} onPress={() => Alert.alert('Agendar corrida', 'Agendar para mais tarde chega em breve. Por enquanto, a corrida é pedida agora.')}>
-              <T style={styles.chipTxt}>Ir agora</T>
-              <Icon name="chevron-down" size={16} color={colors.text} />
-            </Pressable>
-            <Pressable style={styles.chip} onPress={() => Alert.alert('Para outra pessoa', 'Pedir corrida para outra pessoa chega em breve.')}>
-              <Icon name="person" size={16} color={colors.text} />
-              <T style={styles.chipTxt}>Para mim</T>
-              <Icon name="chevron-down" size={16} color={colors.text} />
-            </Pressable>
-          </ScrollView>
-        )}
+        {/* Pacote 43: saíram os botões "Ir agora" e "Para mim", que só avisavam "chega em breve" */}
 
         <View style={styles.boxRow}>
           <View style={styles.box}>

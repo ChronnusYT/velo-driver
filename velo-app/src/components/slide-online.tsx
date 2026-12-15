@@ -25,10 +25,13 @@ const TRACK_H = 68;
 export function SlideToOnline({
   onGoOnline,
   busy,
+  busyLabel,
   disabled,
 }: {
   onGoOnline: () => void;
   busy?: boolean;
+  /** etapa atual (Pacote 43): "Localizando…", "Conectando…" */
+  busyLabel?: string;
   disabled?: boolean;
 }) {
   const [trackW, setTrackW] = useState(0);
@@ -89,7 +92,7 @@ export function SlideToOnline({
         if (!busy && !disabled) onGoOnline();
       }}>
       <Animated.View style={[styles.fill, { width: fillW }]} />
-      <T style={styles.label}>{busy ? 'Ligando…' : 'Deslize para ficar online'}</T>
+      <T style={styles.label}>{busy ? (busyLabel ?? 'Ficando online…') : 'Deslize para ficar online'}</T>
       <Animated.View
         {...pan.panHandlers}
         style={[styles.thumb, { transform: [{ translateX: x }] }]}>

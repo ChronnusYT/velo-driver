@@ -53,7 +53,7 @@ export function MenuRow({
       <View style={{ flex: 1 }}>
         <T style={[styles.title, danger && { color: colors.danger }]}>{title}</T>
         {subtitle ? (
-          <T v="caption" numberOfLines={1} style={{ fontSize: 12.5, lineHeight: 17, marginTop: 1 }}>
+          <T v="caption" numberOfLines={2} style={{ fontSize: 12.5, lineHeight: 17, marginTop: 1 }}>
             {subtitle}
           </T>
         ) : null}

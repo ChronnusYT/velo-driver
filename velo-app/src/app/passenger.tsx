@@ -513,7 +513,7 @@ export default function PassengerHome() {
         onVisibleHeight={setSheetVisible}
         expandWhen={ride?.status ?? null}
         more={
-          choosing && fareRows.some((f) => !["carro", "moto"].includes(f.category)) ? (
+          choosing && fareRows.some((f) => f.active && !["carro", "moto"].includes(f.category)) ? (
             <CategoryGroups fares={fareRows} selected={category} onSelect={setCategory} part="rest" />
           ) : undefined
         }

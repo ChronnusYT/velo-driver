@@ -134,7 +134,7 @@ export default function DriverMenu() {
           onPress={() => router.push('/manutencao')}
         />
         <MenuRow icon="construct-outline" title="Velo Carry" subtitle="Peças e serviços parcelados no acerto" onPress={() => router.push('/carry')} />
-        <MenuRow icon="gift-outline" title="Velo Benefícios" subtitle="Novidades para motoristas, em breve" onPress={() => router.push('/beneficios')} last />
+        <MenuRow icon="gift-outline" title="Velo Benefícios" subtitle="Vantagens para motoristas parceiros" onPress={() => router.push('/beneficios')} last />
       </MenuSection>
 
       <MenuSection>
