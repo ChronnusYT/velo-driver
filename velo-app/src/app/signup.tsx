@@ -51,17 +51,17 @@ function Stepper({ labels, current }: { labels: string[]; current: number }) {
                   width: 32,
                   height: 32,
                   borderRadius: 16,
-                  backgroundColor: on ? colors.cta : colors.surface2,
+                  backgroundColor: on ? colors.cta : colors.darkSurface,
                   alignItems: "center",
                   justifyContent: "center",
                 }}>
-                <T style={{ color: on ? "#FFFFFF" : colors.muted, fontFamily: fonts.bold, fontSize: 14 }}>{n}</T>
+                <T style={{ color: on ? colors.ctaText : colors.darkMuted, fontFamily: fonts.bold, fontSize: 14 }}>{n}</T>
               </View>
               <T
                 style={{
                   fontSize: 12,
                   fontFamily: on ? fonts.semibold : fonts.medium,
-                  color: on ? colors.text : colors.muted,
+                  color: on ? '#FFFFFF' : colors.darkMuted,
                   textAlign: "center",
                 }}>
                 {label}
@@ -154,7 +154,7 @@ export default function Signup() {
   }
 
   return (
-    <Screen edges={["bottom"]}>
+    <Screen edges={["bottom"]} variant="navy">
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <ScrollView
           contentContainerStyle={{ padding: 16, gap: 16 }}
@@ -176,6 +176,7 @@ export default function Signup() {
             </T>
           </View>
 
+          <Card style={{ gap: 16 }}>
           <Segmented<Role>
             value={role}
             onChange={setRole}
@@ -323,6 +324,7 @@ export default function Signup() {
               onPress={() => router.replace("/login")}
             />
           </Row>
+          </Card>
         </ScrollView>
       </KeyboardAvoidingView>
     </Screen>

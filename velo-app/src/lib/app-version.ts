@@ -14,10 +14,14 @@
  *   tela inicial do passageiro (e do motorista), telas de login, recuperação
  *   (3 etapas visuais), cadastro e destino redesenhadas no visual do
  *   protótipo, e trava de 150 km: destino fora da área não mostra preço.
+ *   Pacote 37: cores azul + verde, foto aprovada, Velo Coin, PF/MEI,
+ *   planejamento de ganhos, manutenção, novas categorias, Giro-Back oculto.
+ *   Pacote 38: fundo azul VELO com linhas de rota brancas na abertura, login,
+ *   cadastro e recuperar senha, e topo azul nas telas do Menu.
  */
 import Constants from 'expo-constants';
 
-export const PACOTE = 37;
+export const PACOTE = 38;
 export const VERSAO = Constants.expoConfig?.version ?? '1.0.0';
 
 type UpdatesModule = typeof import('expo-updates');

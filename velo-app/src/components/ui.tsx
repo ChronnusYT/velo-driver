@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import type { ComponentProps, ReactNode } from 'react';
-import { useState } from 'react';
+import { createContext, useContext, useState } from 'react';
 import {
   ActivityIndicator,
   Easing,
@@ -92,6 +92,32 @@ export function Icon({ name, size = 20, color = colors.text }: { name: IconName;
   return <Ionicons name={name} size={size} color={color} />;
 }
 
+/* ------------------- Fundo azul VELO (Pacote 38) -------------------- */
+
+/** Cor de base do fundo azul (aparece enquanto a imagem carrega). */
+export const navyBase = '#10182A';
+const NAVY_BG = require('../../assets/images/fundo-velo.jpg');
+
+/**
+ * Dentro de uma tela azul (Screen variant="navy") os textos <T> ficam claros
+ * sozinhos. Card e Sheet voltam para o padrão (fundo branco, texto escuro).
+ */
+const OnNavy = createContext(false);
+
+/** Fundo azul-marinho com linhas de rota brancas. Ocupa todo o espaço do pai. */
+export function NavyBackdrop() {
+  return (
+    <Image
+      source={NAVY_BG}
+      style={StyleSheet.absoluteFill}
+      contentFit="cover"
+      contentPosition="top"
+      accessible={false}
+      pointerEvents="none"
+    />
+  );
+}
+
 /* ---------------------------- Texto -------------------------------- */
 
 type TVariant = 'display' | 'title' | 'h2' | 'body' | 'strong' | 'caption' | 'overline' | 'money';
@@ -118,8 +144,10 @@ export function T({
   children: ReactNode;
   numberOfLines?: number;
 }) {
+  const navy = useContext(OnNavy);
+  const auto = navy ? { color: v === 'caption' || v === 'overline' ? colors.darkMuted : '#FFFFFF' } : null;
   return (
-    <Text style={[tStyles[v], style]} numberOfLines={numberOfLines}>
+    <Text style={[tStyles[v], auto, style]} numberOfLines={numberOfLines}>
       {children}
     </Text>
   );
@@ -144,11 +172,24 @@ export function Screen({
   children,
   style,
   edges = ['top', 'bottom'],
+  variant = 'light',
 }: {
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
   edges?: ('top' | 'bottom' | 'left' | 'right')[];
+  /** 'navy' = fundo azul VELO com detalhes brancos (telas de entrada). */
+  variant?: 'light' | 'navy';
 }) {
+  if (variant === 'navy') {
+    return (
+      <View style={{ flex: 1, backgroundColor: navyBase }}>
+        <NavyBackdrop />
+        <SafeAreaView edges={edges} style={[{ flex: 1 }, style]}>
+          <OnNavy.Provider value>{children}</OnNavy.Provider>
+        </SafeAreaView>
+      </View>
+    );
+  }
   return (
     <SafeAreaView edges={edges} style={[{ flex: 1, backgroundColor: colors.bg }, style]}>
       {children}
@@ -161,7 +202,11 @@ export function Row({ children, style, gap = 8 }: { children: ReactNode; style?:
 }
 
 export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
-  return <View style={[styles.card, style]}>{children}</View>;
+  return (
+    <View style={[styles.card, style]}>
+      <OnNavy.Provider value={false}>{children}</OnNavy.Provider>
+    </View>
+  );
 }
 
 /** Painel inferior sobre o mapa, com alça. */
@@ -182,12 +227,13 @@ export function Divider() {
 
 const LOGO_FULL = require('../../assets/images/logo-full-dark.png');
 const LOGO_MARK = require('../../assets/images/logo-mark.png');
+const LOGO_FULL_LIGHT = require('../../assets/images/logo-full.png'); // letras brancas, para o fundo azul
 
-export function Logo({ height = 40, mark = false }: { height?: number; mark?: boolean }) {
+export function Logo({ height = 40, mark = false, light = false }: { height?: number; mark?: boolean; light?: boolean }) {
   const ratio = mark ? 438 / 458 : 1524 / 458;
   return (
     <Image
-      source={mark ? LOGO_MARK : LOGO_FULL}
+      source={mark ? LOGO_MARK : light ? LOGO_FULL_LIGHT : LOGO_FULL}
       style={{ height, width: height * ratio }}
       contentFit="contain"
       accessibilityLabel="VELO"
@@ -515,9 +561,10 @@ export function RideSteps({ status }: { status: string }) {
 
 export function Loading() {
   return (
-    <View style={{ flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center', gap: 24 }}>
-      <Logo height={56} />
-      <ActivityIndicator color={colors.brand} />
+    <View style={{ flex: 1, backgroundColor: navyBase, alignItems: 'center', justifyContent: 'center', gap: 24 }}>
+      <NavyBackdrop />
+      <Logo height={56} light />
+      <ActivityIndicator color={colors.cta} />
     </View>
   );
 }

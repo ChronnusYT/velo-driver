@@ -59,14 +59,14 @@ export default function Login() {
   }
 
   return (
-    <Screen>
+    <Screen variant="navy">
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <ScrollView
           contentContainerStyle={{ flexGrow: 1, padding: 16, gap: 20 }}
           keyboardShouldPersistTaps="handled"
         >
           <View style={{ marginTop: 24, gap: 16 }}>
-            <Logo height={48} />
+            <Logo height={48} light />
             <View style={{ gap: 8 }}>
               <T v="display">Sua corrida,{"\n"}do jeito certo.</T>
               <T v="caption" style={{ fontSize: 15 }}>
@@ -134,8 +134,8 @@ export default function Login() {
               style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
             >
               <Row style={{ justifyContent: "center", minHeight: 44 }}>
-                <Icon name="car-sport-outline" size={18} color={colors.brand} />
-                <T v="strong" style={{ color: colors.brand }}>
+                <Icon name="car-sport-outline" size={18} color={colors.cta} />
+                <T v="strong" style={{ color: colors.cta }}>
                   Quero dirigir com a VELO
                 </T>
               </Row>

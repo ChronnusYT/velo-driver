@@ -6,12 +6,11 @@ import { Inter_700Bold } from '@expo-google-fonts/inter/700Bold';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { colors, fonts } from '@/components/ui';
+import { NavyBackdrop, colors, fonts, navyBase } from '@/components/ui';
 import { ErrorBoundary } from '@/components/error-boundary';
 import { UpdateBanner } from '@/components/update-banner';
 import { AuthProvider } from '@/lib/auth';
@@ -66,11 +65,14 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <ErrorBoundary>
         <AuthProvider>
-          <StatusBar style="dark" />
         <Stack
           screenOptions={{
-            headerStyle: { backgroundColor: colors.bg },
-            headerTintColor: colors.text,
+            // Pacote 38: topo azul VELO com detalhes brancos em todas as telas com título
+            headerStyle: { backgroundColor: navyBase },
+            headerBackground: () => <NavyBackdrop />,
+            headerTintColor: '#FFFFFF',
+            // barra de status clara sobre o azul; telas de mapa pedem a escura logo abaixo
+            statusBarStyle: 'light',
             headerTitleStyle: { fontFamily: fonts.displaySemi, fontSize: 18 },
             headerShadowVisible: false,
             contentStyle: { backgroundColor: colors.bg },
@@ -81,8 +83,8 @@ export default function RootLayout() {
           <Stack.Screen name="login" options={{ headerShown: false }} />
           <Stack.Screen name="signup" options={{ title: 'Criar conta', headerBackTitle: 'Voltar' }} />
           <Stack.Screen name="recuperar-senha" options={{ title: 'Recuperar senha', headerBackTitle: 'Voltar' }} />
-          <Stack.Screen name="passenger" options={{ headerShown: false }} />
-          <Stack.Screen name="driver" options={{ headerShown: false }} />
+          <Stack.Screen name="passenger" options={{ headerShown: false, statusBarStyle: 'dark' }} />
+          <Stack.Screen name="driver" options={{ headerShown: false, statusBarStyle: 'dark' }} />
           <Stack.Screen name="history" options={{ title: 'Minhas corridas', headerBackTitle: 'Voltar' }} />
           <Stack.Screen name="ganhos" options={{ title: 'Ganhos e acerto', headerBackTitle: 'Voltar' }} />
           <Stack.Screen name="carry" options={{ title: 'Velo Carry', headerBackTitle: 'Voltar' }} />
@@ -100,7 +102,7 @@ export default function RootLayout() {
           <Stack.Screen name="solicitacoes" options={{ title: 'Solicitações', headerBackTitle: 'Voltar' }} />
           <Stack.Screen name="preferencias-chamadas" options={{ title: 'Preferências de chamadas', headerBackTitle: 'Voltar' }} />
           <Stack.Screen name="acerto" options={{ title: 'Acerto com a VELO', headerBackTitle: 'Voltar' }} />
-          <Stack.Screen name="destino" options={{ headerShown: false, animation: 'slide_from_bottom', animationDuration: 300 }} />
+          <Stack.Screen name="destino" options={{ headerShown: false, statusBarStyle: 'dark', animation: 'slide_from_bottom', animationDuration: 300 }} />
           <Stack.Screen name="config" options={{ title: 'Configuração', headerBackTitle: 'Voltar' }} />
           <Stack.Screen name="perfil" options={{ title: 'Meu perfil', headerBackTitle: 'Voltar' }} />
           <Stack.Screen name="veiculo" options={{ title: 'Veículo', headerBackTitle: 'Voltar' }} />
