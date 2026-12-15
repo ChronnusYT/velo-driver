@@ -3,7 +3,7 @@ import { Animated, PanResponder, ScrollView, StyleSheet, View, useWindowDimensio
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { GlassLayer } from './liquid-glass';
-import { colors, motion, motionEasing, radius } from './ui';
+import { T, colors, motion, motionEasing, radius } from './ui';
 
 const HANDLE = 34;
 
@@ -26,8 +26,11 @@ export function DraggableSheet({
   peek = 0.42,
   full = 0.86,
   onVisibleHeight,
+  hint,
 }: {
   children: ReactNode;
+  /** dica curta mostrada só com o painel fechado (ex.: "Puxe para cima para ficar offline") */
+  hint?: string;
   footer?: ReactNode;
   /** conteúdo extra que aparece ao puxar o painel para cima */
   more?: ReactNode;
@@ -158,7 +161,13 @@ export function DraggableSheet({
               {children}
               {more && !expanded && travel > 0 && (
                 <View style={styles.moreHint} accessibilityElementsHidden>
-                  <View style={styles.moreLine} />
+                  {hint ? (
+                    <T v="caption" style={{ fontSize: 12, textAlign: 'center' }}>
+                      {hint}
+                    </T>
+                  ) : (
+                    <View style={styles.moreLine} />
+                  )}
                 </View>
               )}
             </View>

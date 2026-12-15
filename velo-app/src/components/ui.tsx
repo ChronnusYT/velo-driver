@@ -123,14 +123,14 @@ export function NavyBackdrop() {
 type TVariant = 'display' | 'title' | 'h2' | 'body' | 'strong' | 'caption' | 'overline' | 'money';
 
 const tStyles: Record<TVariant, TextStyle> = {
-  display: { fontFamily: fonts.display, fontSize: 32, lineHeight: 38, color: colors.text, letterSpacing: -0.8 },
-  title: { fontFamily: fonts.display, fontSize: 24, lineHeight: 30, color: colors.text, letterSpacing: -0.5 },
-  h2: { fontFamily: fonts.displaySemi, fontSize: 18, lineHeight: 24, color: colors.text },
+  display: { fontFamily: fonts.display, fontSize: 28, lineHeight: 34, color: colors.text, letterSpacing: -0.6 },
+  title: { fontFamily: fonts.display, fontSize: 21, lineHeight: 27, color: colors.text, letterSpacing: -0.4 },
+  h2: { fontFamily: fonts.displaySemi, fontSize: 17, lineHeight: 22, color: colors.text },
   body: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: colors.text },
   strong: { fontFamily: fonts.semibold, fontSize: 15, lineHeight: 21, color: colors.text },
   caption: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted },
   overline: { fontFamily: fonts.semibold, fontSize: 11, lineHeight: 14, color: colors.muted, letterSpacing: 1.2 },
-  money: { fontFamily: fonts.display, fontSize: 28, lineHeight: 32, color: colors.text, letterSpacing: -0.5, fontVariant: ['tabular-nums'] },
+  money: { fontFamily: fonts.display, fontSize: 26, lineHeight: 30, color: colors.text, letterSpacing: -0.5, fontVariant: ['tabular-nums'] },
 };
 
 export function T({
@@ -282,7 +282,7 @@ export function Button({
       disabled={off}
       style={({ pressed }) => [
         styles.button,
-        size === 'md' && { minHeight: 46, paddingHorizontal: 14 },
+        size === 'md' && { minHeight: 42, paddingHorizontal: 12 },
         { backgroundColor: c.bg, borderColor: c.border ?? 'transparent', borderWidth: c.border ? 1 : 0 },
         { opacity: off ? 0.45 : pressed ? 0.85 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] },
         style,
@@ -292,7 +292,7 @@ export function Button({
       ) : (
         <Row gap={8}>
           {icon && <Icon name={icon} size={20} color={c.fg} />}
-          <Text style={[styles.buttonText, { color: c.fg }, size === 'md' && { fontSize: 15 }]}>{title}</Text>
+          <Text style={[styles.buttonText, { color: c.fg }, size === 'md' && { fontSize: 14.5 }]}>{title}</Text>
         </Row>
       )}
     </Pressable>
@@ -573,7 +573,7 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
-    padding: 16,
+    padding: 14,
     borderWidth: 1,
     borderColor: colors.border,
   },
@@ -594,13 +594,13 @@ const styles = StyleSheet.create({
   },
   handle: { alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: colors.border, marginBottom: 2 },
   button: {
-    minHeight: 54, // Pacote 35: botão primário com 54px
+    minHeight: 50, // Pacote 40: 50px (antes 54) — mais proporcional
     borderRadius: radius.md,
     paddingHorizontal: 18,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  buttonText: { fontFamily: fonts.bold, fontSize: 16 },
+  buttonText: { fontFamily: fonts.bold, fontSize: 15.5 },
   iconButton: {
     alignItems: 'center',
     justifyContent: 'center',

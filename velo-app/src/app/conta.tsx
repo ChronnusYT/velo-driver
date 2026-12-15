@@ -1,14 +1,13 @@
 import Constants from 'expo-constants';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { MenuRow, MenuSection } from '@/components/menu-list';
-import { PassengerConfigGroups } from '@/components/passenger-config-groups';
 import { ProfileHeader } from '@/components/profile-header';
 import { Badge, Segmented, T, colors } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
-import { coinsLabel } from '@/lib/format';
+import { coinsLabel, maskEmail } from '@/lib/format';
 import { useMyPhoto } from '@/lib/profile-photo';
 import { updateSettings, useSettings } from '@/lib/settings';
 import { supabase } from '@/lib/supabase';
@@ -19,7 +18,7 @@ import { supabase } from '@/lib/supabase';
  * aqui, sem precisar abrir outra tela.
  */
 export default function PassengerMenu() {
-  const { session, profile, signOut } = useAuth();
+  const { session, profile } = useAuth();
   const settings = useSettings();
   const uid = session?.user.id;
   const { photo, reload: reloadPhoto } = useMyPhoto();
@@ -55,28 +54,14 @@ export default function PassengerMenu() {
     }, [load]),
   );
 
-  function logout() {
-    Alert.alert('Sair da conta?', 'Você pode entrar de novo quando quiser.', [
-      { text: 'Cancelar', style: 'cancel' },
-      {
-        text: 'Sair',
-        style: 'destructive',
-        onPress: async () => {
-          await signOut();
-          router.replace('/');
-        },
-      },
-    ]);
-  }
-
   const since = stats.since ? new Date(stats.since).toLocaleDateString('pt-BR', { month: 'short', year: 'numeric' }) : '—';
 
   return (
-    <ScrollView style={{ backgroundColor: colors.surface }} contentContainerStyle={{ padding: 16, gap: 24, paddingBottom: 48 }}>
+    <ScrollView style={{ backgroundColor: colors.surface }} contentContainerStyle={{ padding: 16, gap: 18, paddingBottom: 40 }}>
       <ProfileHeader
         uid={uid}
         name={profile?.full_name || 'Passageiro VELO'}
-        subtitle={session?.user.email}
+        subtitle={maskEmail(session?.user.email)}
         photo={photo}
         onPhotoSent={reloadPhoto}
         onPress={() => router.push('/perfil')}
@@ -87,8 +72,8 @@ export default function PassengerMenu() {
         ]}
       />
 
-      <MenuSection title="Conta">
-        <MenuRow icon="person-outline" title="Meu perfil" subtitle="Nome, foto e telefone" onPress={() => router.push('/perfil')} />
+      {/* Pacote 40: cada opção aparece uma vez só. Perfil, Ajuda e Sair ficam na Configuração. */}
+      <MenuSection title="Viagens">
         <MenuRow icon="time-outline" title="Minhas corridas" subtitle="Histórico e recibos" onPress={() => router.push('/history')} last />
       </MenuSection>
 
@@ -110,12 +95,13 @@ export default function PassengerMenu() {
             options={[
               { key: 'pix', label: 'Pix', icon: 'qr-code-outline' },
               { key: 'cash', label: 'Dinheiro', icon: 'cash-outline' },
+              { key: 'card', label: 'Cartão', icon: 'card-outline' },
             ]}
             value={settings.defaultPayment}
             onChange={(k) => updateSettings({ defaultPayment: k })}
           />
           <T v="caption" style={{ fontSize: 12 }}>
-            Já vem marcada ao pedir uma corrida. Dá para trocar na hora.
+            Já vem marcada ao pedir uma corrida. Dá para trocar na hora. Cartão: crédito ou débito na maquininha do motorista.
           </T>
         </View>
       </MenuSection>
@@ -124,25 +110,14 @@ export default function PassengerMenu() {
         <MenuRow icon="sparkles-outline" title="Velo Benefícios" subtitle="Novidades para quem viaja, em breve" onPress={() => router.push('/beneficios')} last />
       </MenuSection>
 
-      <View style={{ gap: 8 }}>
-        <T v="overline" style={{ paddingHorizontal: 6 }}>
-          CONFIGURAÇÃO
-        </T>
-        <View style={{ gap: 12 }}>
-          <PassengerConfigGroups />
-        </View>
-      </View>
-
-      <MenuSection title="Ajuda e segurança">
-        <MenuRow icon="shield-half-outline" title="Central de segurança" subtitle="SOS, emergência e dicas" onPress={() => router.push('/seguranca')} />
-        <MenuRow icon="chatbubbles-outline" title="Fale com a VELO" subtitle="Atendimento por pessoas, não robô" onPress={() => router.push('/suporte')} />
-        <MenuRow icon="bulb-outline" title="Sugerir melhoria" subtitle="Sua ideia vai direto para a equipe" onPress={() => router.push('/sugestao')} />
-        <MenuRow icon="help-buoy-outline" title="Dúvidas frequentes" onPress={() => router.push({ pathname: '/seguranca', params: { aba: 'ajuda' } })} />
-        <MenuRow icon="document-lock-outline" title="Termos e privacidade" onPress={() => router.push('/termos')} last />
-      </MenuSection>
-
       <MenuSection>
-        <MenuRow icon="log-out-outline" title="Sair da conta" danger onPress={logout} last />
+        <MenuRow
+          icon="settings-outline"
+          title="Configuração"
+          subtitle="Conta, mapa, avisos, ajuda e segurança"
+          onPress={() => router.push('/config')}
+          last
+        />
       </MenuSection>
 
       <T v="caption" style={{ textAlign: 'center', fontSize: 12 }}>

@@ -1,10 +1,11 @@
 import { GIROBACK_VISIVEL } from '@/lib/features';
 import { useCallback, useEffect, useState } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Badge, Card, Divider, Icon, Row, T, colors, radius } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
-import { money, weekRange } from '@/lib/format';
+import { HIDDEN_MONEY, money, weekRange } from '@/lib/format';
+import { updateSettings, useSettings } from '@/lib/settings';
 import { levelInfo } from '@/lib/levels';
 import { supabase } from '@/lib/supabase';
 import type { DriverLevel, WeekPreview, WeeklyStatement } from '@/lib/types';
@@ -12,6 +13,7 @@ import type { DriverLevel, WeekPreview, WeeklyStatement } from '@/lib/types';
 
 export default function Ganhos() {
   const { session } = useAuth();
+  const { hideMoney } = useSettings();
   const uid = session?.user.id;
   const [level, setLevel] = useState<DriverLevel | null>(null);
   const [week, setWeek] = useState<WeekPreview | null>(null);
@@ -54,7 +56,14 @@ export default function Ganhos() {
         </Card>
       )}
 
-      {level && <LevelCard level={level} />}
+      <Pressable
+        onPress={() => updateSettings({ hideMoney: !hideMoney })}
+        accessibilityRole="button"
+        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-end', opacity: pressed ? 0.6 : 1 })}>
+        <Icon name={hideMoney ? 'eye-outline' : 'eye-off-outline'} size={18} color={colors.muted} />
+        <T v="caption">{hideMoney ? 'Mostrar valores' : 'Esconder valores'}</T>
+      </Pressable>
+            {level && <LevelCard level={level} />}
       {week && <WeekCard week={week} />}
 
       <View style={{ gap: 10 }}>
@@ -67,6 +76,12 @@ export default function Ganhos() {
       </View>
     </ScrollView>
   );
+}
+
+/** Pacote 40: valores escondidos quando o motorista toca no olho. */
+function useMoney() {
+  const { hideMoney } = useSettings();
+  return (cents: number) => (hideMoney ? HIDDEN_MONEY : money(cents));
 }
 
 function LevelCard({ level }: { level: DriverLevel }) {
@@ -153,6 +168,7 @@ function Line({ label, value, tone, hint }: { label: string; value: string; tone
 }
 
 function WeekCard({ week }: { week: WeekPreview }) {
+  const m = useMoney();
   const bal = week.balance_estimate_cents;
   return (
     <Card style={{ gap: 12 }}>
@@ -163,21 +179,21 @@ function WeekCard({ week }: { week: WeekPreview }) {
         </View>
         <Badge label={`${week.rides} corrida${week.rides === 1 ? '' : 's'} · ${Number(week.km).toFixed(0)} km`} tone="info" />
       </Row>
-      <Line label="Recebido dos passageiros" value={money(week.gross_cents)} />
-      <Line label="Comissão VELO" value={`− ${money(week.commission_cents)}`} tone={colors.muted} />
+      <Line label="Recebido dos passageiros" value={m(week.gross_cents)} />
+      <Line label="Comissão VELO" value={`− ${m(week.commission_cents)}`} tone={colors.muted} />
       {(GIROBACK_VISIVEL || week.giroback_cents > 0) && (
-        <Line label="Giro-Back" value={`+ ${money(week.giroback_cents)}`} tone={colors.brand} />
+        <Line label="Giro-Back" value={`+ ${m(week.giroback_cents)}`} tone={colors.brand} />
       )}
       <Divider />
-      <Line label="Seus ganhos líquidos" value={money(week.net_earnings_cents)} />
+      <Line label="Seus ganhos líquidos" value={m(week.net_earnings_cents)} />
       {week.carry_due_cents > 0 && (
         <Line
           label="Velo Carry (estimado)"
-          value={`− ${money(week.carry_estimate_cents)}`}
+          value={`− ${m(week.carry_estimate_cents)}`}
           tone={colors.muted}
           hint={
             week.carry_estimate_cents < week.carry_due_cents
-              ? `Teto de ${Number(week.carry_cap_pct)}% dos ganhos. O restante (${money(week.carry_due_cents - week.carry_estimate_cents)}) passa para a próxima semana.`
+              ? `Teto de ${Number(week.carry_cap_pct)}% dos ganhos. O restante (${m(week.carry_due_cents - week.carry_estimate_cents)}) passa para a próxima semana.`
               : `Teto de ${Number(week.carry_cap_pct)}% dos ganhos líquidos.`
           }
         />
@@ -185,7 +201,7 @@ function WeekCard({ week }: { week: WeekPreview }) {
       <View style={[styles.balance, { borderColor: bal >= 0 ? colors.brand : colors.amber }]}>
         <T v="overline">ACERTO PREVISTO COM A VELO</T>
         <T v="money" style={{ color: bal >= 0 ? colors.brand : colors.warning }}>
-          {money(Math.abs(bal))}
+          {m(Math.abs(bal))}
         </T>
         <T v="caption">
           {bal > 0
@@ -200,6 +216,7 @@ function WeekCard({ week }: { week: WeekPreview }) {
 }
 
 function StatementRow({ s }: { s: WeeklyStatement }) {
+  const m = useMoney();
   const bal = s.balance_cents;
   return (
     <Card style={{ gap: 8 }}>
@@ -208,14 +225,14 @@ function StatementRow({ s }: { s: WeeklyStatement }) {
         <Badge label={s.status === 'settled' ? 'Acertado' : 'Em aberto'} tone={s.status === 'settled' ? 'brand' : 'cta'} />
       </Row>
       <T v="caption">
-        {s.rides_count} corridas · recebido {money(s.gross_cents)} · comissão {money(s.commission_cents)} · Giro-Back{' '}
-        {money(s.giroback_cents)}
-        {s.carry_cents > 0 ? ` · Carry ${money(s.carry_cents)}` : ''}
+        {s.rides_count} corridas · recebido {m(s.gross_cents)} · comissão {m(s.commission_cents)} · Giro-Back{' '}
+        {m(s.giroback_cents)}
+        {s.carry_cents > 0 ? ` · Carry ${m(s.carry_cents)}` : ''}
       </T>
       <Row style={{ justifyContent: 'space-between' }}>
         <T v="caption">{bal >= 0 ? 'VELO paga a você' : 'Você paga à VELO'}</T>
         <T v="strong" style={{ color: bal >= 0 ? colors.brand : colors.warning }}>
-          {money(Math.abs(bal))}
+          {m(Math.abs(bal))}
         </T>
       </Row>
     </Card>

@@ -102,6 +102,7 @@ export default function RootLayout() {
           <Stack.Screen name="solicitacoes" options={{ title: 'Solicitações', headerBackTitle: 'Voltar' }} />
           <Stack.Screen name="preferencias-chamadas" options={{ title: 'Preferências de chamadas', headerBackTitle: 'Voltar' }} />
           <Stack.Screen name="acerto" options={{ title: 'Acerto com a VELO', headerBackTitle: 'Voltar' }} />
+          <Stack.Screen name="permissoes" options={{ headerShown: false, gestureEnabled: false }} />
           <Stack.Screen name="destino" options={{ headerShown: false, statusBarStyle: 'dark', animation: 'slide_from_bottom', animationDuration: 300 }} />
           <Stack.Screen name="config" options={{ title: 'Configuração', headerBackTitle: 'Voltar' }} />
           <Stack.Screen name="perfil" options={{ title: 'Meu perfil', headerBackTitle: 'Voltar' }} />

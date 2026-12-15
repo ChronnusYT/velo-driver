@@ -1,11 +1,14 @@
+import { Image } from 'expo-image';
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, KeyboardAvoidingView, ScrollView, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Pressable, ScrollView, View } from 'react-native';
 
 import { MenuRow, MenuSection } from '@/components/menu-list';
-import { Avatar, Badge, Button, Input, Row, Segmented, T, colors } from '@/components/ui';
+import { Avatar, Badge, Button, Icon, Input, Row, Segmented, T, colors, fonts } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { formatCnpj, isValidCnpj, onlyDigits, type PersonType } from '@/lib/cnpj';
 import type { DriverSummary } from '@/lib/driver-summary';
+import { maskEmail, maskPhone } from '@/lib/format';
+import { useMyPhoto } from '@/lib/profile-photo';
 import { errorMessage, supabase } from '@/lib/supabase';
 
 const CAT_NAME: Record<string, string> = {
@@ -19,7 +22,11 @@ const CAT_NAME: Record<string, string> = {
   entrega_carro: 'VELO Entrega Carro',
 };
 
-/** Perfil (motorista e passageiro): dados da conta, telefone e, no motorista, Pessoa Física ou MEI. */
+/**
+ * Perfil (motorista e passageiro): dados da conta, telefone e, no motorista, Pessoa Física ou MEI.
+ * Pacote 40: mais compacto, mostra a foto aprovada e esconde e-mail e celular
+ * (aparecem mascarados; "Mostrar" revela e "Editar" abre os campos).
+ */
 export default function Perfil() {
   const { session, profile } = useAuth();
   const isDriver = profile?.role === 'driver';
@@ -33,6 +40,11 @@ export default function Perfil() {
   const [cnpj, setCnpj] = useState('');
   const [bizName, setBizName] = useState('');
   const [bizBusy, setBizBusy] = useState(false);
+  const [savedType, setSavedType] = useState<PersonType>('pf');
+  const [editing, setEditing] = useState(false);
+  const [reveal, setReveal] = useState(false);
+  const [saved, setSaved] = useState({ name: '', phone: '' });
+  const { photo } = useMyPhoto();
 
   const load = useCallback(async () => {
     if (!uid) return;
@@ -46,6 +58,7 @@ export default function Perfil() {
       const biz = b as { person_type?: PersonType; cnpj?: string | null; business_name?: string | null } | null;
       if (biz?.person_type) {
         setPtype(biz.person_type);
+        setSavedType(biz.person_type);
         setCnpj(biz.cnpj ? formatCnpj(biz.cnpj) : '');
         setBizName(biz.business_name ?? '');
       }
@@ -53,6 +66,7 @@ export default function Perfil() {
     const p = prof as { full_name: string; phone: string | null } | null;
     setName(p?.full_name ?? '');
     setPhone(p?.phone ?? '');
+    setSaved({ name: p?.full_name ?? '', phone: p?.phone ?? '' });
   }, [uid, isDriver]);
 
   useEffect(() => {
@@ -68,6 +82,8 @@ export default function Perfil() {
     const { error } = await supabase.from('profiles').update({ full_name: name.trim(), phone: digits }).eq('id', uid!);
     setBusy(false);
     if (error) return Alert.alert('Não foi possível salvar', errorMessage(error));
+    setEditing(false);
+    setReveal(false);
     Alert.alert('Perfil atualizado');
     load();
   }
@@ -85,31 +101,86 @@ export default function Perfil() {
     });
     setBizBusy(false);
     if (error) return Alert.alert('Não foi possível salvar', errorMessage(error));
+    setSavedType(ptype);
     Alert.alert('Tipo de cadastro salvo', ptype === 'mei' ? 'Você agora é parceiro VELO como MEI.' : 'Você agora é parceiro VELO como Pessoa Física.');
   }
 
+  const email = session?.user.email ?? '';
+
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.surface }} behavior="padding" keyboardVerticalOffset={90}>
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 22, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
-        <View style={{ alignItems: 'center', gap: 8, paddingTop: 8 }}>
-          <Avatar name={name} size={84} />
-          <T v="h2">{name || 'Motorista'}</T>
-          <Row gap={6}>
-            {s?.status === 'approved' && <Badge label="Cadastro aprovado" icon="checkmark-circle" tone="brand" />}
-            {s?.status === 'pending' && <Badge label="Em análise" tone="warning" />}
-            {s?.status === 'blocked' && <Badge label="Bloqueado" tone="danger" />}
-          </Row>
-          <T v="caption" style={{ textAlign: 'center' }}>
-            Para trocar a foto, toque na câmera no topo do Menu. A equipe VELO aprova antes de aparecer.
-          </T>
-        </View>
-
-        <MenuSection title="DADOS PESSOAIS">
-          <View style={{ padding: 14, gap: 12 }}>
-            <Input label="Nome completo" value={name} onChangeText={setName} autoCapitalize="words" />
-            <Input label="Celular com DDD" value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="84 99999-9999" />
-            <Button title="Salvar" onPress={save} loading={busy} size="md" />
+      <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 32 }} keyboardShouldPersistTaps="handled">
+        <Row gap={14} style={{ alignItems: 'center' }}>
+          {photo.url ? (
+            <Image
+              source={{ uri: photo.url }}
+              style={{ width: 64, height: 64, borderRadius: 32, borderWidth: 2, borderColor: colors.brand }}
+              contentFit="cover"
+              accessibilityLabel="Sua foto de perfil"
+            />
+          ) : (
+            <Avatar name={saved.name} size={64} />
+          )}
+          <View style={{ flex: 1, gap: 4 }}>
+            <T v="h2" numberOfLines={1}>
+              {saved.name || (isDriver ? 'Motorista' : 'Passageiro')}
+            </T>
+            <Row gap={6}>
+              {s?.status === 'approved' && <Badge label="Cadastro aprovado" icon="checkmark-circle" tone="brand" />}
+              {s?.status === 'pending' && <Badge label="Em análise" tone="warning" />}
+              {s?.status === 'blocked' && <Badge label="Bloqueado" tone="danger" />}
+              {photo.status === 'pending' && <Badge label="Foto em análise" tone="info" />}
+            </Row>
           </View>
+        </Row>
+        <T v="caption" style={{ fontSize: 12, marginTop: -6 }}>
+          A foto se troca pela câmera no topo do Menu e só aparece depois que a equipe VELO aprova.
+        </T>
+
+        <MenuSection title="Dados pessoais">
+          {editing ? (
+            <View style={{ padding: 14, gap: 12 }}>
+              <Input label="Nome completo" value={name} onChangeText={setName} autoCapitalize="words" />
+              <Input label="Celular com DDD" value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="84 99999-9999" />
+              <Row gap={10}>
+                <Button
+                  title="Cancelar"
+                  variant="ghost"
+                  size="md"
+                  style={{ flex: 1 }}
+                  onPress={() => {
+                    setName(saved.name);
+                    setPhone(saved.phone);
+                    setEditing(false);
+                  }}
+                />
+                <Button title="Salvar" onPress={save} loading={busy} size="md" style={{ flex: 1 }} />
+              </Row>
+            </View>
+          ) : (
+            <>
+              <MenuRow icon="person-outline" title="Nome" subtitle={saved.name || '—'} />
+              <MenuRow icon="call-outline" title="Celular" subtitle={(reveal ? saved.phone : maskPhone(saved.phone)) || 'Não informado'} />
+              <MenuRow icon="mail-outline" title="E-mail" subtitle={(reveal ? email : maskEmail(email)) || '—'} />
+              <Row gap={0} style={{ borderTopWidth: 1, borderTopColor: colors.border }}>
+                <Pressable
+                  onPress={() => setReveal((r) => !r)}
+                  accessibilityRole="button"
+                  style={({ pressed }) => ({ flex: 1, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', minHeight: 46, opacity: pressed ? 0.6 : 1 })}>
+                  <Icon name={reveal ? 'eye-off-outline' : 'eye-outline'} size={18} color={colors.text} />
+                  <T style={{ fontFamily: fonts.semibold, fontSize: 14 }}>{reveal ? 'Esconder' : 'Mostrar'}</T>
+                </Pressable>
+                <View style={{ width: 1, alignSelf: 'stretch', backgroundColor: colors.border }} />
+                <Pressable
+                  onPress={() => setEditing(true)}
+                  accessibilityRole="button"
+                  style={({ pressed }) => ({ flex: 1, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', minHeight: 46, opacity: pressed ? 0.6 : 1 })}>
+                  <Icon name="create-outline" size={18} color={colors.text} />
+                  <T style={{ fontFamily: fonts.semibold, fontSize: 14 }}>Editar</T>
+                </Pressable>
+              </Row>
+            </>
+          )}
         </MenuSection>
 
         {isDriver && (
@@ -135,32 +206,35 @@ export default function Perfil() {
                   <Input label="Nome da empresa (razão social)" value={bizName} onChangeText={setBizName} autoCapitalize="words" />
                 </>
               )}
-              <Button title="Salvar tipo de cadastro" onPress={saveBusiness} loading={bizBusy} size="md" variant="secondary" />
+              {(ptype !== savedType || ptype === 'mei') && (
+                <Button title="Salvar tipo de cadastro" onPress={saveBusiness} loading={bizBusy} size="md" />
+              )}
             </View>
           </MenuSection>
         )}
 
-        <MenuSection title="CONTA">
-          <MenuRow icon="mail-outline" title="E-mail" subtitle={session?.user.email ?? '—'} last={!isDriver} />
-          {isDriver && (
-          <>
-          <MenuRow
-            icon="card-outline"
-            title="CNH"
-            subtitle={s ? `Final ${s.cnh_last4 || '—'} · ${s.cnh_has_ear ? 'com EAR' : 'sem EAR'}` : '—'}
-          />
-          <MenuRow
-            icon="pricetags-outline"
-            title="Categorias que você atende"
-            subtitle={(s?.categories ?? ['carro']).map((c) => CAT_NAME[c] ?? c).join(' · ')}
-            last
-          />
-          </>
-          )}
-        </MenuSection>
-        <T v="caption" style={{ fontSize: 12, paddingHorizontal: 4 }}>
-          {isDriver ? 'Para mudar e-mail, CNH ou categoria,' : 'Para mudar o e-mail,'} fale com a equipe VELO em Ajuda e suporte. Essas mudanças passam por nova verificação.
-        </T>
+        {isDriver && (
+          <MenuSection
+            title="Habilitação e categorias"
+            footer="Para mudar a CNH ou as categorias, fale com a VELO em Configuração › Fale com a VELO. A mudança passa por nova verificação.">
+            <MenuRow
+              icon="card-outline"
+              title="CNH"
+              subtitle={s ? `Final ${s.cnh_last4 || '—'} · ${s.cnh_has_ear ? 'com EAR' : 'sem EAR'}` : '—'}
+            />
+            <MenuRow
+              icon="pricetags-outline"
+              title="Categorias que você atende"
+              subtitle={(s?.categories ?? ['carro']).map((c) => CAT_NAME[c] ?? c).join(' · ')}
+              last
+            />
+          </MenuSection>
+        )}
+        {!editing && (
+          <T v="caption" style={{ fontSize: 12, paddingHorizontal: 4 }}>
+            O e-mail é o seu login: para trocar, fale com a VELO em Configuração › Fale com a VELO.
+          </T>
+        )}
       </ScrollView>
     </KeyboardAvoidingView>
   );

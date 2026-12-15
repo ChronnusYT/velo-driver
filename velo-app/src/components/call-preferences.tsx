@@ -10,6 +10,8 @@ interface Prefs {
   allowed: { code: string; name: string }[];
   categories: string[];
   accept_cash: boolean;
+  /** Velo 39: tem maquininha de cartão */
+  accept_card?: boolean;
   destination: { lat: number; lng: number; address: string; until: string } | null;
   dest_left_today: number;
   dest_daily_limit: number;
@@ -44,10 +46,14 @@ export function CallPreferences({ embedded = false }: { embedded?: boolean }) {
     return () => clearTimeout(t);
   }, [load]);
 
-  async function save(categories: string[], acceptCash: boolean) {
+  async function save(categories: string[], acceptCash: boolean, acceptCard = prefs?.accept_card ?? false) {
     if (!categories.length) return Alert.alert('Atenção', 'Deixe pelo menos um tipo de corrida ligado.');
     setSaving(true);
-    const { error } = await supabase.rpc('set_ride_prefs', { p_categories: categories, p_accept_cash: acceptCash });
+    let { error } = await supabase.rpc('set_ride_prefs_v2', { p_categories: categories, p_accept_cash: acceptCash, p_accept_card: acceptCard });
+    // sem o SQL Velo 39 ainda: salva como antes (sem a maquininha)
+    if (error && /set_ride_prefs_v2|PGRST202/i.test(error.message)) {
+      ({ error } = await supabase.rpc('set_ride_prefs', { p_categories: categories, p_accept_cash: acceptCash }));
+    }
     setSaving(false);
     if (error) return Alert.alert('Não foi possível salvar', errorMessage(error));
     load();
@@ -133,7 +139,7 @@ export function CallPreferences({ embedded = false }: { embedded?: boolean }) {
         <Row style={styles.row}>
           <View style={{ flex: 1 }}>
             <T style={{ fontFamily: fonts.medium }}>Aceitar corridas em dinheiro</T>
-            <T v="caption" style={{ fontSize: 12 }}>Desligado: você só recebe chamadas pagas no Pix.</T>
+            <T v="caption" style={{ fontSize: 12 }}>Desligado: você não recebe chamadas pagas em dinheiro.</T>
           </View>
           <Switch
             value={prefs.accept_cash}
@@ -142,6 +148,20 @@ export function CallPreferences({ embedded = false }: { embedded?: boolean }) {
             accessibilityLabel="Aceitar corridas em dinheiro"
           />
         </Row>
+        {prefs.accept_card !== undefined && (
+          <Row style={[styles.row, { borderTopWidth: 1, borderTopColor: colors.border }]}>
+            <View style={{ flex: 1 }}>
+              <T style={{ fontFamily: fonts.medium }}>Tenho maquininha de cartão</T>
+              <T v="caption" style={{ fontSize: 12 }}>Ligado: você recebe também corridas pagas no cartão (crédito ou débito).</T>
+            </View>
+            <Switch
+              value={!!prefs.accept_card}
+              disabled={saving}
+              onValueChange={(v) => save(prefs.categories, prefs.accept_cash, v)}
+              accessibilityLabel="Tenho maquininha de cartão"
+            />
+          </Row>
+        )}
       </View>
 
       <T v="strong">Definir meu destino</T>

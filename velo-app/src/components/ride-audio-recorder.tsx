@@ -1,12 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, Linking, Modal, Pressable, StyleSheet, View } from 'react-native';
 import Storage from 'expo-sqlite/kv-store';
 
-import { Button, Card, Icon, Row, T, colors } from './ui';
+import { Button, Icon, Row, T, colors, fonts, radius } from './ui';
 import { errorMessage, supabase } from '@/lib/supabase';
 
 /**
  * Gravação de áudio da corrida, para segurança (Velo 33).
+ * Pacote 40: na tela da corrida fica só um botão pequeno "Gravar áudio";
+ * tocar abre um pop-up que explica e pede para ativar. A permissão do
+ * microfone é pedida ali, e se estiver bloqueada o pop-up leva aos ajustes
+ * do celular (antes, um aviso vermelho ficava fixo na tela).
  * - Só grava quando a pessoa toca em "Gravar áudio". A outra parte é avisada
  *   no chat da corrida quando a gravação começa.
  * - O arquivo fica no aparelho de quem gravou (não é enviado nesta versão);
@@ -106,32 +110,8 @@ export function RideAudioRecorder({
     };
   }, [mod]);
 
-  if (!mod || nativeOk === false) {
-    return (
-      <Card style={styles.card}>
-        <Row gap={10}>
-          <Icon name="mic-outline" size={22} color={colors.muted} />
-          <T v="caption" style={{ flex: 1 }}>
-            Gravação de áudio disponível após atualizar o app (precisa de APK novo).
-          </T>
-        </Row>
-      </Card>
-    );
-  }
-
-  if (nativeOk === null) {
-    // Prova em andamento: mostra um cartão neutro enquanto espera.
-    return (
-      <Card style={styles.card}>
-        <Row gap={10}>
-          <ActivityIndicator color={colors.brand} />
-          <T v="caption" style={{ flex: 1 }}>
-            Verificando a gravação de áudio…
-          </T>
-        </Row>
-      </Card>
-    );
-  }
+  // sem o módulo nativo (APK antigo) ou ainda verificando: não ocupa espaço na tela
+  if (!mod || nativeOk !== true) return null;
 
   return <RideAudioRecorderInner mod={mod} rideId={rideId} role={role} />;
 }
@@ -149,6 +129,7 @@ function RideAudioRecorderInner({
   const state = mod.useAudioRecorderState(recorder);
   const [busy, setBusy] = useState(false);
   const [denied, setDenied] = useState(false);
+  const [open, setOpen] = useState(false);
   const [uri, setUri] = useState<string | null>(() => getRideAudioUri(rideId));
   const recordingRef = useRef(false);
   const durationRef = useRef(0);
@@ -163,13 +144,13 @@ function RideAudioRecorderInner({
     durationRef.current = state.durationMillis ?? 0;
   }, [state.durationMillis]);
 
-  async function start() {
+  async function start(): Promise<'ok' | 'negado' | 'erro'> {
     setBusy(true);
     try {
       const perm = await mod.AudioModule.requestRecordingPermissionsAsync();
       if (perm.status !== 'granted') {
         setDenied(true);
-        return;
+        return 'negado';
       }
       await mod.setAudioModeAsync({
         allowsRecording: true,
@@ -184,8 +165,10 @@ function RideAudioRecorderInner({
         p_ride_id: rideId,
         p_body: 'Gravação de áudio de segurança iniciada.',
       });
+      return 'ok';
     } catch (e) {
       Alert.alert('Não foi possível gravar', errorMessage(e));
+      return 'erro';
     } finally {
       setBusy(false);
     }
@@ -226,48 +209,108 @@ function RideAudioRecorderInner({
   const mm = String(Math.floor(durationMs / 60000)).padStart(2, '0');
   const ss = String(Math.floor((durationMs % 60000) / 1000)).padStart(2, '0');
 
-  return (
-    <Card style={styles.card}>
-      <Row gap={10} style={{ alignItems: 'center' }}>
-        <Icon
-          name={state.isRecording ? 'mic' : 'mic-outline'}
-          size={22}
-          color={state.isRecording ? colors.danger : colors.brand}
-        />
-        <View style={{ flex: 1 }}>
-          <T v="strong">{state.isRecording ? `Gravando… ${mm}:${ss}` : 'Gravar áudio da corrida'}</T>
-          <T v="caption">
-            {state.isRecording
-              ? 'A outra parte foi avisada no chat. O áudio fica no seu aparelho.'
-              : role === 'driver'
-                ? 'Grave o áudio da viagem para sua segurança. A passageira é avisada no chat.'
-                : 'Grave o áudio da viagem para sua segurança. O motorista é avisado no chat.'}
-          </T>
-        </View>
+  const other = role === 'driver' ? 'o passageiro' : 'o motorista';
+
+  async function confirmStart() {
+    const r = await start();
+    // com o microfone bloqueado o pop-up continua aberto, mostrando o atalho para os ajustes
+    if (r !== 'negado') setOpen(false);
+  }
+
+  if (state.isRecording) {
+    return (
+      <View style={[styles.chip, styles.recording]} accessibilityLiveRegion="polite">
+        <View style={styles.dot} />
+        <T style={{ flex: 1, fontFamily: fonts.semibold, fontSize: 14, color: colors.danger }}>Gravando áudio · {mm}:{ss}</T>
         {busy ? (
-          <ActivityIndicator color={colors.brand} />
+          <ActivityIndicator color={colors.danger} />
         ) : (
-          <Button
-            title={state.isRecording ? 'Parar' : 'Gravar'}
-            icon={state.isRecording ? 'stop' : 'mic-outline'}
-            variant={state.isRecording ? 'danger' : 'secondary'}
-            size="md"
-            onPress={state.isRecording ? stop : start}
-          />
+          <Pressable onPress={stop} accessibilityRole="button" accessibilityLabel="Parar gravação" hitSlop={8} style={styles.stopBtn}>
+            <Icon name="stop" size={14} color="#FFFFFF" />
+            <T style={{ fontFamily: fonts.bold, fontSize: 13, color: '#FFFFFF' }}>Parar</T>
+          </Pressable>
         )}
-      </Row>
-      {denied && (
-        <T v="caption" style={{ color: colors.danger }}>
-          Permissão de microfone negada. Libere em Configurações do celular › Apps › VELO › Permissões.
+      </View>
+    );
+  }
+
+  return (
+    <>
+      <Pressable
+        onPress={() => {
+          setDenied(false);
+          setOpen(true);
+        }}
+        accessibilityRole="button"
+        accessibilityLabel="Gravar áudio da corrida"
+        style={({ pressed }) => [styles.chip, pressed && { opacity: 0.7 }]}>
+        <Icon name="mic-outline" size={18} color={colors.text} />
+        <T style={{ flex: 1, fontFamily: fonts.semibold, fontSize: 14 }}>
+          {uri ? 'Áudio salvo neste aparelho · gravar de novo' : 'Gravar áudio da corrida'}
         </T>
-      )}
-      {!state.isRecording && uri && (
-        <T v="caption">Áudio da corrida salvo neste aparelho.</T>
-      )}
-    </Card>
+        <Icon name="chevron-forward" size={16} color={colors.muted} />
+      </Pressable>
+
+      <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)} statusBarTranslucent>
+        <Pressable style={styles.backdrop} onPress={() => !busy && setOpen(false)} accessibilityLabel="Fechar">
+          <Pressable style={styles.popup} onPress={() => {}}>
+            <View style={styles.popIcon}>
+              <Icon name={denied ? 'mic-off-outline' : 'mic-outline'} size={26} color={denied ? colors.danger : colors.brand} />
+            </View>
+            <T v="h2" style={{ textAlign: 'center' }}>
+              {denied ? 'Microfone bloqueado' : 'Gravar o áudio da corrida?'}
+            </T>
+            {denied ? (
+              <T v="caption" style={{ textAlign: 'center' }}>
+                Para gravar, libere o microfone para a VELO nos ajustes do celular (Apps › VELO › Permissões) e volte aqui.
+              </T>
+            ) : (
+              <View style={{ gap: 8, alignSelf: 'stretch' }}>
+                {[
+                  ['shield-checkmark-outline', 'Serve para a sua segurança durante a viagem.'],
+                  ['chatbubble-ellipses-outline', `${other[0].toUpperCase()}${other.slice(1)} é avisado no chat quando começar.`],
+                  ['phone-portrait-outline', 'O áudio fica só no seu aparelho. Você pode parar quando quiser.'],
+                ].map(([icon, text]) => (
+                  <Row key={text} gap={10}>
+                    <Icon name={icon as 'mic-outline'} size={18} color={colors.muted} />
+                    <T v="caption" style={{ flex: 1, color: colors.text }}>
+                      {text}
+                    </T>
+                  </Row>
+                ))}
+              </View>
+            )}
+            <View style={{ gap: 8, alignSelf: 'stretch', marginTop: 4 }}>
+              {denied ? (
+                <Button title="Abrir ajustes do celular" icon="settings-outline" onPress={() => Linking.openSettings()} />
+              ) : (
+                <Button title="Começar a gravar" icon="mic" onPress={confirmStart} loading={busy} />
+              )}
+              <Button title="Agora não" variant="ghost" onPress={() => setOpen(false)} disabled={busy} />
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { gap: 10, borderColor: colors.border },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    minHeight: 46,
+    paddingHorizontal: 14,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.bg,
+  },
+  recording: { borderColor: colors.danger, backgroundColor: colors.dangerBg },
+  dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.danger },
+  stopBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.danger, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
+  backdrop: { flex: 1, backgroundColor: 'rgba(6,16,58,0.55)', alignItems: 'center', justifyContent: 'center', padding: 24 },
+  popup: { width: '100%', maxWidth: 380, backgroundColor: colors.bg, borderRadius: radius.xl, padding: 20, gap: 12, alignItems: 'center' },
+  popIcon: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
 });

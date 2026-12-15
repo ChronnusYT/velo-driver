@@ -52,7 +52,7 @@ import {
   startBackgroundLocation,
   stopBackgroundLocation,
 } from "@/lib/background-location";
-import { money, paymentLabel, shortAddress, statusLabel } from "@/lib/format";
+import { driverStatusLabel, money, paymentIn, shortAddress } from "@/lib/format";
 import { getCurrentPosition, openNavigation } from "@/lib/geo";
 import { CancelSheet, DRIVER_REASONS } from "@/components/cancel-sheet";
 import { CallRadar } from "@/components/call-radar";
@@ -851,7 +851,7 @@ function DriverWork({
     if (12742 * Math.asin(Math.sqrt(h)) > 0.4) return;
     spokeNear.current = ride.id;
     speak(
-      `Chegando ao destino. Lembre o passageiro de conferir celular, carteira e pertences.${ride.payment_method === "cash" ? " Corrida em dinheiro." : ""}`,
+      `Chegando ao destino. Lembre o passageiro de conferir celular, carteira e pertences.${ride.payment_method === "cash" ? " Corrida em dinheiro." : ride.payment_method === "card" ? " Corrida no cartão: deixe a maquininha pronta." : ""}`,
     );
   }, [ride, position]);
 
@@ -1032,6 +1032,7 @@ function DriverWork({
 
       <DraggableSheet
         onVisibleHeight={setSheetVisible}
+        hint={!ride && !finishedRide && driver.is_online && !visibleRides.length ? "Puxe para cima para ficar offline" : undefined}
         expandWhen={visibleRides[0]?.id ?? (finishedRide ? `fim-${finishedRide.id}` : null)}
         more={
           !ride && !finishedRide && driver.is_online ? (
@@ -1052,24 +1053,6 @@ function DriverWork({
                   size="md"
                   style={{ flex: 1 }}
                   onPress={() => router.push("/preferencias-chamadas")}
-                />
-              </Row>
-              <Row gap={10}>
-                <Button
-                  title="Ganhos"
-                  icon="wallet-outline"
-                  variant="secondary"
-                  size="md"
-                  style={{ flex: 1 }}
-                  onPress={() => router.push("/ganhos")}
-                />
-                <Button
-                  title="Ajustes"
-                  icon="settings-outline"
-                  variant="secondary"
-                  size="md"
-                  style={{ flex: 1 }}
-                  onPress={() => router.push("/config")}
                 />
               </Row>
               <Button
@@ -1095,12 +1078,12 @@ function DriverWork({
       >
         {finishedRide ? (
           <>
-            {(finishedRide.payment_method === "cash" || finishedRide.payment_method === "pix") && paidAsked !== finishedRide.id && (
+            {(finishedRide.payment_method === "cash" || finishedRide.payment_method === "pix" || finishedRide.payment_method === "card") && paidAsked !== finishedRide.id && (
               <Card style={{ gap: 12, borderColor: colors.cta }}>
                 <Row gap={10}>
-                  <Icon name={finishedRide.payment_method === "pix" ? "qr-code-outline" : "cash-outline"} size={24} color={colors.text} />
+                  <Icon name={finishedRide.payment_method === "pix" ? "qr-code-outline" : finishedRide.payment_method === "card" ? "card-outline" : "cash-outline"} size={24} color={colors.text} />
                   <T v="strong" style={{ flex: 1 }}>
-                    Recebeu {money(finishedRide.fare_cents - Number(finishedRide.coin_used_cents ?? 0))} {finishedRide.payment_method === "pix" ? "no Pix" : "em dinheiro"}?
+                    Recebeu {money(finishedRide.fare_cents - Number(finishedRide.coin_used_cents ?? 0))} {paymentIn[finishedRide.payment_method]}?
                     {Number(finishedRide.coin_used_cents ?? 0) > 0 ? ` (+ ${money(Number(finishedRide.coin_used_cents))} em Velo Coin no acerto)` : ""}
                   </T>
                 </Row>
@@ -1132,22 +1115,12 @@ function DriverWork({
           /* ---------------- corrida em andamento ---------------- */
           <>
             <View style={{ gap: 10 }}>
-              <Row style={{ justifyContent: "space-between" }}>
-                <View style={{ flex: 1 }}>
-                  <T v="h2">{statusLabel[ride.status]}</T>
-                  {nav && etaMin != null && (
-                    <T v="caption">
-                      {goingToPickup ? "Até o passageiro" : "Até o destino"}:{" "}
-                      {etaMin} min · {distanceText(nav.remaining)}
-                    </T>
-                  )}
-                </View>
-                <View style={{ alignItems: "flex-end", gap: 6 }}>
-                  <Badge
-                    label={`Receber em ${paymentLabel[ride.payment_method]}`}
-                    tone="cta"
-                    icon="wallet-outline"
-                  />
+              {/* Pacote 40: título e Cancelar na mesma linha; tempo e forma de pagamento logo abaixo */}
+              <Row style={{ justifyContent: "space-between", alignItems: "center" }}>
+                <T v="h2" numberOfLines={1} style={{ flex: 1 }}>
+                  {driverStatusLabel[ride.status]}
+                </T>
+                <View>
                   {goingToPickup && (
                     <Pressable
                       onPress={() => setCancelOpen(true)}
@@ -1161,6 +1134,18 @@ function DriverWork({
                     </Pressable>
                   )}
                 </View>
+              </Row>
+              <Row gap={8} style={{ flexWrap: "wrap", marginTop: -4 }}>
+                {nav && etaMin != null && (
+                  <T v="caption" numberOfLines={1}>
+                    {goingToPickup ? "Até o passageiro" : "Até o destino"}: {etaMin} min · {distanceText(nav.remaining)}
+                  </T>
+                )}
+                <Badge
+                  label={`Receber ${paymentIn[ride.payment_method]}`}
+                  tone="cta"
+                  icon={ride.payment_method === "card" ? "card-outline" : ride.payment_method === "pix" ? "qr-code-outline" : "cash-outline"}
+                />
               </Row>
               <RideSteps status={ride.status} />
             </View>
@@ -1315,11 +1300,6 @@ function DriverWork({
                 </View>
               </Row>
             </Row>
-            {!visibleRides.length && (
-              <T v="caption" style={{ fontSize: 12, textAlign: "center" }}>
-                Puxe a barra para cima para ficar offline e ver mais opções
-              </T>
-            )}
             {debt?.warn && (
               <Pressable onPress={() => router.push("/acerto")} accessibilityRole="button">
                 <Card

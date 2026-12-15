@@ -1,14 +1,15 @@
-import { router } from 'expo-router';
 import { Linking, View } from 'react-native';
 
 import { AccordionGroup, GroupLabel } from './accordion';
-import { ChoiceGrid, MenuRow, ToggleRow } from './menu-list';
+import { MapStylePicker } from './map-style-picker';
+import { MenuRow, ToggleRow } from './menu-list';
 import { T } from './ui';
 import { updateSettings, useSettings } from '@/lib/settings';
 
 /**
- * Grupos de Configuração do passageiro, usados no menu (conta.tsx) e na
- * tela Configuração (config.tsx) — um só lugar, para não divergirem.
+ * Preferências do passageiro na tela Configuração (config.tsx).
+ * Pacote 40: Conta, Ajuda e Pagamento saíram daqui (ficam uma vez só:
+ * Conta/Ajuda na Configuração, Pagamento e Velo Coin no Menu).
  *
  * O app não tem, hoje, ajustes de som de notificação nem de privacidade
  * além dos abaixo — por isso esses grupos trazem o que existe de fato
@@ -25,27 +26,9 @@ export function PassengerConfigGroups() {
 
   return (
     <>
-      <AccordionGroup icon="person-circle-outline" title="Conta" subtitle="Perfil, pagamento, Velo Coin e segurança">
-        <MenuRow icon="person-outline" title="Meu perfil" subtitle="Nome, foto e dados da conta" onPress={() => router.push('/perfil')} />
-        <MenuRow icon="card-outline" title="Pagamento" subtitle="Pix direto ou dinheiro" onPress={() => router.push('/pix')} />
-        <MenuRow icon="logo-bitcoin" title="Velo Coin" subtitle="Ganhe pontos e pague corridas com eles" onPress={() => router.push('/velocash')} />
-        <MenuRow icon="shield-checkmark-outline" title="Segurança" subtitle="PIN, SOS e contatos de confiança" onPress={() => router.push('/seguranca')} />
-        <MenuRow icon="chatbubbles-outline" title="Suporte" subtitle="Fale com a VELO" onPress={() => router.push('/suporte')} />
-        <MenuRow icon="document-text-outline" title="Termos de uso" subtitle="Termos e privacidade" onPress={() => router.push('/termos')} last />
-      </AccordionGroup>
-
       <AccordionGroup icon="map-outline" title="Voz e mapa" subtitle="Estilo do mapa e trânsito">
         <GroupLabel>Mapa</GroupLabel>
-        <ChoiceGrid
-          value={s.mapType}
-          onChange={(k) => updateSettings({ mapType: k })}
-          options={[
-            { key: 'auto', label: 'Automático', icon: 'contrast-outline', swatch: '#8FA0C2', hint: 'Claro de dia, noturno das 18h às 6h' },
-            { key: 'velo', label: 'Claro', icon: 'sunny-outline', swatch: '#EEF2F5', hint: 'Sempre claro e limpo' },
-            { key: 'noite', label: 'Noturno', icon: 'moon', swatch: '#45516E', hint: 'Azulado, cansa menos a vista' },
-            { key: 'padrao', label: 'Colorido', icon: 'navigate-outline', swatch: '#FFFFFF', hint: 'Com lojas e pontos' },
-          ]}
-        />
+        <MapStylePicker value={s.mapType} onChange={(k) => updateSettings({ mapType: k })} />
         <MenuRow
           icon="car-outline"
           title="Trânsito no mapa"
