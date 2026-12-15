@@ -63,6 +63,7 @@ import { RideCodeModal } from "@/components/ride-code-modal";
 import { startRideWithCode } from "@/lib/ride-code";
 import { checkRideSafety, setSafetyRide, type SafetyAlert } from "@/lib/safety-alerts";
 import { DraggableSheet } from "@/components/draggable-sheet";
+import { glassCircle, glassCircleDark } from "@/components/liquid-glass";
 import { SlideToOnline } from "@/components/slide-online";
 import { EarningsCarousel } from "@/components/earnings-carousel";
 import { RadarIcon } from "@/components/radar";
@@ -1650,19 +1651,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  reportBtn: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: "#2B2D31",
-    alignItems: "center",
-    justifyContent: "center",
-    elevation: 4,
-    shadowColor: "#000",
-    shadowOpacity: 0.2,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-  },
+  // Pacote 39: botões redondos com aparência Liquid Glass
+  reportBtn: glassCircleDark,
   topBar: {
     position: "absolute",
     top: 0,
@@ -1697,19 +1687,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     backgroundColor: "#FDECEC",
   },
-  menuBtn: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: colors.bg,
-    alignItems: "center",
-    justifyContent: "center",
-    elevation: 4,
-    shadowColor: "#000",
-    shadowOpacity: 0.15,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-  },
+  menuBtn: glassCircle,
   menuDot: {
     position: "absolute",
     top: 10,

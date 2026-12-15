@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Animated, PanResponder, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { GlassLayer } from './liquid-glass';
 import { colors, motion, motionEasing, radius } from './ui';
 
 const HANDLE = 34;
@@ -127,6 +128,8 @@ export function DraggableSheet({
   return (
     <View style={[styles.wrap, { height: sheetH + 40 }]} pointerEvents="box-none">
       <Animated.View style={[styles.sheet, { height: sheetH, transform: [{ translateY: y }] }]}>
+        {/* Pacote 39: painel com aparência Liquid Glass */}
+        <GlassLayer style={styles.glassTop} />
         <View
           {...handlePan.panHandlers}
           style={styles.handleArea}
@@ -165,6 +168,8 @@ export function DraggableSheet({
       </Animated.View>
       {footer && (
         <View style={[styles.footer, { paddingBottom: bottomPad }]} onLayout={(e) => setFooterH(Math.round(e.nativeEvent.layout.height) - bottomPad)}>
+          {/* rodapé quase opaco: o conteúdo que rola por baixo não atrapalha o botão */}
+          <GlassLayer opacity={0.94} style={{ borderWidth: 0, borderTopWidth: 1 }} />
           {footer}
         </View>
       )}
@@ -174,18 +179,17 @@ export function DraggableSheet({
 
 const styles = StyleSheet.create({
   wrap: { position: 'absolute', left: 0, right: 0, bottom: 0, justifyContent: 'flex-end', overflow: 'hidden' },
+  // fundo transparente: quem pinta é a camada de vidro (GlassLayer).
+  // boxShadow em vez de elevation: no Android a elevation aparece por dentro de fundos translúcidos.
   sheet: {
-    backgroundColor: colors.bg,
+    backgroundColor: 'transparent',
     borderTopLeftRadius: radius.xl,
     borderTopRightRadius: radius.xl,
     paddingHorizontal: 18,
-    shadowColor: '#000',
-    shadowOpacity: 0.25,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: -6 },
-    elevation: 16,
+    boxShadow: '0 -8px 28px rgba(6,16,58,0.22)',
   },
-  footer: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 18, paddingTop: 10, gap: 10, backgroundColor: colors.bg, elevation: 17 },
+  glassTop: { borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, borderBottomWidth: 0 },
+  footer: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 18, paddingTop: 10, gap: 10, zIndex: 2 },
   // área de arrastar maior que a alça visível (fácil de pegar com o dedo)
   handleArea: { alignItems: 'center', justifyContent: 'center', height: HANDLE, marginHorizontal: -18 },
   moreHint: { alignItems: 'center', paddingTop: 2 },
