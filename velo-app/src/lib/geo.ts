@@ -9,8 +9,57 @@ export async function getCurrentPosition(): Promise<{ lat: number; lng: number }
   if (status !== 'granted') {
     throw new Error('Permita o acesso à localização para usar o Velo.');
   }
-  const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
-  return { lat: pos.coords.latitude, lng: pos.coords.longitude };
+  // Pacote 43: no máximo 10 s; se o GPS não responder, usa a última posição conhecida
+  try {
+    const pos = await withTimeout(Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High }), 10000, 'GPS_LENTO');
+    return { lat: pos.coords.latitude, lng: pos.coords.longitude };
+  } catch {
+    const old = await Location.getLastKnownPositionAsync({ maxAge: 30 * 60 * 1000 }).catch(() => null);
+    if (old) return { lat: old.coords.latitude, lng: old.coords.longitude };
+    throw new Error('Não achamos sua localização. Confira se o GPS está ligado e tente num lugar aberto.');
+  }
+}
+
+/**
+ * Pacote 43: limite de tempo para qualquer espera (GPS, banco). Sem isto, um
+ * GPS sem sinal ou uma internet ruim deixavam o "Ficar online" girando para sempre.
+ */
+export function withTimeout<T>(p: PromiseLike<T>, ms: number, message = 'TIMEOUT'): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error(message)), ms);
+    Promise.resolve(p).then(
+      (v) => {
+        clearTimeout(t);
+        resolve(v);
+      },
+      (e) => {
+        clearTimeout(t);
+        reject(e);
+      },
+    );
+  });
+}
+
+/**
+ * Posição rápida para ficar online (Pacote 43):
+ * 1) última posição do aparelho com até 2 min → resposta imediata;
+ * 2) senão, GPS com precisão equilibrada, no máximo `timeoutMs`;
+ * 3) se o GPS não responder, usa a última posição de até 30 min.
+ * O rastreio contínuo (watchPosition) corrige a posição logo em seguida.
+ */
+export async function getQuickPosition(timeoutMs = 6000): Promise<{ lat: number; lng: number }> {
+  const { status } = await Location.requestForegroundPermissionsAsync();
+  if (status !== 'granted') throw new Error('Permita o acesso à localização para usar o Velo.');
+  const recent = await Location.getLastKnownPositionAsync({ maxAge: 2 * 60 * 1000 }).catch(() => null);
+  if (recent) return { lat: recent.coords.latitude, lng: recent.coords.longitude };
+  try {
+    const pos = await withTimeout(Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }), timeoutMs, 'GPS_LENTO');
+    return { lat: pos.coords.latitude, lng: pos.coords.longitude };
+  } catch {
+    const old = await Location.getLastKnownPositionAsync({ maxAge: 30 * 60 * 1000 }).catch(() => null);
+    if (old) return { lat: old.coords.latitude, lng: old.coords.longitude };
+    throw new Error('GPS_SEM_SINAL');
+  }
 }
 
 /** Última posição conhecida do aparelho (rápida, sem ligar o GPS de novo). */

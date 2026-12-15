@@ -107,7 +107,7 @@ export default function PassengerMenu() {
       </MenuSection>
 
       <MenuSection title="Vantagens">
-        <MenuRow icon="sparkles-outline" title="Velo Benefícios" subtitle="Novidades para quem viaja, em breve" onPress={() => router.push('/beneficios')} last />
+        <MenuRow icon="sparkles-outline" title="Velo Benefícios" subtitle="Velo Coin e vantagens para quem viaja" onPress={() => router.push('/beneficios')} last />
       </MenuSection>
 
       <MenuSection>

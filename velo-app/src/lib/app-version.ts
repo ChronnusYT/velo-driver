@@ -31,10 +31,13 @@
  *   Pacote 42: chamada em destaque verde com R$/km, R$/h, selo de
  *   rentabilidade e aviso de área de risco; áreas bloqueadas; checklist da
  *   moto e selfie com nova tentativa e bloqueio na 3ª recusa.
+ *   Pacote 43: "Ficar online" rápido (GPS com limite de 6 s e posição
+ *   recente, banco com tempo máximo, etapas visíveis, "Tentar de novo");
+ *   sem textos cortados e sem botões "em breve" sem função.
  */
 import Constants from 'expo-constants';
 
-export const PACOTE = 42;
+export const PACOTE = 43;
 export const VERSAO = Constants.expoConfig?.version ?? '1.0.0';
 
 type UpdatesModule = typeof import('expo-updates');

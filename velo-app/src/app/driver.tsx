@@ -53,7 +53,7 @@ import {
   stopBackgroundLocation,
 } from "@/lib/background-location";
 import { driverStatusLabel, money, paymentIn, shortAddress } from "@/lib/format";
-import { getCurrentPosition, openNavigation } from "@/lib/geo";
+import { getCurrentPosition, getQuickPosition, openNavigation, withTimeout } from "@/lib/geo";
 import { CancelSheet, DRIVER_REASONS } from "@/components/cancel-sheet";
 import { CallRadar } from "@/components/call-radar";
 import { ReportSheet } from "@/components/report-sheet";
@@ -633,21 +633,39 @@ function DriverWork({
     toggleOnline(true);
   }
 
+  // Pacote 43: "Ficar online" com resposta imediata, etapas visíveis e tempo máximo.
+  // Antes: GPS de alta precisão sem limite (até 60 s ou para sempre em lugar fechado),
+  // consulta do checklist antes do carregamento aparecer e banco sem tempo máximo.
+  const [onlineStep, setOnlineStep] = useState<string | null>(null);
+  const onlineBusy = useRef(false);
+
   async function toggleOnline(value: boolean, afterSelfie = false) {
-    if (value && !afterSelfie) {
-      // pergunta antes, para abrir o checklist sem passar por um erro
-      const { data } = await supabase.rpc("my_moto_check");
-      const m = data as { required?: boolean; done?: boolean } | null;
-      if (m?.required && !m.done) return setMotoOpen(true);
-    }
+    if (onlineBusy.current) return; // toque duplo
+    onlineBusy.current = true;
     setBusy("online");
+    setOnlineStep(value ? "Verificando…" : "Saindo…");
     try {
-      const p = value ? await getCurrentPosition() : null;
-      const { data, error } = await supabase.rpc("set_driver_online", {
-        p_online: value,
-        p_lat: p?.lat ?? null,
-        p_lng: p?.lng ?? null,
-      });
+      if (value && !afterSelfie) {
+        // checklist da moto: no máximo 4 s; se a internet demorar, o banco confere de qualquer jeito
+        const m = await withTimeout(supabase.rpc("my_moto_check"), 4000)
+          .then((r) => r.data as { required?: boolean; done?: boolean } | null)
+          .catch(() => null);
+        if (m?.required && !m.done) {
+          setMotoOpen(true);
+          return;
+        }
+      }
+      if (value) setOnlineStep("Localizando…");
+      const p = value ? await getQuickPosition(6000) : null;
+      if (value) setOnlineStep("Conectando…");
+      const { data, error } = await withTimeout(
+        supabase.rpc("set_driver_online", {
+          p_online: value,
+          p_lat: p?.lat ?? null,
+          p_lng: p?.lng ?? null,
+        }),
+        12000,
+      );
       if (error) throw error;
       if (p) setPosition(p);
       if (!value) {
@@ -656,6 +674,25 @@ function DriverWork({
       }
       onDriverChange(data as Driver);
     } catch (e) {
+      const raw = e instanceof Error ? e.message : "";
+      if (raw === "TIMEOUT") {
+        // o pedido pode ter chegado mesmo assim: confere o estado real antes de avisar
+        const { data: row } = await withTimeout(supabase.from("drivers").select("*").eq("id", driver.id).single(), 5000).catch(() => ({ data: null }));
+        if (row && (row as Driver).is_online === value) {
+          onDriverChange(row as Driver);
+          return;
+        }
+        return Alert.alert("A conexão está lenta", value ? "Não conseguimos te colocar online agora." : "Não conseguimos te tirar do online agora.", [
+          { text: "Cancelar", style: "cancel" },
+          { text: "Tentar de novo", onPress: () => toggleOnline(value, afterSelfie) },
+        ]);
+      }
+      if (raw === "GPS_SEM_SINAL") {
+        return Alert.alert("Sem sinal de GPS", "Não achamos sua localização. Vá para um lugar aberto, confira se a localização do celular está ligada e tente de novo.", [
+          { text: "Cancelar", style: "cancel" },
+          { text: "Tentar de novo", onPress: () => toggleOnline(value, afterSelfie) },
+        ]);
+      }
       const msg = errorMessage(e);
       const code = selfieCode(msg);
       if (code === "missing" && !afterSelfie) {
@@ -688,6 +725,8 @@ function DriverWork({
         Alert.alert("Bloqueado por hoje", "Três selfies foram recusadas hoje. Por segurança, tente de novo amanhã ou fale com a VELO em Configuração › Fale com a VELO.");
       else Alert.alert("Não foi possível", msg);
     } finally {
+      onlineBusy.current = false;
+      setOnlineStep(null);
       setBusy(null);
     }
   }
@@ -1159,7 +1198,7 @@ function DriverWork({
             <View style={{ gap: 10 }}>
               {/* Pacote 40: título e Cancelar na mesma linha; tempo e forma de pagamento logo abaixo */}
               <Row style={{ justifyContent: "space-between", alignItems: "center" }}>
-                <T v="h2" numberOfLines={1} style={{ flex: 1 }}>
+                <T v="h2" numberOfLines={2} style={{ flex: 1 }}>
                   {driverStatusLabel[ride.status]}
                 </T>
                 <View>
@@ -1179,7 +1218,7 @@ function DriverWork({
               </Row>
               <Row gap={8} style={{ flexWrap: "wrap", marginTop: -4 }}>
                 {nav && etaMin != null && (
-                  <T v="caption" numberOfLines={1}>
+                  <T v="caption">
                     {goingToPickup ? "Até o passageiro" : "Até o destino"}: {etaMin} min · {distanceText(nav.remaining)}
                   </T>
                 )}
@@ -1324,7 +1363,7 @@ function DriverWork({
               <T v="h2">Você está offline</T>
               <T v="caption">Deslize para ficar online e receber corridas.</T>
             </View>
-            <SlideToOnline onGoOnline={() => toggleOnline(true)} busy={busy === "online"} />
+            <SlideToOnline onGoOnline={() => toggleOnline(true)} busy={busy === "online"} busyLabel={onlineStep ?? undefined} />
           </>
         ) : (
           /* ---------------- online, procurando ---------------- */
