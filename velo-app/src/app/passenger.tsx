@@ -46,6 +46,7 @@ import { errorMessage, supabase } from "@/lib/supabase";
 import { BelongingsReminder } from "@/components/belongings";
 import { CancelSheet, PASSENGER_REASONS } from "@/components/cancel-sheet";
 import { DraggableSheet } from "@/components/draggable-sheet";
+import { glassCircle } from "@/components/liquid-glass";
 import { useSettings } from "@/lib/settings";
 import { clearTripDraft, getRecentPlaces, isWithinServiceArea, kmBetween, kmLabel, MAX_TRIP_KM, setTripDraft, useTripDraft } from "@/lib/trip-draft";
 import { shareRide } from "@/lib/share";
@@ -879,19 +880,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 10,
   },
-  menuBtn: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
-    backgroundColor: colors.bg,
-    alignItems: "center",
-    justifyContent: "center",
-    elevation: 4,
-    shadowColor: "#000",
-    shadowOpacity: 0.15,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-  },
+  // Pacote 39: botões redondos com aparência Liquid Glass
+  menuBtn: { ...glassCircle, width: 46, height: 46, borderRadius: 23 },
   surgeNote: { backgroundColor: colors.warningBg, borderRadius: radius.md, paddingHorizontal: 12, paddingVertical: 8 },
   cancelChip: {
     flexDirection: "row",
@@ -928,13 +918,13 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    backgroundColor: colors.surface,
+    ...glassCircle,
+    width: undefined,
+    justifyContent: "flex-start",
     borderRadius: 999,
     paddingLeft: 10,
     paddingRight: 16,
     height: 46,
-    borderWidth: 1,
-    borderColor: colors.border,
     maxWidth: "60%",
   },
   rideOption: {

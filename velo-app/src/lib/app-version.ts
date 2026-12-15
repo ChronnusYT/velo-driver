@@ -18,10 +18,12 @@
  *   planejamento de ganhos, manutenção, novas categorias, Giro-Back oculto.
  *   Pacote 38: fundo azul VELO com linhas de rota brancas na abertura, login,
  *   cadastro e recuperar senha, e topo azul nas telas do Menu.
+ *   Pacote 39: aparência Liquid Glass no painel de baixo do mapa e nos botões
+ *   redondos (menu, configuração, reportar), para motorista e passageiro.
  */
 import Constants from 'expo-constants';
 
-export const PACOTE = 38;
+export const PACOTE = 39;
 export const VERSAO = Constants.expoConfig?.version ?? '1.0.0';
 
 type UpdatesModule = typeof import('expo-updates');
