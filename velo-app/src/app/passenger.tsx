@@ -5,7 +5,6 @@ import {
   Alert,
   KeyboardAvoidingView,
   Pressable,
-  ScrollView,
   StyleSheet,
   Vibration,
   View,
@@ -30,7 +29,6 @@ import {
   RideSteps,
   Route,
   Row,
-  Segmented,
   T,
   colors,
   fonts,
@@ -46,6 +44,7 @@ import { errorMessage, supabase } from "@/lib/supabase";
 import { BelongingsReminder } from "@/components/belongings";
 import { CancelSheet, PASSENGER_REASONS } from "@/components/cancel-sheet";
 import { DraggableSheet } from "@/components/draggable-sheet";
+import { CategoryGroups, GradientRequestButton, PaymentBar, RouteCard, type FareRow } from "@/components/ride-options";
 import { glassCircle } from "@/components/liquid-glass";
 import { useSettings } from "@/lib/settings";
 import { clearTripDraft, getRecentPlaces, isWithinServiceArea, kmBetween, kmLabel, MAX_TRIP_KM, setTripDraft, useTripDraft } from "@/lib/trip-draft";
@@ -68,16 +67,6 @@ import type { CategoryFare, FareEstimate, NearbyCar, PaymentMethod, Place } from
 const BASE_CATEGORIES = ["carro", "moto"];
 
 /** Ícone de cada categoria (Velo 37: categorias novas). */
-const CATEGORY_ICON: Record<string, "car-outline" | "car-sport" | "bicycle" | "people" | "paw" | "cube-outline" | "snow-outline"> = {
-  carro: "car-outline",
-  premium: "car-sport",
-  moto: "bicycle",
-  conforto: "snow-outline",
-  xl: "people",
-  pet: "paw",
-  entrega_moto: "cube-outline",
-  entrega_carro: "cube-outline",
-};
 
 export default function PassengerHome() {
   const { session, profile } = useAuth();
@@ -414,6 +403,23 @@ export default function PassengerHome() {
       ? { lat: ride.driver.lat, lng: ride.driver.lng }
       : null;
   const firstName = (profile?.full_name ?? "").split(" ")[0];
+  // Pacote 41: lista para a escolha da corrida (categorias novas só com motorista por perto)
+  const fareRows: FareRow[] = (fares ?? (estimate ? [{
+    category: "carro", name: "VELO Carro", description: "", active: true,
+    fare_cents: estimate.fare_cents, distance_km: estimate.distance_km,
+    est_minutes: estimate.est_minutes, drivers_nearby: cars.length, eta_minutes: nearestMin,
+  } as CategoryFare] : [])).map((f) => ({
+    ...f,
+    unavailable: f.active && !BASE_CATEGORIES.includes(f.category) && Number(f.drivers_nearby ?? 0) === 0,
+  }));
+  const choosing = !!destination && !ride && !finishedRide && !outOfArea;
+  const canRequest =
+    price != null &&
+    !!origin &&
+    !noCardDriver &&
+    !(chosen != null && !chosen.active) &&
+    !(chosen != null && !BASE_CATEGORIES.includes(chosen.category) && Number(chosen.drivers_nearby ?? 0) === 0);
+
   // Pacote 40: tempo do motorista até o embarque (ou até o destino em viagem)
   const driverEta = (() => {
     if (!ride?.driver || !["accepted", "arriving", "in_progress"].includes(ride.status)) return null;
@@ -446,6 +452,23 @@ export default function PassengerHome() {
         {/* barra superior flutuante — Pacote 36: engrenagem de Configuração
             visível na tela inicial, ao lado de "Olá, <nome>". Antes, a
             Configuração só existia dentro do Menu (hambúrguer). */}
+        {choosing && destination && (
+          <SafeAreaView edges={["top"]} style={styles.routeTop} pointerEvents="box-none">
+            <RouteCard
+              from={origin?.address ?? "Seu local"}
+              to={destination.address}
+              stops={stops.length}
+              km={chosen?.distance_km != null ? Number(chosen.distance_km) : estimate?.distance_km != null ? Number(estimate.distance_km) : null}
+              minutes={chosen?.est_minutes ?? estimate?.est_minutes ?? null}
+              onBack={changeDestination}
+              onEdit={() => {
+                if (origin) setTripDraft({ origin, stops, destination });
+                router.push("/destino");
+              }}
+            />
+          </SafeAreaView>
+        )}
+        {!choosing && (
         <SafeAreaView
           edges={["top"]}
           style={styles.topBar}
@@ -483,9 +506,39 @@ export default function PassengerHome() {
               />
             )}
         </SafeAreaView>
+        )}
       </View>
 
-      <DraggableSheet onVisibleHeight={setSheetVisible} expandWhen={destination ? `${destination.lat},${destination.lng}` : ride?.status ?? null}>
+      <DraggableSheet
+        onVisibleHeight={setSheetVisible}
+        expandWhen={ride?.status ?? null}
+        more={
+          choosing && fareRows.some((f) => !["carro", "moto"].includes(f.category)) ? (
+            <CategoryGroups fares={fareRows} selected={category} onSelect={setCategory} part="rest" />
+          ) : undefined
+        }
+        footer={
+          choosing ? (
+            <View style={{ gap: 8 }}>
+              <PaymentBar
+                payment={payment}
+                onChange={setPayment}
+                coinBal={coinBal}
+                useCoins={useCoins}
+                onToggleCoins={() => setUseCoins(!useCoins)}
+                coinOff={coinOff}
+                noCardDriver={noCardDriver}
+              />
+              <GradientRequestButton
+                price={price != null ? money(price - coinOff) : null}
+                label={`Solicitar ${chosen?.name ?? "VELO"}`}
+                onPress={requestRide}
+                loading={busy}
+                disabled={!canRequest}
+              />
+            </View>
+          ) : undefined
+        }>
         <View style={{ gap: 14 }}>
           {finishedRide ? (
             <RateRide
@@ -719,81 +772,17 @@ export default function PassengerHome() {
                 </Card>
               </>
             ) : (
+            /* Pacote 41: escolha da corrida — categorias em grupos; pagamento e
+               botão ficam no rodapé fixo do painel (footer) */
             <>
-              <Row gap={10}>
-                <View style={styles.destSquare} />
-                <T v="strong" numberOfLines={1} style={{ flex: 1 }}>
-                  {shortAddress(destination.address)}
-                </T>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Trocar destino"
-                  onPress={changeDestination}
-                  hitSlop={10}
-                >
-                  <T v="strong" style={{ color: colors.brand, fontSize: 14 }}>
-                    Trocar
-                  </T>
-                </Pressable>
-              </Row>
-              {stops.length > 0 && (
-                <View style={{ gap: 4, marginTop: -4 }}>
-                  {stops.map((p, i) => (
-                    <Row key={i} gap={10}>
-                      <View style={styles.stopDot} />
-                      <T v="caption" numberOfLines={1} style={{ flex: 1 }}>
-                        Parada {i + 1}: {shortAddress(p.address)}
-                      </T>
-                    </Row>
-                  ))}
-                </View>
+              <T v="caption" style={{ textAlign: "center", fontSize: 13, marginTop: -4 }}>
+                Escolha a categoria
+              </T>
+              {fareRows.length ? (
+                <CategoryGroups fares={fareRows} selected={category} onSelect={setCategory} part="top" />
+              ) : (
+                <ActivityIndicator color={colors.brand} />
               )}
-
-              <ScrollView style={{ maxHeight: 214 }} contentContainerStyle={{ gap: 8 }} nestedScrollEnabled>
-
-              {(fares ?? (estimate ? [{
-                category: "carro", name: "VELO Carro", description: "", active: true,
-                fare_cents: estimate.fare_cents, distance_km: estimate.distance_km,
-                est_minutes: estimate.est_minutes, drivers_nearby: cars.length, eta_minutes: nearestMin,
-              } as CategoryFare] : [])).map((f) => {
-                const on = f.category === category;
-                const icon = CATEGORY_ICON[f.category] ?? "car-outline";
-                // categorias novas (Velo 37) só podem ser pedidas com motorista por perto
-                const unavailable = f.active && !BASE_CATEGORIES.includes(f.category) && Number(f.drivers_nearby ?? 0) === 0;
-                return (
-                  <Pressable
-                    key={f.category}
-                    disabled={!f.active || unavailable}
-                    onPress={() => setCategory(f.category)}
-                    accessibilityRole="radio"
-                    accessibilityState={{ selected: on, disabled: !f.active || unavailable }}
-                    style={[styles.rideOption, on && styles.rideOptionOn, (!f.active || unavailable) && { opacity: 0.5 }]}
-                  >
-                    <View style={styles.rideIcon}>
-                      <Icon name={icon} size={20} color="#fff" />
-                    </View>
-                    <View style={{ flex: 1 }}>
-                      <T v="strong" style={{ fontSize: 15 }}>{f.name}</T>
-                      <T v="caption" numberOfLines={1} style={{ fontSize: 12 }}>
-                        {!f.active
-                          ? "Em breve"
-                          : unavailable
-                            ? "Sem motoristas desta categoria por perto agora"
-                            : f.eta_minutes != null
-                            ? `Chega em ~${f.eta_minutes} min${f.distance_km != null ? ` · ${kmLabel(Number(f.distance_km))}` : ""}`
-                            : "Sem motoristas por perto"}
-                      </T>
-                      {f.active && (
-                        <View style={{ marginTop: 4, alignSelf: "flex-start" }}>
-                          <Badge label="Ganha Velo Coin" tone="brand" icon="gift-outline" />
-                        </View>
-                      )}
-                    </View>
-                    <T v="money" style={{ fontSize: 18 }}>{money(f.fare_cents)}</T>
-                  </Pressable>
-                );
-              })}
-              </ScrollView>
               {Number(chosen?.surge_cents ?? 0) > 0 && (
                 <Row gap={8} style={styles.surgeNote}>
                   <Icon name="flash" size={16} color={colors.warning} />
@@ -802,63 +791,6 @@ export default function PassengerHome() {
                   </T>
                 </Row>
               )}
-              {!fares && !estimate && <ActivityIndicator color={colors.brand} />}
-
-              <Segmented<PaymentMethod>
-                value={payment}
-                onChange={setPayment}
-                options={[
-                  { key: "pix", label: "Pix", icon: "qr-code-outline" },
-                  { key: "cash", label: "Dinheiro", icon: "cash-outline" },
-                  { key: "card", label: "Cartão", icon: "card-outline" },
-                ]}
-              />
-              {payment === "card" && (
-                <Row gap={8} style={[styles.surgeNote, !noCardDriver && { backgroundColor: colors.surface }]}>
-                  <Icon name={noCardDriver ? "alert-circle-outline" : "card-outline"} size={16} color={noCardDriver ? colors.warning : colors.text} />
-                  <T style={{ flex: 1, fontSize: 13, color: noCardDriver ? colors.warning : colors.text }}>
-                    {noCardDriver
-                      ? "Nenhum motorista com maquininha por perto agora. Escolha Pix ou dinheiro."
-                      : "Crédito ou débito na maquininha do motorista, no fim da corrida."}
-                  </T>
-                </Row>
-              )}
-
-              {coinBal > 0 && price != null && (
-                <Pressable
-                  onPress={() => setUseCoins(!useCoins)}
-                  accessibilityRole="switch"
-                  accessibilityState={{ checked: useCoins }}
-                  style={[styles.coinRow, useCoins && { borderColor: colors.brand, backgroundColor: colors.brandBg }]}
-                >
-                  <Icon name={useCoins ? "checkmark-circle" : "ellipse-outline"} size={22} color={useCoins ? colors.brand : colors.muted} />
-                  <View style={{ flex: 1 }}>
-                    <T v="strong" style={{ fontSize: 14 }}>Usar Velo Coin</T>
-                    <T v="caption" style={{ fontSize: 12 }}>
-                      {useCoins
-                        ? `Abate ${money(coinOff)} desta corrida`
-                        : `Você tem ${money(coinBal)} em Velo Coin`}
-                    </T>
-                  </View>
-                </Pressable>
-              )}
-
-              <Button
-                title={
-                  price != null
-                    ? `Confirmar ${chosen?.name ?? "VELO"} · ${money(price - coinOff)}`
-                    : "Confirmar VELO"
-                }
-                onPress={requestRide}
-                loading={busy}
-                disabled={
-                  price == null ||
-                  !origin ||
-                  noCardDriver ||
-                  (chosen != null && !chosen.active) ||
-                  (chosen != null && !BASE_CATEGORIES.includes(chosen.category) && Number(chosen.drivers_nearby ?? 0) === 0)
-                }
-              />
             </>
             )
           ) : (
@@ -940,7 +872,6 @@ export default function PassengerHome() {
 }
 
 const styles = StyleSheet.create({
-  coinRow: { flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: 14, borderWidth: 1.5, borderColor: colors.border },
   coinNote: { backgroundColor: colors.brandBg, borderRadius: 12, padding: 10, alignItems: "flex-start" },
   topBar: {
     position: "absolute",
@@ -1003,29 +934,6 @@ const styles = StyleSheet.create({
     height: 46,
     flexShrink: 1,
   },
-  rideOption: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: radius.lg,
-    borderWidth: 2,
-    borderColor: colors.border,
-    backgroundColor: colors.bg,
-  },
-  rideOptionOn: {
-    borderColor: colors.ink,
-    backgroundColor: colors.surface,
-  },
-  rideIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    backgroundColor: colors.car,
-    alignItems: "center",
-    justifyContent: "center",
-  },
   result: {
     flexDirection: "row",
     alignItems: "center",
@@ -1048,6 +956,8 @@ const styles = StyleSheet.create({
     borderRadius: 5,
     backgroundColor: colors.brand,
   },
+
+  routeTop: { position: "absolute", top: 0, left: 0, right: 0, paddingHorizontal: 12, paddingTop: 6 },
 });
 
 /** Distância em linha reta (km). */

@@ -24,10 +24,14 @@
  *   perfil com dados escondidos, olho nos ganhos, cartão na maquininha,
  *   dados completos do motorista, gravação em pop-up, tela de permissões,
  *   miniaturas de mapa e nomes de voz.
+ *   Pacote 41: permissões pedidas direto pelas janelas do próprio celular
+ *   (sem a tela de permissões da VELO). Escolha da corrida no estilo dos
+ *   apps grandes: cartão de rota, categorias em grupos com selo de melhor
+ *   valor, linha de pagamento e botão em degradê azul da marca.
  */
 import Constants from 'expo-constants';
 
-export const PACOTE = 40;
+export const PACOTE = 41;
 export const VERSAO = Constants.expoConfig?.version ?? '1.0.0';
 
 type UpdatesModule = typeof import('expo-updates');
