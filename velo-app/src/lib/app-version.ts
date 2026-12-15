@@ -24,10 +24,12 @@
  *   perfil com dados escondidos, olho nos ganhos, cartão na maquininha,
  *   dados completos do motorista, gravação em pop-up, tela de permissões,
  *   miniaturas de mapa e nomes de voz.
+ *   Pacote 41: permissões pedidas direto pelas janelas do próprio celular
+ *   (sem a tela de permissões da VELO).
  */
 import Constants from 'expo-constants';
 
-export const PACOTE = 40;
+export const PACOTE = 41;
 export const VERSAO = Constants.expoConfig?.version ?? '1.0.0';
 
 type UpdatesModule = typeof import('expo-updates');
