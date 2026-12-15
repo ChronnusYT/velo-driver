@@ -1,3 +1,4 @@
+import { GIROBACK_VISIVEL } from '@/lib/features';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -26,7 +27,8 @@ const GAP = 8;
  */
 export function EarningsCarousel({ data }: { data: EarningsData }) {
   const { earningsCards } = useSettings();
-  const cards = earningsCards.length ? earningsCards : (['today'] as EarningsCard[]);
+  const visible = earningsCards.filter((k) => GIROBACK_VISIVEL || k !== 'giro');
+  const cards = visible.length ? visible : (['today'] as EarningsCard[]);
   const [page, setPage] = useState(0);
 
   const content = (k: EarningsCard): { big: string; small: string; label: string } => {

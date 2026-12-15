@@ -33,8 +33,8 @@ export default function Beneficios() {
           </T>
           <Item
             icon="speedometer-outline"
-            title="Taxímetro Giro-Back"
-            text="Bônus contado durante a corrida, por km e por minuto com o passageiro a bordo. Volta depois do piloto."
+            title="Taxímetro e Giro-Back"
+            text="Bônus por km e por minuto com o passageiro a bordo, com taxímetro na tela. Volta depois do piloto."
           />
           <Item icon="pricetags-outline" title="Mais vantagens para motoristas" text="Estamos preparando parcerias. Avisamos pelo app." />
         </View>

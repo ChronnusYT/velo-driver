@@ -1,3 +1,4 @@
+import { GIROBACK_VISIVEL } from '@/lib/features';
 import { useCallback, useEffect, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
@@ -164,7 +165,9 @@ function WeekCard({ week }: { week: WeekPreview }) {
       </Row>
       <Line label="Recebido dos passageiros" value={money(week.gross_cents)} />
       <Line label="Comissão VELO" value={`− ${money(week.commission_cents)}`} tone={colors.muted} />
-      <Line label="Giro-Back" value={`+ ${money(week.giroback_cents)}`} tone={colors.brand} />
+      {(GIROBACK_VISIVEL || week.giroback_cents > 0) && (
+        <Line label="Giro-Back" value={`+ ${money(week.giroback_cents)}`} tone={colors.brand} />
+      )}
       <Divider />
       <Line label="Seus ganhos líquidos" value={money(week.net_earnings_cents)} />
       {week.carry_due_cents > 0 && (

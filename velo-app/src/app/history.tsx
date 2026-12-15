@@ -1,3 +1,4 @@
+import { GIROBACK_VISIVEL } from '@/lib/features';
 import { useEffect, useState } from 'react';
 import { FlatList, RefreshControl, View } from 'react-native';
 
@@ -85,7 +86,7 @@ export default function History() {
             <Row style={{ justifyContent: 'space-between' }}>
               <T v="caption">
                 {Number(item.distance_km).toFixed(1)} km · {paymentLabel[item.payment_method]}
-                {isDriver(item) && item.giroback_cents > 0 ? `  ·  Giro-Back +${money(item.giroback_cents)}` : ''}
+                {GIROBACK_VISIVEL && isDriver(item) && item.giroback_cents > 0 ? `  ·  Giro-Back +${money(item.giroback_cents)}` : ''}
               </T>
               <T v="money" style={{ fontSize: 20 }}>
                 {money(item.fare_cents)}

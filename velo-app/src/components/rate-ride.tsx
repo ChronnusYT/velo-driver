@@ -1,3 +1,4 @@
+import { GIROBACK_VISIVEL } from '@/lib/features';
 import { useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 
@@ -55,7 +56,7 @@ export function RateRide({ ride, who, onDone }: { ride: Ride; who: string; onDon
         <Badge label={paymentLabel[ride.payment_method]} tone="cta" icon="wallet-outline" />
       </Row>
 
-      {isDriver && ride.giroback_cents > 0 && (
+      {GIROBACK_VISIVEL && isDriver && ride.giroback_cents > 0 && (
         <Badge
           label={`+ ${money(ride.giroback_cents)} de Giro-Back · ${Number(ride.meter_km).toFixed(1)} km`}
           tone="brand"

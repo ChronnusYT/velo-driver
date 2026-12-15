@@ -1,3 +1,4 @@
+import { GIROBACK_VISIVEL } from '@/lib/features';
 import { scheduleMaintenanceReminders } from '@/lib/maintenance';
 import KvStorage from 'expo-sqlite/kv-store';
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
@@ -88,7 +89,7 @@ const nextAction: Record<
  * Aparece como "em construção" em Velo Benefícios; para liberar depois do
  * piloto, troque para true.
  */
-const TAXIMETRO_LIBERADO = false;
+const TAXIMETRO_LIBERADO = GIROBACK_VISIVEL;
 
 export default function DriverHome() {
   // Velo 37: tipo de cadastro (PF/MEI) escolhido no cadastro é gravado no

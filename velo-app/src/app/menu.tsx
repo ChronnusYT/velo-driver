@@ -158,7 +158,7 @@ export default function DriverMenu() {
       </MenuSection>
 
       <MenuSection title="Vantagens">
-        <MenuRow icon="gift-outline" title="Velo Benefícios" subtitle="Taxímetro Giro-Back e mais, em breve" onPress={() => router.push('/beneficios')} last />
+        <MenuRow icon="gift-outline" title="Velo Benefícios" subtitle="Novidades para motoristas, em breve" onPress={() => router.push('/beneficios')} last />
       </MenuSection>
 
       <MenuSection title="Aplicativo">

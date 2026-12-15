@@ -32,8 +32,7 @@ const TIPS_DRIVER = [
 ];
 
 const FAQ_DRIVER: { q: string; a: string }[] = [
-  { q: 'Como funciona o Giro-Back?', a: 'A cada km rodado com passageiro você acumula um valor extra, pago junto no acerto semanal. O total aparece em Ganhos.' },
-  { q: 'Quando recebo o acerto semanal?', a: 'A semana fecha no domingo. Na segunda você vê o valor em Ganhos: corridas, menos a comissão, mais o Giro-Back, menos as parcelas do Velo Carry.' },
+  { q: 'Quando recebo o acerto semanal?', a: 'A semana fecha no domingo. Na segunda você vê o valor em Ganhos: corridas, menos a comissão, menos as parcelas do Velo Carry.' },
   { q: 'Posso recusar corridas?', a: 'Pode. Ignorar uma oferta não gera multa. Cancelar depois de aceitar conta na sua taxa de conclusão, que aparece no seu perfil.' },
   { q: 'O passageiro vê meu telefone?', a: 'Não. Vocês conversam pelo chat da corrida. O passageiro vê seu primeiro nome, foto, carro e placa.' },
   { q: 'Como subo de nível?', a: 'Os níveis Bronze, Prata, Ouro e Diamante dependem de corridas feitas, nota e tempo na VELO. Veja o que falta em Ganhos.' },

@@ -1,3 +1,4 @@
+import { GIROBACK_VISIVEL } from '@/lib/features';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Vibration, View } from 'react-native';
@@ -75,7 +76,7 @@ export function OfferCard({
         ? Math.round(Number(ride.distance_km) * rate)
         : 0;
   // quanto fica com o motorista: tarifa − comissão + Giro-Back
-  const net = ride.commission_cents != null ? Number(ride.fare_cents) - Number(ride.commission_cents) + giro : null;
+  const net = ride.commission_cents != null ? Number(ride.fare_cents) - Number(ride.commission_cents) + (GIROBACK_VISIVEL ? giro : 0) : null;
   const catLabel = (ride.category_name ?? 'VELO Carro').toUpperCase();
   const left = Math.max(0, Math.ceil(SECONDS - elapsed / 1000));
   const width = `${Math.max(0, 100 - (elapsed / (SECONDS * 1000)) * 100)}%` as const;
@@ -122,7 +123,7 @@ export function OfferCard({
           {Number(ride.surge_cents ?? 0) > 0 && (
             <T style={[styles.dim, { color: colors.amber, fontFamily: fonts.semibold }]}>· ⚡ Dinâmica +{money(Number(ride.surge_cents))}</T>
           )}
-          {giro > 0 && <T style={[styles.dim, { color: colors.brandBright, fontFamily: fonts.semibold }]}>· +{money(giro)} Giro-Back</T>}
+          {GIROBACK_VISIVEL && giro > 0 && <T style={[styles.dim, { color: colors.brandBright, fontFamily: fonts.semibold }]}>· +{money(giro)} Giro-Back</T>}
           {Number(ride.coin_used_cents ?? 0) > 0 && (
             <T style={[styles.dim, { color: colors.brandBright, fontFamily: fonts.semibold }]}>
               · passageiro paga {money(Number(ride.fare_cents) - Number(ride.coin_used_cents))} + {money(Number(ride.coin_used_cents))} em Velo Coin (no seu acerto)
