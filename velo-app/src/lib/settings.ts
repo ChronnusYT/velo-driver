@@ -37,6 +37,9 @@ export interface DriverSettings {
   earningsCards: EarningsCard[];
   /** Pacote 40: esconder valores de ganhos na tela (botão de olho) */
   hideMoney: boolean;
+  /** Pacote 42: metas de rentabilidade para o selo da oferta (centavos) */
+  profitKmCents: number;
+  profitHourCents: number;
 }
 
 export type EarningsCard = 'today' | 'week' | 'avg' | 'rating' | 'giro';
@@ -63,6 +66,8 @@ const DEFAULTS: DriverSettings = {
   pinSeguranca: false,
   earningsCards: ['today', 'week', 'avg', 'rating', 'giro'],
   hideMoney: false,
+  profitKmCents: 200,
+  profitHourCents: 3000,
 };
 
 const KEY = 'velo.driver.settings.v1';

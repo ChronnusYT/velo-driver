@@ -211,8 +211,33 @@ export default function Config() {
       </T>
       {isDriver ? (
         <>
-          <AccordionGroup icon="call-outline" title="Chamadas" subtitle="Tipos de corrida, dinheiro e meu destino">
+          <AccordionGroup icon="call-outline" title="Chamadas" subtitle="Tipos de corrida, pagamento, áreas e metas">
             <CallPreferences embedded />
+            <MenuRow
+              icon="ban-outline"
+              title="Áreas onde não quero corridas"
+              subtitle="Bairros ou locais que você não atende"
+              onPress={() => router.push('/areas-bloqueadas')}
+            />
+            {/* Pacote 42: metas do selo de rentabilidade na chamada */}
+            <GroupLabel>Selo de rentabilidade na chamada</GroupLabel>
+            <View style={{ paddingHorizontal: 16, paddingBottom: 12, gap: 10 }}>
+              <T v="caption" style={{ fontSize: 12.5 }}>
+                A chamada mostra Ótima quando bate as duas metas, Média quando bate uma e Baixa quando não bate nenhuma. Conta o que você recebe, do embarque ao destino.
+              </T>
+              <T style={{ fontFamily: fonts.semibold, fontSize: 14 }}>Meta por km</T>
+              <Segmented
+                value={String(s.profitKmCents)}
+                onChange={(k) => updateSettings({ profitKmCents: Number(k) })}
+                options={[150, 200, 250, 300].map((v) => ({ key: String(v), label: `R$ ${(v / 100).toFixed(2).replace('.', ',')}` }))}
+              />
+              <T style={{ fontFamily: fonts.semibold, fontSize: 14 }}>Meta por hora</T>
+              <Segmented
+                value={String(s.profitHourCents)}
+                onChange={(k) => updateSettings({ profitHourCents: Number(k) })}
+                options={[2500, 3000, 4000, 5000].map((v) => ({ key: String(v), label: `R$ ${v / 100}` }))}
+              />
+            </View>
           </AccordionGroup>
 
           <AccordionGroup

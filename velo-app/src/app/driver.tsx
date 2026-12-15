@@ -63,6 +63,7 @@ import { RideCodeModal } from "@/components/ride-code-modal";
 import { startRideWithCode } from "@/lib/ride-code";
 import { checkRideSafety, setSafetyRide, type SafetyAlert } from "@/lib/safety-alerts";
 import { DraggableSheet } from "@/components/draggable-sheet";
+import { MotoChecklist } from "@/components/moto-checklist";
 import { glassCircle, glassCircleDark } from "@/components/liquid-glass";
 import { SlideToOnline } from "@/components/slide-online";
 import { EarningsCarousel } from "@/components/earnings-carousel";
@@ -619,7 +620,26 @@ function DriverWork({
     if (finishedRide) onRideDone();
   }, [finishedRide, onRideDone]);
 
+  // Pacote 42: checklist da moto antes de ficar online (Velo 40)
+  const [motoOpen, setMotoOpen] = useState(false);
+  const [motoBusy, setMotoBusy] = useState(false);
+
+  async function confirmMotoChecklist() {
+    setMotoBusy(true);
+    const { error } = await supabase.rpc("submit_moto_checklist", { p_helmet: true, p_pants: true, p_shoes: true });
+    setMotoBusy(false);
+    if (error) return Alert.alert("Checklist da moto", errorMessage(error));
+    setMotoOpen(false);
+    toggleOnline(true);
+  }
+
   async function toggleOnline(value: boolean, afterSelfie = false) {
+    if (value && !afterSelfie) {
+      // pergunta antes, para abrir o checklist sem passar por um erro
+      const { data } = await supabase.rpc("my_moto_check");
+      const m = data as { required?: boolean; done?: boolean } | null;
+      if (m?.required && !m.done) return setMotoOpen(true);
+    }
     setBusy("online");
     try {
       const p = value ? await getCurrentPosition() : null;
@@ -649,10 +669,23 @@ function DriverWork({
           ],
         );
       }
+      if (msg.includes("CHECKLIST_MOTO")) {
+        setBusy(null);
+        return setMotoOpen(true);
+      }
       if (code === "review")
         Alert.alert("Selfie em análise", "A equipe VELO está conferindo sua selfie de hoje. Assim que aprovar, toque em Ficar online de novo.");
       else if (code === "rejected")
-        Alert.alert("Selfie recusada", "A selfie de hoje não foi aceita. Fale com a equipe VELO pelo menu Ajuda.");
+        Alert.alert(
+          "Selfie não aceita",
+          "Tire outra com o rosto de frente, bem iluminado, sem óculos escuros e sem boné. Na 3ª recusa do dia, o acesso fica bloqueado até amanhã.",
+          [
+            { text: "Agora não", style: "cancel" },
+            { text: "Tirar outra selfie", onPress: () => selfieThenOnline() },
+          ],
+        );
+      else if (code === "blocked")
+        Alert.alert("Bloqueado por hoje", "Três selfies foram recusadas hoje. Por segurança, tente de novo amanhã ou fale com a VELO em Configuração › Fale com a VELO.");
       else Alert.alert("Não foi possível", msg);
     } finally {
       setBusy(null);
@@ -670,7 +703,14 @@ function DriverWork({
       await toggleOnline(true, true);
     } catch (e) {
       const msg = errorMessage(e);
-      if (msg !== "CANCELADA") Alert.alert("Selfie do dia", msg);
+      if (msg.includes("SELFIE_BLOQUEADA"))
+        Alert.alert("Bloqueado por hoje", "Três selfies foram recusadas hoje. Por segurança, tente de novo amanhã ou fale com a VELO.");
+      else if (msg !== "CANCELADA")
+        // falha na captura ou no envio: deixa tentar de novo na hora
+        Alert.alert("A selfie não foi enviada", msg, [
+          { text: "Cancelar", style: "cancel" },
+          { text: "Tentar de novo", onPress: () => selfieThenOnline() },
+        ]);
     } finally {
       setBusy(null);
     }
@@ -1029,6 +1069,8 @@ function DriverWork({
           </SafeAreaView>
         )}
       </View>
+
+      <MotoChecklist visible={motoOpen} busy={motoBusy} onConfirm={confirmMotoChecklist} onClose={() => setMotoOpen(false)} />
 
       <DraggableSheet
         onVisibleHeight={setSheetVisible}
