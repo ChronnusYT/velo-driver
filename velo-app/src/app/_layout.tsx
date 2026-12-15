@@ -105,6 +105,7 @@ export default function RootLayout() {
           <Stack.Screen name="permissoes" options={{ headerShown: false, gestureEnabled: false }} />
           <Stack.Screen name="destino" options={{ headerShown: false, statusBarStyle: 'dark', animation: 'slide_from_bottom', animationDuration: 300 }} />
           <Stack.Screen name="config" options={{ title: 'Configuração', headerBackTitle: 'Voltar' }} />
+          <Stack.Screen name="areas-bloqueadas" options={{ title: 'Áreas sem corridas', headerBackTitle: 'Voltar' }} />
           <Stack.Screen name="perfil" options={{ title: 'Meu perfil', headerBackTitle: 'Voltar' }} />
           <Stack.Screen name="veiculo" options={{ title: 'Veículo', headerBackTitle: 'Voltar' }} />
           <Stack.Screen name="documentos" options={{ title: 'Documentos', headerBackTitle: 'Voltar' }} />

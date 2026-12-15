@@ -29,7 +29,8 @@ export async function takeDailySelfie(uid: string): Promise<{ mode: string; stat
 }
 
 /** Códigos que o banco devolve quando falta a selfie do dia. */
-export function selfieCode(message: string): 'missing' | 'review' | 'rejected' | null {
+export function selfieCode(message: string): 'missing' | 'review' | 'rejected' | 'blocked' | null {
+  if (message.includes('SELFIE_BLOQUEADA')) return 'blocked';
   if (message.includes('SELFIE_DO_DIA')) return 'missing';
   if (message.includes('SELFIE_EM_ANALISE')) return 'review';
   if (message.includes('SELFIE_RECUSADA')) return 'rejected';
