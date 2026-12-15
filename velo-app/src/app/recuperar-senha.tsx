@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert, KeyboardAvoidingView, ScrollView, View } from 'react-native';
 
-import { Button, Icon, Input, Row, T, colors, fonts } from '@/components/ui';
+import { Button, Card, Icon, Input, Row, Screen, T, colors, fonts } from '@/components/ui';
 import { errorMessage, supabase } from '@/lib/supabase';
 
 /**
@@ -33,21 +33,21 @@ function Stepper({ current }: { current: number }) {
                   width: 32,
                   height: 32,
                   borderRadius: 16,
-                  backgroundColor: on ? colors.cta : done ? colors.brand : colors.surface2,
+                  backgroundColor: on ? colors.cta : done ? colors.brand : colors.darkSurface,
                   alignItems: 'center',
                   justifyContent: 'center',
                 }}>
                 {done ? (
                   <Icon name="checkmark" size={18} color="#FFFFFF" />
                 ) : (
-                  <T style={{ color: on ? '#FFFFFF' : colors.muted, fontFamily: fonts.bold, fontSize: 14 }}>{n}</T>
+                  <T style={{ color: on ? colors.ctaText : colors.darkMuted, fontFamily: fonts.bold, fontSize: 14 }}>{n}</T>
                 )}
               </View>
               <T
                 style={{
                   fontSize: 12,
                   fontFamily: on ? fonts.semibold : fonts.medium,
-                  color: on ? colors.text : colors.muted,
+                  color: on ? '#FFFFFF' : colors.darkMuted,
                   textAlign: 'center',
                 }}>
                 {label}
@@ -103,9 +103,12 @@ export default function RecuperarSenha() {
   }
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior="padding">
+    <Screen edges={['bottom']} variant="navy">
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
       <ScrollView contentContainerStyle={{ padding: 16, gap: 20 }} keyboardShouldPersistTaps="handled">
         <Stepper current={stepNumber[step]} />
+
+        <Card style={{ gap: 16 }}>
 
         <Row gap={12} style={{ backgroundColor: colors.surface, borderRadius: 16, padding: 14 }}>
           <Icon name="key-outline" size={24} color={colors.brand} />
@@ -142,7 +145,9 @@ export default function RecuperarSenha() {
             <Button title="Salvar senha nova" icon="checkmark" loading={busy} onPress={savePassword} />
           </>
         )}
+        </Card>
       </ScrollView>
     </KeyboardAvoidingView>
+    </Screen>
   );
 }
