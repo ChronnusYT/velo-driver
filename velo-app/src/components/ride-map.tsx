@@ -56,6 +56,209 @@ function circle(lat: number, lng: number, meters: number, props: Record<string, 
 
 const fc = (features: GeoJSON.Feature[]): GeoJSON.FeatureCollection => ({ type: 'FeatureCollection', features });
 
+/* ---------------- carros por perto andando (Pacote 53) ----------------
+ * O servidor devolve só lat/lng/categoria (sem identidade, posição
+ * arredondada) a cada ~30 s. Antes o marcador tinha chave com a
+ * própria lat/lng: a cada atualização ele remontava em outro lugar
+ * (teleporte) e, com 28 px renderizado ANTES do pin de embarque,
+ * sumia embaixo do pin quando o carro estava no mesmo ponto do
+ * passageiro. Agora cada carro ganha uma chave estável no cliente
+ * (casamento por proximidade + categoria entre uma atualização e a
+ * seguinte) e desliza em linha reta da posição anterior para a nova
+ * ao longo do intervalo de atualização — andando, sem polling curto.
+ * Carro que sai da lista (offline/posição velha) some na hora: sem
+ * carro fantasma. */
+export type NearbyCarPoint = { lat: number; lng: number; category: string };
+type DisplayCar = { key: string; lat: number; lng: number; category: string };
+type CarAnim = {
+  key: string;
+  category: string;
+  fromLat: number;
+  fromLng: number;
+  toLat: number;
+  toLng: number;
+  start: number;
+  duration: number;
+};
+const CAR_ANIM_MS = 28000; // ~o intervalo de atualização (30 s) da tela do passageiro
+const CAR_TICK_MS = 100;
+const MAX_NEAR_CARS = 30; // o servidor já ordena do mais perto para o mais longe
+/** distância aproximada em metros (suficiente para casar/enquadrar) */
+function approxMeters(aLat: number, aLng: number, bLat: number, bLng: number) {
+  const dLat = (aLat - bLat) * 111320;
+  const dLng = (aLng - bLng) * 111320 * Math.cos((aLat * Math.PI) / 180);
+  return Math.hypot(dLat, dLng);
+}
+function useAnimatedCars(cars: NearbyCarPoint[] | null | undefined): DisplayCar[] {
+  const [displayed, setDisplayed] = useState<DisplayCar[]>([]);
+  const displayedRef = useRef<DisplayCar[]>([]);
+  const animsRef = useRef<CarAnim[]>([]);
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const counterRef = useRef(0);
+
+  useEffect(() => {
+    const paint = () => {
+      const now = Date.now();
+      const next = animsRef.current.map((a) => {
+        const t = a.duration > 0 ? Math.min(1, (now - a.start) / a.duration) : 1;
+        return {
+          key: a.key,
+          category: a.category,
+          lat: a.fromLat + (a.toLat - a.fromLat) * t,
+          lng: a.fromLng + (a.toLng - a.fromLng) * t,
+        };
+      });
+      displayedRef.current = next;
+      setDisplayed(next);
+      if (animsRef.current.every((a) => now - a.start >= a.duration) && timerRef.current) {
+        clearInterval(timerRef.current);
+        timerRef.current = null;
+      }
+    };
+    const targets = (cars ?? []).slice(0, MAX_NEAR_CARS);
+    if (!targets.length) {
+      // lista vazia/erro no servidor: limpa já, sem carro fantasma
+      animsRef.current = [];
+      if (timerRef.current) {
+        clearInterval(timerRef.current);
+        timerRef.current = null;
+      }
+      displayedRef.current = [];
+      setDisplayed([]);
+      return;
+    }
+    const now = Date.now();
+    const pool = [...displayedRef.current];
+    // (sem `new Map`: Map aqui é o componente do MapLibre)
+    const prevAnims: Record<string, CarAnim> = {};
+    animsRef.current.forEach((a) => { prevAnims[a.key] = a; });
+    animsRef.current = targets.map((target) => {
+      // casa com o carro exibido mais perto da mesma categoria
+      // (até ~2 km em 30 s); sem par, é carro novo e aparece no lugar
+      let bestIdx = -1;
+      let bestDist = Infinity;
+      pool.forEach((c, i) => {
+        if (c.category !== target.category) return;
+        const dist = approxMeters(c.lat, c.lng, target.lat, target.lng);
+        if (dist < bestDist) {
+          bestDist = dist;
+          bestIdx = i;
+        }
+      });
+      if (bestIdx < 0 || bestDist > 2000) {
+        counterRef.current += 1;
+        return {
+          key: `near-${counterRef.current}`,
+          category: target.category,
+          fromLat: target.lat,
+          fromLng: target.lng,
+          toLat: target.lat,
+          toLng: target.lng,
+          start: now,
+          duration: 0,
+        };
+      }
+      const [matched] = pool.splice(bestIdx, 1);
+      const prev = prevAnims[matched.key];
+      // mesma posição de destino da atualização anterior (carro
+      // parado ou lista repetida): mantém a animação em curso em vez
+      // de recomeçar o deslize e desacelerar o carro à toa
+      if (prev && prev.toLat === target.lat && prev.toLng === target.lng) return prev;
+      return {
+        key: matched.key,
+        category: target.category,
+        fromLat: matched.lat,
+        fromLng: matched.lng,
+        toLat: target.lat,
+        toLng: target.lng,
+        start: now,
+        // deslocamento menor que o arredondamento da posição (~11 m)
+        // não vira deslize: o carro está parado
+        duration: bestDist < 20 ? 0 : CAR_ANIM_MS,
+      };
+    });
+    paint();
+    if (!timerRef.current && animsRef.current.some((a) => a.duration > 0)) {
+      timerRef.current = setInterval(paint, CAR_TICK_MS);
+    }
+  }, [cars]);
+
+  useEffect(
+    () => () => {
+      if (timerRef.current) clearInterval(timerRef.current);
+    },
+    [],
+  );
+  return displayed;
+}
+
+/**
+ * Carro do motorista da corrida andando (Pacote 53): a posição chega
+ * ao passageiro a cada ~10 s (broadcast driver_pos) e o marcador
+ * teleportava de um ponto ao outro. Agora desliza da posição exibida
+ * para a nova ao longo do intervalo medido entre atualizações
+ * (limitado a 0,8–10 s), então o passageiro vê o carro se
+ * aproximando do embarque/destino. Salto grande (GPS religando,
+ * primeira posição) aparece direto no lugar, sem deslize falso.
+ */
+function useAnimatedDriver(driver: Point): { lat: number; lng: number } | null {
+  const [displayed, setDisplayed] = useState<{ lat: number; lng: number } | null>(null);
+  const displayedRef = useRef<{ lat: number; lng: number } | null>(null);
+  const animRef = useRef<CarAnim | null>(null);
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const lastTargetAtRef = useRef(0);
+  const lat = driver?.lat;
+  const lng = driver?.lng;
+
+  useEffect(() => {
+    if (lat == null || lng == null) {
+      animRef.current = null;
+      displayedRef.current = null;
+      setDisplayed(null);
+      return;
+    }
+    const now = Date.now();
+    const current = displayedRef.current;
+    const jump = current ? approxMeters(current.lat, current.lng, lat, lng) : Infinity;
+    const sinceLast = lastTargetAtRef.current ? now - lastTargetAtRef.current : 0;
+    lastTargetAtRef.current = now;
+    animRef.current = {
+      key: 'driver',
+      category: 'driver',
+      fromLat: current && jump <= 2000 ? current.lat : lat,
+      fromLng: current && jump <= 2000 ? current.lng : lng,
+      toLat: lat,
+      toLng: lng,
+      start: now,
+      duration: !current || jump > 2000 || jump < 5 ? 0 : Math.min(10000, Math.max(800, sinceLast)),
+    };
+    const paint = () => {
+      const a = animRef.current;
+      if (!a) return;
+      const t = a.duration > 0 ? Math.min(1, (Date.now() - a.start) / a.duration) : 1;
+      const next = { lat: a.fromLat + (a.toLat - a.fromLat) * t, lng: a.fromLng + (a.toLng - a.fromLng) * t };
+      displayedRef.current = next;
+      setDisplayed(next);
+      if (t >= 1 && timerRef.current) {
+        clearInterval(timerRef.current);
+        timerRef.current = null;
+      }
+    };
+    paint();
+    if (!timerRef.current && animRef.current.duration > 0) {
+      timerRef.current = setInterval(paint, CAR_TICK_MS);
+    }
+  }, [lat, lng]);
+
+  useEffect(
+    () => () => {
+      if (timerRef.current) clearInterval(timerRef.current);
+    },
+    [],
+  );
+  return displayed;
+}
+
 /**
  * Radar de chamadas: ondas suaves saindo do motorista enquanto procura corrida.
  * Ciclo de 6 s, 2 ondas, raio máximo de ~350 m (proporcional à tela no zoom normal).
@@ -111,6 +314,8 @@ export function RideMap({
   reports,
   onReportPress,
   stops,
+  pickerCenter,
+  onCenterChange,
 }: {
   origin?: Point;
   destination?: Point;
@@ -121,8 +326,8 @@ export function RideMap({
   route?: { lat: number; lng: number }[] | null;
   signals?: { lat: number; lng: number }[] | null;
   follow?: boolean;
-  /** carros livres por perto (mapa do passageiro) */
-  cars?: { lat: number; lng: number; category: string }[] | null;
+  /** carros livres por perto (mapa do passageiro), andando entre atualizações */
+  cars?: NearbyCarPoint[] | null;
   /** mapa de calor de pedidos (motorista) */
   heat?: { lat: number; lng: number; weight: number }[] | null;
   /** visual escolhido nas configurações */
@@ -140,6 +345,12 @@ export function RideMap({
   onReportPress?: (r: RoadReport) => void;
   /** paradas da viagem (Velo 23) */
   stops?: { lat: number; lng: number }[] | null;
+  /** Pacote 53: modo "selecionar no mapa" — centro inicial do mapa
+   *  arrastável (o pino fixo no centro é desenhado por quem chama);
+   *  nesse modo a câmera NÃO reenquadra sozinha */
+  pickerCenter?: Point;
+  /** centro do mapa quando ele para de se mover (soltou o arrasto) */
+  onCenterChange?: (p: { lat: number; lng: number }) => void;
 }) {
   const camera = useRef<CameraRef>(null);
   const [ready, setReady] = useState(false);
@@ -148,6 +359,17 @@ export function RideMap({
   const o = toLngLat(origin);
   const d = toLngLat(destination);
   const m = toLngLat(driver);
+  // Pacote 53: carros por perto com posição interpolada (andando)
+  const animatedCars = useAnimatedCars(cars);
+  // Pacote 53: carro do motorista da corrida deslizando entre as
+  // posições recebidas (o enquadramento segue usando a posição real)
+  const animatedDriver = useAnimatedDriver(driver);
+  // enquadramento da home com os carros: calculado uma vez (quando os
+  // carros aparecem), para a atualização de 30 s não puxar a câmera
+  // de volta se o passageiro arrastou o mapa
+  const homeFrameRef = useRef<{ key: string; bounds: [number, number, number, number] } | null>(null);
+  const lastHomeFitRef = useRef<string | null>(null);
+  const lastFitRef = useRef<string | null>(null);
   const heading = driver?.heading;
   // modo automático: confere a hora a cada 5 min para trocar claro/noturno sozinho
   const [clock, setClock] = useState(() => Date.now());
@@ -201,22 +423,93 @@ export function RideMap({
 
   // enquadra embarque, destino, motorista e rota
   useEffect(() => {
-    if (!ready || follow) return;
+    // modo selecionar no mapa: quem manda na câmera é o dedo do usuário
+    if (!ready || follow || pickerCenter) return;
     const pts = [...(line.length > 1 ? [line[0], line[line.length - 1]] : []), o, d, m].filter(Boolean) as LngLat[];
     if (pts.length > 1) {
       const lngs = pts.map((p) => p[0]);
       const lats = pts.map((p) => p[1]);
-      camera.current?.fitBounds([Math.min(...lngs), Math.min(...lats), Math.max(...lngs), Math.max(...lats)], {
-        padding: { top: 140 + topInset, right: 70, bottom: 60 + bottomInset, left: 70 },
-        pitch: 0,
-        bearing: 0,
-        duration: 600,
-      });
+      const bounds: [number, number, number, number] = [
+        Math.min(...lngs),
+        Math.min(...lats),
+        Math.max(...lngs),
+        Math.max(...lats),
+      ];
+      // Pacote 53: a atualização dos carros por perto (30 s) entra nas
+      // dependências só para enquadrar a home; aqui ela não pode
+      // puxar a câmera de volta se nada do enquadramento mudou
+      const fitSig = `${bounds.join(',')}|${bottomInset}|${topInset}`;
+      if (lastFitRef.current !== fitSig) {
+        lastFitRef.current = fitSig;
+        camera.current?.fitBounds(bounds, {
+          padding: { top: 140 + topInset, right: 70, bottom: 60 + bottomInset, left: 70 },
+          pitch: 0,
+          bearing: 0,
+          duration: 600,
+        });
+      }
     } else if (pts.length === 1) {
-      camera.current?.easeTo({ center: pts[0], zoom: 15, pitch: 0, bearing: 0, duration: 600 });
+      // Pacote 53 (home, só embarque): o zoom 15 fixo mostrava ~1 km e
+      // o carro livre a 2–15 km (raio de busca) ficava fora da tela —
+      // "não vejo carro nenhum". Enquadra o embarque + os carros mais
+      // perto (até 4 km, no máximo 5); sem carro nesse raio, zoom 15
+      // como antes. O enquadramento é guardado e reusado nas
+      // atualizações seguintes (só o respiro da folha de baixo muda),
+      // para não arrastar a câmera a cada 30 s.
+      const frameKey = `${pts[0][0].toFixed(3)},${pts[0][1].toFixed(3)}`;
+      if (!homeFrameRef.current || homeFrameRef.current.key !== frameKey) {
+        const near = (cars ?? [])
+          .map((c) => ({ c, dist: approxMeters(pts[0][1], pts[0][0], c.lat, c.lng) }))
+          .filter((x) => x.dist <= 4000)
+          .sort((a, b) => a.dist - b.dist)
+          .slice(0, 5)
+          .map((x) => x.c);
+        if (near.length) {
+          const lngs = [pts[0][0], ...near.map((c) => c.lng)];
+          const lats = [pts[0][1], ...near.map((c) => c.lat)];
+          // vão mínimo: carro colado no embarque não vira zoom de rua
+          const minLng = Math.min(...lngs);
+          const maxLng = Math.max(...lngs);
+          const minLat = Math.min(...lats);
+          const maxLat = Math.max(...lats);
+          const padLng = Math.max(0, 0.008 - (maxLng - minLng)) / 2;
+          const padLat = Math.max(0, 0.006 - (maxLat - minLat)) / 2;
+          homeFrameRef.current = {
+            key: frameKey,
+            bounds: [minLng - padLng, minLat - padLat, maxLng + padLng, maxLat + padLat],
+          };
+        } else {
+          homeFrameRef.current = null;
+        }
+      }
+      if (homeFrameRef.current) {
+        // só reenquadra se o enquadramento ou o respiro mudou — a
+        // atualização dos carros (30 s) não puxa a câmera de volta
+        const fitSig = `${homeFrameRef.current.bounds.join(',')}|${bottomInset}|${topInset}`;
+        if (lastHomeFitRef.current !== fitSig) {
+          lastHomeFitRef.current = fitSig;
+          camera.current?.fitBounds(homeFrameRef.current.bounds, {
+            padding: { top: 140 + topInset, right: 60, bottom: 40 + bottomInset, left: 60 },
+            pitch: 0,
+            bearing: 0,
+            duration: 600,
+          });
+        }
+      } else {
+        const fitSig = `zoom15|${pts[0].join(',')}|${bottomInset}|${topInset}`;
+        if (lastHomeFitRef.current !== fitSig) {
+          lastHomeFitRef.current = fitSig;
+          camera.current?.easeTo({ center: pts[0], zoom: 15, pitch: 0, bearing: 0, duration: 600 });
+        }
+      }
+    }
+    // saiu da home (destino/motorista): o próximo retorno reenquadra
+    if (pts.length !== 1) {
+      homeFrameRef.current = null;
+      lastHomeFitRef.current = null;
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, o?.[0], o?.[1], d?.[0], d?.[1], m?.[0], m?.[1], bottomInset, line, follow]);
+  }, [ready, o?.[0], o?.[1], d?.[0], d?.[1], m?.[0], m?.[1], bottomInset, line, follow, cars]);
 
   return (
     <Map
@@ -231,8 +524,22 @@ export function RideMap({
       onLongPress={(e) => {
         const [lng, lat] = e.nativeEvent.lngLat;
         onLongPress?.({ lat, lng });
+      }}
+      onRegionDidChange={(e) => {
+        // só interessa no modo selecionar no mapa: avisa o centro
+        // quando o mapa para (soltou o arrasto / fim da inércia)
+        if (!pickerCenter || !onCenterChange) return;
+        const [lng, lat] = e.nativeEvent.center;
+        onCenterChange({ lat, lng });
       }}>
-      <Camera ref={camera} initialViewState={{ center: o ?? NATAL, zoom: 13 }} />
+      <Camera
+        ref={camera}
+        initialViewState={
+          pickerCenter
+            ? { center: [pickerCenter.lng, pickerCenter.lat], zoom: 16 }
+            : { center: o ?? NATAL, zoom: 13 }
+        }
+      />
       <UserLocation />
 
       <GeoJSONSource id="areas" data={areas}>
@@ -294,13 +601,6 @@ export function RideMap({
           </Marker>
         );
       })}
-      {(cars ?? []).map((c, i) => (
-        <Marker key={`c${i}-${c.lat},${c.lng}`} id={`c${i}`} lngLat={[c.lng, c.lat]} anchor="center">
-          <View style={[styles.nearCar, c.category === 'premium' && { backgroundColor: colors.navyGlow }]}>
-            <Ionicons name={c.category === 'moto' ? 'bicycle' : 'car-sport'} size={15} color="#fff" />
-          </View>
-        </Marker>
-      ))}
       {(signals ?? []).map((sg) => (
         <Marker key={`${sg.lat},${sg.lng}`} id={`sg${sg.lat},${sg.lng}`} lngLat={[sg.lng, sg.lat]} anchor="center">
           <View accessibilityLabel="Semáforo">
@@ -322,10 +622,29 @@ export function RideMap({
           </View>
         </Marker>
       )}
-      {m && (
-        <Marker id="motorista" lngLat={m} anchor="center">
-          <View style={styles.car} accessibilityLabel="Motorista">
-            <Ionicons name="car-sport" size={18} color="#fff" />
+      {/* Pacote 53: carros por perto DEPOIS dos pins de embarque/destino
+          e bem maiores — antes eram 28 px renderizados antes dos pins e
+          sumiam embaixo do pin quando o carro estava no mesmo ponto do
+          passageiro. Halo verde + círculo azul-marinho com borda branca
+          para enxergar andando em qualquer visual do mapa. */}
+      {animatedCars.map((c) => {
+        const isMoto = c.category === 'moto' || c.category === 'entrega_moto';
+        return (
+          <Marker key={c.key} id={c.key} lngLat={[c.lng, c.lat]} anchor="center">
+            <View style={styles.nearCarHalo} accessibilityLabel={isMoto ? 'Moto VELO por perto' : 'Carro VELO por perto'}>
+              <View style={[styles.nearCar, c.category === 'premium' && { backgroundColor: colors.navyGlow }]}>
+                <MaterialCommunityIcons name={isMoto ? 'motorbike' : 'car'} size={23} color="#fff" />
+              </View>
+            </View>
+          </Marker>
+        );
+      })}
+      {animatedDriver && (
+        <Marker id="motorista" lngLat={[animatedDriver.lng, animatedDriver.lat]} anchor="center">
+          <View style={styles.carHalo} accessibilityLabel="Motorista">
+            <View style={styles.car}>
+              <MaterialCommunityIcons name="car" size={24} color="#fff" />
+            </View>
           </View>
         </Marker>
       )}
@@ -379,16 +698,24 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     elevation: 3,
   },
+  nearCarHalo: {
+    width: 54,
+    height: 54,
+    borderRadius: 27,
+    backgroundColor: 'rgba(23,211,134,0.28)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   nearCar: {
-    width: 28,
-    height: 28,
-    borderRadius: 8,
+    width: 42,
+    height: 42,
+    borderRadius: 21,
     backgroundColor: colors.ink,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 2,
+    borderWidth: 3,
     borderColor: '#FFFFFF',
-    elevation: 3,
+    elevation: 5,
   },
   pin: {
     width: 24,
@@ -402,14 +729,23 @@ const styles = StyleSheet.create({
   },
   pinSquare: { borderRadius: 4 },
   pinCore: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#FFFFFF' },
+  carHalo: {
+    width: 58,
+    height: 58,
+    borderRadius: 29,
+    backgroundColor: 'rgba(23,211,134,0.32)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   car: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     backgroundColor: colors.car,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 3,
     borderColor: '#fff',
+    elevation: 5,
   },
 });
