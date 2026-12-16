@@ -31,23 +31,52 @@ const SHEEN =
 /**
  * Camada de vidro que preenche o pai (coloque como primeiro filho, com o pai
  * transparente). `opacity` controla o quanto o mapa aparece por trás.
+ * `variant="blue"` (Pacote 47): vidro azul-marinho da logo ("hiper glass") —
+ * fundo azul translúcido, brilho forte no topo, reflexo verde/azul e borda
+ * clara; o conteúdo por cima deve usar texto claro.
  */
 export function GlassLayer({
   style,
   opacity = 0.86,
+  variant = 'light',
 }: {
   style?: StyleProp<ViewStyle>;
-  /** 0 = transparente, 1 = branco sólido */
+  /** 0 = transparente, 1 = sólido */
   opacity?: number;
+  variant?: 'light' | 'blue';
 }) {
+  const blue = variant === 'blue';
   if (nativeGlass && glass) {
     const { GlassView } = glass;
     return (
       <GlassView
         pointerEvents="none"
         glassEffectStyle="regular"
-        tintColor="rgba(255,255,255,0.35)"
+        tintColor={blue ? 'rgba(10,31,68,0.55)' : 'rgba(255,255,255,0.35)'}
         style={[StyleSheet.absoluteFill, { overflow: 'hidden' }, style]}
+      />
+    );
+  }
+  if (blue) {
+    return (
+      <View
+        pointerEvents="none"
+        style={[
+          StyleSheet.absoluteFill,
+          {
+            overflow: 'hidden',
+            backgroundColor: `rgba(8,23,51,${opacity})`,
+            backgroundImage:
+              'linear-gradient(180deg, rgba(255,255,255,0.28) 0%, rgba(255,255,255,0.08) 22%, rgba(255,255,255,0) 48%), ' +
+              'linear-gradient(135deg, rgba(0,196,144,0.20) 0%, rgba(255,255,255,0) 42%, rgba(28,79,176,0.35) 100%), ' +
+              'linear-gradient(120deg, rgba(10,31,68,0.25) 0%, rgba(18,53,122,0.10) 55%, rgba(28,79,176,0.25) 100%)',
+            borderWidth: 1,
+            borderColor: 'rgba(255,255,255,0.38)',
+            boxShadow:
+              'inset 0 1.5px 0 rgba(255,255,255,0.55), inset 0 -1px 0 rgba(255,255,255,0.10), inset 1px 0 0 rgba(255,255,255,0.12), inset -1px 0 0 rgba(255,255,255,0.12)',
+          },
+          style,
+        ]}
       />
     );
   }

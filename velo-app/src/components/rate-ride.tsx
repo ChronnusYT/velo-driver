@@ -9,7 +9,10 @@ import { Badge, Button, Icon, Input, Row, T, colors } from './ui';
 import { BelongingsReminder } from './belongings';
 
 /** Fim da corrida: valor, Giro-Back (motorista) e avaliação. */
-export function RateRide({ ride, who, onDone }: { ride: Ride; who: string; onDone: () => void }) {
+/** `onBlue`: textos claros para a folha azul retrátil (Pacote 47). */
+export function RateRide({ ride, who, onDone, onBlue }: { ride: Ride; who: string; onDone: () => void; onBlue?: boolean }) {
+  const titleColor = onBlue ? '#FFFFFF' : undefined;
+  const subColor = onBlue ? colors.darkMuted : undefined;
   const [stars, setStars] = useState(5);
   const [comment, setComment] = useState('');
   const [busy, setBusy] = useState(false);
@@ -45,14 +48,14 @@ export function RateRide({ ride, who, onDone }: { ride: Ride; who: string; onDon
           <Icon name="checkmark-done" size={22} color={colors.brand} />
         </View>
         <View style={{ flex: 1 }}>
-          <T v="h2">Corrida concluída</T>
-          <T v="caption">{isDriver ? 'Receba do passageiro' : 'Obrigado por viajar com a VELO'}</T>
+          <T v="h2" style={{ color: titleColor }}>Corrida concluída</T>
+          <T v="caption" style={{ color: subColor }}>{isDriver ? 'Receba do passageiro' : 'Obrigado por viajar com a VELO'}</T>
         </View>
       </Row>
       {!isDriver && <BelongingsReminder compact />}
 
       <Row style={{ justifyContent: 'space-between' }}>
-        <T v="money">{money(ride.fare_cents)}</T>
+        <T v="money" style={{ color: titleColor }}>{money(ride.fare_cents)}</T>
         <Badge label={paymentLabel[ride.payment_method]} tone="cta" icon="wallet-outline" />
       </Row>
 
@@ -64,7 +67,7 @@ export function RateRide({ ride, who, onDone }: { ride: Ride; who: string; onDon
         />
       )}
 
-      <T v="strong" style={{ textAlign: 'center' }}>
+      <T v="strong" style={{ textAlign: 'center', color: titleColor }}>
         Como foi {who}?
       </T>
       <Row style={{ justifyContent: 'center' }} gap={6}>
@@ -76,7 +79,7 @@ export function RateRide({ ride, who, onDone }: { ride: Ride; who: string; onDon
             accessibilityLabel={`${n} estrela${n > 1 ? 's' : ''}`}
             accessibilityState={{ selected: n === stars }}
             hitSlop={6}>
-            <Icon name={n <= stars ? 'star' : 'star-outline'} size={38} color={n <= stars ? colors.star : colors.border} />
+            <Icon name={n <= stars ? 'star' : 'star-outline'} size={38} color={n <= stars ? colors.star : onBlue ? 'rgba(255,255,255,0.45)' : colors.border} />
           </Pressable>
         ))}
       </Row>

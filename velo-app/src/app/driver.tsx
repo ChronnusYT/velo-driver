@@ -1208,6 +1208,7 @@ function DriverWork({
       <MotoChecklist visible={motoOpen} busy={motoBusy} onConfirm={confirmMotoChecklist} onClose={() => setMotoOpen(false)} />
 
       <DraggableSheet
+        variant="blue"
         onVisibleHeight={setSheetVisible}
         hint={!ride && !finishedRide && driver.is_online && !visibleRides.length ? "Puxe para cima para ficar offline" : undefined}
         expandWhen={visibleRides[0]?.id ?? (finishedRide ? `fim-${finishedRide.id}` : null)}
@@ -1235,7 +1236,7 @@ function DriverWork({
               <Button
                 title="Ficar offline"
                 icon="power"
-                variant="danger"
+                variant="secondary"
                 onPress={() => toggleOnline(false)}
                 loading={busy === "online"}
               />
@@ -1283,6 +1284,7 @@ function DriverWork({
               </Card>
             )}
             <RateRide
+              onBlue
               ride={finishedRide}
               who="o passageiro"
               onDone={clearFinished}
@@ -1306,7 +1308,7 @@ function DriverWork({
             <View style={{ gap: 10 }}>
               {/* Pacote 40: título e Cancelar na mesma linha; tempo e forma de pagamento logo abaixo */}
               <Row style={{ justifyContent: "space-between", alignItems: "center" }}>
-                <T v="h2" numberOfLines={2} style={{ flex: 1 }}>
+                <T v="h2" numberOfLines={2} style={{ flex: 1, color: "#FFFFFF" }}>
                   {driverStatusLabel[ride.status]}
                 </T>
                 <View>
@@ -1326,7 +1328,7 @@ function DriverWork({
               </Row>
               <Row gap={8} style={{ flexWrap: "wrap", marginTop: -4 }}>
                 {nav && etaMin != null && (
-                  <T v="caption">
+                  <T v="caption" style={{ color: colors.darkMuted }}>
                     {goingToPickup ? "Até o passageiro" : "Até o destino"}: {etaMin} min · {distanceText(nav.remaining)}
                   </T>
                 )}
@@ -1469,8 +1471,8 @@ function DriverWork({
           /* ---------------- offline: deslize para ficar online ---------------- */
           <>
             <View style={{ gap: 2, alignItems: "center", paddingVertical: 4 }}>
-              <T v="h2">Você está offline</T>
-              <T v="caption">Deslize para ficar online e receber corridas.</T>
+              <T v="h2" style={{ color: "#FFFFFF" }}>Você está offline</T>
+              <T v="caption" style={{ color: colors.darkMuted }}>Deslize para ficar online e receber corridas.</T>
             </View>
             {bizChosen === false && (
               <Pressable onPress={() => router.push("/perfil")} accessibilityRole="button">
@@ -1541,10 +1543,10 @@ function DriverWork({
               <Row gap={12} style={{ flex: 1 }}>
                 <RadarIcon />
                 <View style={{ flex: 1 }}>
-                  <T v="h2">
+                  <T v="h2" style={{ color: "#FFFFFF" }}>
                     {visibleRides.length ? "Corrida chegando" : "Procurando corridas"}
                   </T>
-                  <T v="caption" numberOfLines={2}>
+                  <T v="caption" numberOfLines={2} style={{ color: colors.darkMuted }}>
                     {radarText}
                   </T>
                 </View>

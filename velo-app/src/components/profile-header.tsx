@@ -64,6 +64,9 @@ export function ProfileHeader({
 
   return (
     <View style={styles.card}>
+      {/* Pacote 47: brilho da marca no fundo do cartão */}
+      <View pointerEvents="none" style={styles.glowGreen} />
+      <View pointerEvents="none" style={styles.glowBlue} />
       <Row gap={14} style={{ alignItems: 'center' }}>
         <View>
           {photo.url ? (
@@ -81,7 +84,13 @@ export function ProfileHeader({
             {sending ? <ActivityIndicator size="small" color={colors.ctaText} /> : <Icon name="camera" size={15} color={colors.ctaText} />}
           </Pressable>
         </View>
-        <Pressable style={{ flex: 1, gap: 4 }} onPress={onPress} disabled={!onPress} accessibilityRole="button" accessibilityLabel="Abrir meu perfil">
+        <Pressable
+          style={({ pressed }) => [{ flex: 1, gap: 4 }, pressed && onPress ? { opacity: 0.75 } : null]}
+          onPress={onPress}
+          disabled={!onPress}
+          hitSlop={6}
+          accessibilityRole="button"
+          accessibilityLabel="Abrir meu perfil">
           <T style={styles.name} numberOfLines={1}>
             {name}
           </T>
@@ -92,7 +101,16 @@ export function ProfileHeader({
           ) : null}
           {badges ? <Row gap={6} style={{ flexWrap: 'wrap', marginTop: 2 }}>{badges}</Row> : null}
         </Pressable>
-        {onPress && <Icon name="chevron-forward" size={20} color={colors.darkMuted} />}
+        {onPress && (
+          <Pressable
+            onPress={onPress}
+            hitSlop={10}
+            accessibilityRole="button"
+            accessibilityLabel="Abrir meu perfil"
+            style={({ pressed }) => [styles.chevronBtn, pressed && { opacity: 0.7 }]}>
+            <Icon name="chevron-forward" size={20} color="#FFFFFF" />
+          </Pressable>
+        )}
       </Row>
 
       {(pending || rejected) && (
@@ -119,8 +137,37 @@ export function ProfileHeader({
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: colors.navy, borderRadius: radius.lg, padding: 18, gap: 16 },
-  photo: { width: 68, height: 68, borderRadius: 34, borderWidth: 2, borderColor: colors.brandBright },
+  // Pacote 47: cartão premium — degradê azul da logo, borda de vidro e sombra
+  card: {
+    backgroundColor: colors.navy,
+    backgroundImage: 'linear-gradient(135deg, #0A1F44 0%, #12357A 58%, #1C4FB0 130%)',
+    borderRadius: radius.xl,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.22)',
+    padding: 18,
+    gap: 16,
+    overflow: 'hidden',
+    boxShadow: '0 10px 26px rgba(6,16,58,0.35), inset 0 1.5px 0 rgba(255,255,255,0.35)',
+  },
+  glowGreen: {
+    position: 'absolute',
+    top: -70,
+    right: -40,
+    width: 170,
+    height: 170,
+    borderRadius: 85,
+    backgroundColor: 'rgba(0,196,144,0.20)',
+  },
+  glowBlue: {
+    position: 'absolute',
+    bottom: -90,
+    left: -50,
+    width: 190,
+    height: 190,
+    borderRadius: 95,
+    backgroundColor: 'rgba(28,79,176,0.35)',
+  },
+  photo: { width: 68, height: 68, borderRadius: 34, borderWidth: 2.5, borderColor: colors.brandBright },
   camera: {
     position: 'absolute',
     right: -4,
@@ -128,21 +175,38 @@ const styles = StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: 14,
-    backgroundColor: colors.cta,
+    backgroundColor: colors.brandBright,
     borderWidth: 2,
     borderColor: colors.navy,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  name: { fontFamily: fonts.display, fontSize: 19, color: '#FFFFFF' },
-  sub: { fontFamily: fonts.regular, fontSize: 13, color: colors.darkMuted },
-  notice: { backgroundColor: 'rgba(245,165,36,0.14)', borderRadius: radius.sm, padding: 10, alignItems: 'flex-start' },
+  name: { fontFamily: fonts.display, fontSize: 20, color: '#FFFFFF', letterSpacing: 0.2 },
+  sub: { fontFamily: fonts.regular, fontSize: 13, color: 'rgba(255,255,255,0.72)' },
+  chevronBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255,255,255,0.14)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.28)',
+  },
+  notice: { backgroundColor: 'rgba(245,165,36,0.16)', borderRadius: radius.sm, padding: 10, alignItems: 'flex-start' },
   noticeText: { flex: 1, fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: colors.darkText },
-  stats: { flexDirection: 'row', backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: radius.md, paddingVertical: 12 },
+  stats: {
+    flexDirection: 'row',
+    backgroundColor: 'rgba(255,255,255,0.10)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.16)',
+    borderRadius: radius.md,
+    paddingVertical: 12,
+  },
   stat: { flex: 1, alignItems: 'center', gap: 2, paddingHorizontal: 4 },
-  statSep: { borderLeftWidth: 1, borderLeftColor: 'rgba(255,255,255,0.12)' },
+  statSep: { borderLeftWidth: 1, borderLeftColor: 'rgba(255,255,255,0.16)' },
   statValue: { fontFamily: fonts.display, fontSize: 17, color: '#FFFFFF', fontVariant: ['tabular-nums'] },
-  statLabel: { fontFamily: fonts.regular, fontSize: 11, color: colors.darkMuted, textAlign: 'center' },
+  statLabel: { fontFamily: fonts.regular, fontSize: 11, color: 'rgba(255,255,255,0.68)', textAlign: 'center' },
 });
 
 /** Avatar da outra pessoa da corrida: foto aprovada pela gestão ou as iniciais. */

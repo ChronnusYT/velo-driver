@@ -566,11 +566,12 @@ export default function PassengerHome() {
       </View>
 
       <DraggableSheet
+        variant="blue"
         onVisibleHeight={setSheetVisible}
         expandWhen={ride?.status ?? null}
         more={
           choosing && fareRows.some((f) => f.active && !["carro", "moto"].includes(f.category)) ? (
-            <CategoryGroups fares={fareRows} selected={category} onSelect={setCategory} part="rest" />
+            <CategoryGroups fares={fareRows} selected={category} onSelect={setCategory} part="rest" onBlue />
           ) : undefined
         }
         footer={
@@ -584,6 +585,7 @@ export default function PassengerHome() {
                 onToggleCoins={() => setUseCoins(!useCoins)}
                 coinOff={coinOff}
                 noCardDriver={noCardDriver}
+                onBlue
               />
               <GradientRequestButton
                 price={price != null ? money(price - coinOff) : null}
@@ -591,6 +593,7 @@ export default function PassengerHome() {
                 onPress={requestRide}
                 loading={busy}
                 disabled={!canRequest}
+                onBlue
               />
             </View>
           ) : undefined
@@ -598,6 +601,7 @@ export default function PassengerHome() {
         <View style={{ gap: 14 }}>
           {finishedRide ? (
             <RateRide
+              onBlue
               ride={finishedRide}
               who="o motorista"
               onDone={clearFinished}
@@ -607,7 +611,7 @@ export default function PassengerHome() {
             <>
               <View style={{ gap: 10 }}>
                 <Row style={{ justifyContent: "space-between" }}>
-                  <T v="h2" style={{ flex: 1 }}>{statusLabel[ride.status]}</T>
+                  <T v="h2" style={{ flex: 1, color: "#FFFFFF" }}>{statusLabel[ride.status]}</T>
                   {["requested", "accepted", "arriving"].includes(ride.status) ? (
                     <Pressable
                       onPress={cancelRide}
@@ -876,18 +880,18 @@ export default function PassengerHome() {
             /* Pacote 41: escolha da corrida — categorias em grupos; pagamento e
                botão ficam no rodapé fixo do painel (footer) */
             <>
-              <T v="caption" style={{ textAlign: "center", fontSize: 13, marginTop: -4 }}>
+              <T v="caption" style={{ textAlign: "center", fontSize: 13, marginTop: -4, color: "rgba(255,255,255,0.75)" }}>
                 Escolha a categoria
               </T>
               {fareRows.length ? (
-                <CategoryGroups fares={fareRows} selected={category} onSelect={setCategory} part="top" />
+                <CategoryGroups fares={fareRows} selected={category} onSelect={setCategory} part="top" onBlue />
               ) : (
-                <ActivityIndicator color={colors.brand} />
+                <ActivityIndicator color="#00C490" />
               )}
               {Number(chosen?.surge_cents ?? 0) > 0 && (
-                <Row gap={8} style={styles.surgeNote}>
-                  <Icon name="flash" size={16} color={colors.warning} />
-                  <T style={{ flex: 1, fontSize: 13, color: colors.warning }}>
+                <Row gap={8} style={[styles.surgeNote, { backgroundColor: "rgba(245,165,36,0.18)", borderWidth: 1, borderColor: "rgba(245,165,36,0.4)" }]}>
+                  <Icon name="flash" size={16} color="#FFD28A" />
+                  <T style={{ flex: 1, fontSize: 13, color: "#FFD28A" }}>
                     Alta procura agora: inclui +{money(Number(chosen!.surge_cents))} que vai para o motorista.
                   </T>
                 </Row>
@@ -897,8 +901,8 @@ export default function PassengerHome() {
           ) : (
             /* ---------------- para onde? ---------------- */
             <>
-              <T v="title">Para onde vamos?</T>
-              <T v="caption">
+              <T v="title" style={{ color: "#FFFFFF" }}>Para onde vamos?</T>
+              <T v="caption" style={{ color: colors.darkMuted }}>
                 {cars.length
                   ? `${cars.length} ${cars.length === 1 ? "carro livre" : "carros livres"} por perto · o mais próximo a ~${nearestMin} min`
                   : "Procurando carros por perto…"}
@@ -918,7 +922,7 @@ export default function PassengerHome() {
               </Pressable>
               <Row gap={8}>
                 <View style={[styles.originDot]} />
-                <T v="caption" numberOfLines={1} style={{ flex: 1 }}>
+                <T v="caption" numberOfLines={1} style={{ flex: 1, color: colors.darkMuted }}>
                   Embarque:{" "}
                   {origin ? shortAddress(origin.address) : "obtendo sua localização…"}
                 </T>
@@ -940,16 +944,16 @@ export default function PassengerHome() {
                     setStops([]);
                     setDestination(r);
                   }}
-                  style={({ pressed }) => [styles.result, pressed && { backgroundColor: colors.surface }]}
+                  style={({ pressed }) => [styles.result, pressed && { backgroundColor: "rgba(255,255,255,0.14)" }]}
                 >
                   <View style={styles.resultIcon}>
                     <Icon name="time-outline" size={18} color={colors.text} />
                   </View>
                   <View style={{ flex: 1 }}>
-                    <T v="strong" numberOfLines={1}>
+                    <T v="strong" numberOfLines={1} style={{ color: "#FFFFFF" }}>
                       {r.address.split(",")[0]}
                     </T>
-                    <T v="caption" numberOfLines={1}>
+                    <T v="caption" numberOfLines={1} style={{ color: colors.darkMuted }}>
                       {origin ? `${kmLabel(kmBetween(origin, r))} · ` : ""}
                       {r.address.split(",").slice(1, 3).join(",").trim()}
                     </T>
@@ -957,11 +961,11 @@ export default function PassengerHome() {
                 </Pressable>
               ))}
               {recent.length === 0 && (
-                <T v="caption" style={{ fontSize: 12 }}>
+                <T v="caption" style={{ fontSize: 12, color: colors.darkMuted }}>
                   Dica: toque e segure no mapa para marcar o destino.
                 </T>
               )}
-              <T v="caption" style={{ fontSize: 12 }}>
+              <T v="caption" style={{ fontSize: 12, color: colors.darkMuted }}>
                 A VELO atende viagens de até {MAX_TRIP_KM} km.
               </T>
             </>
