@@ -1,8 +1,8 @@
--- Velo 47 - Dinamica: multiplicador com valores padrao
--- A aplicacao do Velo 45 criou dynamic_multiplier sem os defaults,
--- entao admin_dynamic_overview (que chama sem argumentos) falhava.
+-- Velo 47 - Dinamica: multiplicador das regras (nome novo)
+-- Ja existia dynamic_multiplier antigo com outro retorno; o novo
+-- chama dynamic_rules_multiplier para nao quebrar nada.
 
-create or replace function public.dynamic_multiplier(
+create or replace function public.dynamic_rules_multiplier(
   p_lat double precision default null,
   p_lng double precision default null
 )
@@ -75,4 +75,26 @@ begin
 end;
 $$;
 
-grant execute on function public.dynamic_multiplier(double precision, double precision) to authenticated;
+create or replace function public.admin_dynamic_overview()
+returns jsonb
+language plpgsql stable security definer set search_path = ''
+as $$
+declare s public.dynamic_settings; d jsonb;
+begin
+  if not public.is_admin() then raise exception 'Apenas administradores'; end if;
+  select * into s from public.dynamic_settings where id = 1;
+  d := public.dynamic_rules_multiplier();
+  return jsonb_build_object(
+    'settings', to_jsonb(s) - 'id' - 'updated_at',
+    'multiplier', d->'multiplier',
+    'reasons', d->'reasons',
+    'supply_pct_now', d->'supply_pct_now',
+    'drivers_free', d->'drivers_free',
+    'rides_waiting', d->'rides_waiting'
+  );
+end;
+$$;
+
+revoke all on function public.admin_dynamic_overview() from public, anon;
+grant execute on function public.dynamic_rules_multiplier(double precision, double precision) to authenticated;
+grant execute on function public.admin_dynamic_overview() to authenticated;
