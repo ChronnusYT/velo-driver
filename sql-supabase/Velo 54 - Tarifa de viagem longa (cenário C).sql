@@ -229,6 +229,19 @@ revoke all on function public.estimate_fares_core(
   jsonb, numeric, numeric) from public, anon, authenticated;
 
 -- Assinatura antiga (app atual): sem rota, mas já com faixas.
+-- DROP antes do CREATE: a definição VIVA de estimate_fares_stops(5)
+-- diverge do retorno registrado no repo (Velo 23: as 9 colunas
+-- abaixo) — redefinição não registrada mudou o tipo de retorno e o
+-- CREATE OR REPLACE aborta com 42P13 (visto na aplicação de
+-- 16/12/2026; nada foi aplicado). Quem chama (estimate_fares_v3,
+-- plpgsql) usa só colunas nomeadas destas 9, então recriar com o
+-- retorno do repo na mesma transação não quebra chamadores; sem
+-- CASCADE: se existir dependente duro desconhecido, o DROP falha e
+-- a transação inteira aborta sem mudar nada. Grants reaplicados logo
+-- abaixo. Idempotente: rodar de novo dropa e recria igual.
+drop function if exists public.estimate_fares_stops(
+  double precision, double precision, double precision, double precision,
+  jsonb);
 create or replace function public.estimate_fares_stops(
   p_origin_lat double precision, p_origin_lng double precision,
   p_dest_lat   double precision, p_dest_lng   double precision,
