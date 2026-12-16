@@ -3,6 +3,7 @@ import { useState } from "react";
 import {
   Alert,
   KeyboardAvoidingView,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -35,7 +36,9 @@ type Role = "passenger" | "driver";
  * Motorista: 3 passos (1 Cadastro → 2 Documentos → 3 Aprovação).
  * As etapas 2 e 3 do motorista acontecem depois, nas telas de documentos
  * e de análise (CNH com EAR, CRLV e selfie diária) — aqui só o cadastro.
- * Nada muda no cadastro em si: nome, celular, e-mail e senha, como antes.
+ * Pacote 44: a escolha PF ou MEI é etapa obrigatória do cadastro do
+ * motorista (sem pré-marcação): MEI pede CNPJ válido + razão social,
+ * PF não pede CNPJ. A escolha fica gravada e o painel enxerga na aprovação.
  */
 function Stepper({ labels, current }: { labels: string[]; current: number }) {
   return (
@@ -84,8 +87,9 @@ export default function Signup() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [accepted, setAccepted] = useState(false);
-  // motorista parceiro: Pessoa Física ou MEI (Velo 37)
-  const [personType, setPersonType] = useState<PersonType>("pf");
+  // motorista parceiro: Pessoa Física ou MEI — escolha obrigatória no
+  // cadastro (Pacote 44), sem pré-marcação: null = ainda não escolheu
+  const [personType, setPersonType] = useState<PersonType | null>(null);
   const [cnpj, setCnpj] = useState("");
   const [businessName, setBusinessName] = useState("");
   const [busy, setBusy] = useState(false);
@@ -98,6 +102,11 @@ export default function Signup() {
     if (!email.includes("@")) return Alert.alert("Informe um e-mail válido.");
     if (password.length < 6)
       return Alert.alert("A senha precisa ter pelo menos 6 caracteres.");
+    if (role === "driver" && !personType)
+      return Alert.alert(
+        "Como você vai dirigir?",
+        "Escolha Pessoa Física ou MEI para concluir o cadastro de motorista.",
+      );
     if (role === "driver" && personType === "mei") {
       if (!isValidCnpj(cnpj)) return Alert.alert("CNPJ inválido", "Confira os 14 números do CNPJ do seu MEI.");
       if (businessName.trim().length < 3) return Alert.alert("Informe o nome da empresa (razão social do MEI).");
@@ -210,16 +219,42 @@ export default function Signup() {
           {role === "driver" && (
             <View style={{ gap: 10 }}>
               <T v="strong" style={{ fontSize: 14 }}>
-                Você vai dirigir como
+                Você vai dirigir como? (obrigatório)
               </T>
-              <Segmented<PersonType>
-                value={personType}
-                onChange={setPersonType}
-                options={[
-                  { key: "pf", label: "Pessoa Física", icon: "person-outline" },
-                  { key: "mei", label: "MEI", icon: "briefcase-outline" },
-                ]}
-              />
+              <Row gap={10}>
+                {(
+                  [
+                    { key: "pf", label: "Pessoa Física", icon: "person-outline", desc: "Roda só com o CPF" },
+                    { key: "mei", label: "MEI", icon: "briefcase-outline", desc: "Recebe no CNPJ do MEI" },
+                  ] as const
+                ).map((o) => {
+                  const on = personType === o.key;
+                  return (
+                    <Pressable
+                      key={o.key}
+                      onPress={() => setPersonType(o.key)}
+                      accessibilityRole="radio"
+                      accessibilityState={{ selected: on }}
+                      accessibilityLabel={`Dirigir como ${o.label}. ${o.desc}`}
+                      style={{
+                        flex: 1,
+                        gap: 4,
+                        padding: 14,
+                        borderRadius: 14,
+                        borderWidth: 2,
+                        borderColor: on ? colors.brand : colors.border,
+                        backgroundColor: on ? colors.brandBg : colors.bg,
+                      }}>
+                      <Row gap={8}>
+                        <Icon name={o.icon} size={20} color={on ? colors.brand : colors.text} />
+                        <T v="strong" style={{ fontSize: 15 }}>{o.label}</T>
+                        {on && <Icon name="checkmark-circle" size={18} color={colors.brand} />}
+                      </Row>
+                      <T v="caption" style={{ fontSize: 12 }}>{o.desc}</T>
+                    </Pressable>
+                  );
+                })}
+              </Row>
               {personType === "mei" && (
                 <>
                   <Input
@@ -240,7 +275,7 @@ export default function Signup() {
                 </>
               )}
               <T v="caption" style={{ fontSize: 12 }}>
-                Pessoa Física: você roda só com o CPF. MEI: os recebimentos ficam no CNPJ do seu MEI.
+                A escolha fica no seu cadastro e a equipe VELO confere na aprovação. Se um dia abrir MEI (ou fechar), dá para trocar depois no Perfil.
               </T>
             </View>
           )}

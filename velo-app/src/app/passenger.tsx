@@ -331,11 +331,36 @@ export default function PassengerHome() {
       const { error: coinErr } = await supabase.rpc("use_velo_coin", { p_ride_id: rideId });
       if (coinErr) console.log("velo coin", errorMessage(coinErr));
     }
+    // Pacote 44: guarda a viagem para restaurar se a busca expirar e o
+    // passageiro quiser ajustar categoria/destino sem digitar tudo de novo
+    lastTrip.current = { destination, stops, category, payment };
     setDestination(null);
     setStops([]);
     clearTripDraft();
     refresh();
   }
+
+  // Pacote 44 — busca com tempo limite: ninguém fica preso esperando.
+  // Depois de SEARCH_LIMIT_S sem aceite, a tela mostra o estado
+  // "nenhum motorista aceitou ainda" com ações (continuar, ajustar,
+  // cancelar). O pedido continua valendo no servidor até o passageiro
+  // decidir; se um motorista aceitar nesse meio-tempo, o fluxo segue normal.
+  const SEARCH_LIMIT_S = 180;
+  const lastTrip = useRef<{ destination: Place; stops: Place[]; category: string; payment: PaymentMethod } | null>(null);
+  const [searchExt, setSearchExt] = useState<{ rideId: string | null; count: number }>({ rideId: null, count: 0 });
+  const searchExtensions = searchExt.rideId === ride?.id ? searchExt.count : 0;
+  const [, setSearchTick] = useState(0);
+  const searching = ride?.status === "requested";
+  useEffect(() => {
+    if (!searching) return;
+    const t = setInterval(() => setSearchTick((n) => n + 1), 1000);
+    return () => clearInterval(t);
+  }, [searching, ride?.id]);
+  const searchElapsedS = searching && ride
+    ? Math.max(0, Math.floor((Date.now() - new Date(ride.created_at).getTime()) / 1000))
+    : 0;
+  const searchTimedOut = searching && searchElapsedS >= SEARCH_LIMIT_S * (searchExtensions + 1);
+  const searchClock = `${Math.floor(searchElapsedS / 60)}:${String(searchElapsedS % 60).padStart(2, "0")}`;
 
   const [cancelOpen, setCancelOpen] = useState(false);
   const [cancelBusy, setCancelBusy] = useState(false);
@@ -376,6 +401,18 @@ export default function PassengerHome() {
     if (error) return Alert.alert("Não foi possível cancelar", errorMessage(error));
     setCancelOpen(false);
     refresh();
+  }
+  // Pacote 44: busca expirada — cancela o pedido e volta para a escolha
+  // com destino, paradas e categoria já preenchidos.
+  async function cancelAndAdjust() {
+    const trip = lastTrip.current;
+    await doCancel("Sem motorista no momento");
+    if (trip) {
+      setDestination(trip.destination);
+      setStops(trip.stops);
+      setCategory(trip.category);
+      setPayment(trip.payment);
+    }
   }
 
   const mapOrigin = ride
@@ -610,7 +647,7 @@ export default function PassengerHome() {
                 </Row>
               )}
 
-              {ride.status === "requested" && (
+              {ride.status === "requested" && !searchTimedOut && (
                 <Card
                   style={{
                     flexDirection: "row",
@@ -619,10 +656,55 @@ export default function PassengerHome() {
                   }}
                 >
                   <ActivityIndicator color={colors.brand} />
-                  <T v="caption" style={{ flex: 1 }}>
-                    Avisando os motoristas mais próximos. O parceiro VELO
-                    confere a rota antes de aceitar.
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <T v="caption">
+                      Avisando os motoristas mais próximos. O parceiro VELO
+                      confere a rota antes de aceitar.
+                    </T>
+                    <T v="caption" style={{ fontSize: 12 }}>
+                      Procurando há {searchClock}
+                      {searchElapsedS >= 60 ? " · ampliando a busca na sua região" : ""}
+                    </T>
+                  </View>
+                </Card>
+              )}
+
+              {ride.status === "requested" && searchTimedOut && (
+                <Card style={{ gap: 10, borderColor: colors.warning }}>
+                  <Row gap={10}>
+                    <Icon name="time-outline" size={22} color={colors.warning} />
+                    <T v="h2" style={{ flex: 1 }}>Nenhum motorista aceitou ainda</T>
+                  </Row>
+                  <T v="caption" style={{ fontSize: 14, lineHeight: 20 }}>
+                    Estamos no piloto e pode não haver motorista livre agora na
+                    sua região. Seu pedido continua valendo — se um motorista
+                    aceitar, avisamos na hora. Você pode continuar procurando,
+                    ajustar a corrida (outra categoria ou destino) ou cancelar
+                    sem custo.
                   </T>
+                  <Button
+                    title="Continuar procurando"
+                    icon="search-outline"
+                    onPress={() => setSearchExt({ rideId: ride.id, count: searchExtensions + 1 })}
+                  />
+                  <Row>
+                    <Button
+                      title="Ajustar corrida"
+                      variant="secondary"
+                      size="md"
+                      style={{ flex: 1 }}
+                      loading={cancelBusy}
+                      onPress={cancelAndAdjust}
+                    />
+                    <Button
+                      title="Cancelar pedido"
+                      variant="ghost"
+                      size="md"
+                      style={{ flex: 1 }}
+                      loading={cancelBusy}
+                      onPress={() => doCancel("Sem motorista no momento")}
+                    />
+                  </Row>
                 </Card>
               )}
 

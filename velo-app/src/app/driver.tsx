@@ -710,8 +710,11 @@ function DriverWork({
         setBusy(null);
         return setMotoOpen(true);
       }
-      if (code === "review")
-        Alert.alert("Selfie em análise", "A equipe VELO está conferindo sua selfie de hoje. Assim que aprovar, toque em Ficar online de novo.");
+      if (code === "review") {
+        // Pacote 44: o cartão de status assume daqui e entra online ao aprovar
+        wantOnlineAfterSelfie.current = true;
+        void loadSelfie();
+      }
       else if (code === "rejected")
         Alert.alert(
           "Selfie não aceita",
@@ -735,8 +738,9 @@ function DriverWork({
     setBusy("online");
     try {
       const r = await takeDailySelfie(driver.id);
+      void loadSelfie();
       if (r.mode === "approve_first" && r.status !== "approved") {
-        Alert.alert("Selfie enviada", "A equipe VELO vai conferir. Quando aprovar, toque em Ficar online de novo.");
+        wantOnlineAfterSelfie.current = true;
         return;
       }
       await toggleOnline(true, true);
@@ -754,6 +758,60 @@ function DriverWork({
       setBusy(null);
     }
   }
+
+  // Pacote 44 — selfie do dia com status ao vivo: cartão na tela inicial
+  // offline mostrando pendente/aprovada/recusada e tentativa X de 3,
+  // atualizando sozinho (consulta leve a cada 15 s só enquanto pendente).
+  // Se o motorista tentou ficar online e a selfie aprovar, entra online
+  // sem precisar tocar de novo. Sem o SQL Velo 40, o cartão não aparece.
+  type SelfieState = { mode: string | null; status: string | null; note: string | null; attempts: number; blocked: boolean };
+  const [selfie, setSelfie] = useState<SelfieState | null>(null);
+  const wantOnlineAfterSelfie = useRef(false);
+  const toggleOnlineRef = useRef(toggleOnline);
+  useEffect(() => {
+    toggleOnlineRef.current = toggleOnline;
+  });
+  const loadSelfie = useCallback(async () => {
+    const { data, error } = await supabase.rpc("my_daily_check");
+    if (error || !data) return;
+    const next = data as SelfieState;
+    setSelfie((prev) => {
+      if (prev?.status === "pending" && next.status === "approved" && wantOnlineAfterSelfie.current) {
+        wantOnlineAfterSelfie.current = false;
+        Alert.alert("Selfie aprovada", "Tudo certo. Você já está ficando online.");
+        void toggleOnlineRef.current(true, true);
+      }
+      return next;
+    });
+  }, []);
+  useEffect(() => {
+    if (driver.is_online) return;
+    void loadSelfie();
+    const app = AppState.addEventListener("change", (st) => {
+      if (st === "active") void loadSelfie();
+    });
+    return () => app.remove();
+  }, [driver.is_online, loadSelfie]);
+  useEffect(() => {
+    if (driver.is_online || selfie?.status !== "pending") return;
+    const t = setInterval(() => void loadSelfie(), 15000);
+    return () => clearInterval(t);
+  }, [driver.is_online, selfie?.status, loadSelfie]);
+
+  // Pacote 44 — PF/MEI: quem cadastrou antes da escolha obrigatória e ainda
+  // não confirmou vê um cartão para confirmar (Perfil, mesma validação).
+  const [bizChosen, setBizChosen] = useState<boolean | null>(null);
+  useEffect(() => {
+    let alive = true;
+    supabase.rpc("my_driver_business").then(({ data, error }) => {
+      if (!alive || error) return;
+      const chosen = (data as { chosen?: boolean } | null)?.chosen;
+      setBizChosen(typeof chosen === "boolean" ? chosen : null);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   // aviso de acerto em atraso (Velo 25): consulta ao ficar online e a cada 10 min
   const [debt, setDebt] = useState<{ warn: boolean; blocked: boolean; overdue_cents: number } | null>(null);
@@ -1363,6 +1421,66 @@ function DriverWork({
               <T v="h2">Você está offline</T>
               <T v="caption">Deslize para ficar online e receber corridas.</T>
             </View>
+            {bizChosen === false && (
+              <Pressable onPress={() => router.push("/perfil")} accessibilityRole="button">
+                <Card style={{ flexDirection: "row", gap: 10, alignItems: "center", padding: 12, borderColor: colors.warning }}>
+                  <Icon name="briefcase-outline" size={20} color={colors.warning} />
+                  <T v="caption" style={{ flex: 1 }}>
+                    Confirme como você dirige: Pessoa Física ou MEI. Toque para escolher — leva menos de um minuto.
+                  </T>
+                </Card>
+              </Pressable>
+            )}
+            {selfie && selfie.mode && selfie.mode !== "off" && (
+              <Card
+                style={{
+                  gap: 8,
+                  padding: 12,
+                  borderColor: selfie.blocked || selfie.status === "rejected" ? colors.danger : selfie.status === "approved" ? colors.brand : colors.warning,
+                }}>
+                <Row gap={10}>
+                  <Icon
+                    name={selfie.status === "approved" ? "shield-checkmark-outline" : selfie.blocked ? "lock-closed-outline" : "camera-outline"}
+                    size={20}
+                    color={selfie.status === "approved" ? colors.brand : selfie.blocked || selfie.status === "rejected" ? colors.danger : colors.warning}
+                  />
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <T v="strong" style={{ fontSize: 14 }}>
+                      {selfie.blocked
+                        ? "Selfie bloqueada por hoje"
+                        : selfie.status === "approved"
+                          ? "Selfie de hoje aprovada"
+                          : selfie.status === "pending"
+                            ? "Selfie em análise"
+                            : selfie.status === "rejected"
+                              ? "Selfie não aceita"
+                              : "Selfie do dia pendente"}
+                    </T>
+                    <T v="caption" style={{ fontSize: 12 }}>
+                      {selfie.blocked
+                        ? "Três selfies foram recusadas hoje. Tente de novo amanhã ou fale com a VELO."
+                        : selfie.status === "approved"
+                          ? "Identidade confirmada para hoje. Pode ficar online."
+                          : selfie.status === "pending"
+                            ? `Tentativa ${Math.max(1, selfie.attempts)} de 3 · a equipe VELO está conferindo. Assim que aprovar, você entra online automaticamente.`
+                            : selfie.status === "rejected"
+                              ? `Tentativa ${Math.max(1, selfie.attempts)} de 3 recusada${selfie.note ? `: ${selfie.note}` : ""}. Tire outra com o rosto de frente e bem iluminado.`
+                              : "Uma selfie por dia confirma que é você dirigindo, antes de ficar online."}
+                    </T>
+                  </View>
+                </Row>
+                {!selfie.blocked && selfie.status !== "approved" && selfie.status !== "pending" && (
+                  <Button
+                    title={selfie.status === "rejected" ? "Tirar outra selfie" : "Tirar selfie do dia"}
+                    icon="camera-outline"
+                    variant="secondary"
+                    size="md"
+                    loading={busy === "online"}
+                    onPress={() => selfieThenOnline()}
+                  />
+                )}
+              </Card>
+            )}
             <SlideToOnline onGoOnline={() => toggleOnline(true)} busy={busy === "online"} busyLabel={onlineStep ?? undefined} />
           </>
         ) : (
