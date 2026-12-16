@@ -273,6 +273,31 @@ export default function PassengerHome() {
   }, [origin, destination, ride, stops, routeKey, outOfArea]);
   const previewPlan = preview && preview.key === routeKey ? preview.plan : null;
 
+  // Pacote 50: na busca ("Procurando motorista") ainda não há rota de
+  // navegação (sem motorista), então o mapa caía na linha tracejada reta
+  // origem→destino. A rota da viagem reaproveita a da estimativa
+  // (previewPlan); se o app reabriu já buscando, sem estimativa na memória,
+  // busca a rota da corrida uma vez e guarda — sem polling.
+  const [tripPlan, setTripPlan] = useState<{ rideId: string; plan: RoutePlan } | null>(null);
+  useEffect(() => {
+    if (!ride || ride.status !== "requested" || previewPlan) return;
+    if (tripPlan?.rideId === ride.id) return;
+    let alive = true;
+    const rideId = ride.id;
+    fetchRouteVia([
+      { lat: ride.origin_lat, lng: ride.origin_lng },
+      ...(ride.stops ?? []).map((s) => ({ lat: s.lat, lng: s.lng })),
+      { lat: ride.dest_lat, lng: ride.dest_lng },
+    ]).then((plan) => {
+      if (alive && plan) setTripPlan({ rideId, plan });
+    });
+    return () => {
+      alive = false;
+    };
+  }, [ride, previewPlan, tripPlan?.rideId]);
+  const searchingPlan =
+    previewPlan ?? (tripPlan && ride && tripPlan.rideId === ride.id ? tripPlan.plan : null);
+
   async function chooseOnMap(p: { lat: number; lng: number }) {
     if (ride) return;
     // Pacote 36: toque longo no mapa fora da área não marca o destino.
@@ -452,7 +477,13 @@ export default function PassengerHome() {
       ? { lat: ride.driver.lat, lng: ride.driver.lng }
       : null;
   const { plan: ridePlan } = useNavigation(rideTarget, liveDriver, false);
-  const mapRoute = ride ? ridePlan?.path : previewPlan?.path;
+  // Pacote 50: buscando motorista, mostra o trajeto da viagem pelas ruas;
+  // aceita/em viagem, a rota de navegação do motorista (como antes).
+  const mapRoute = ride
+    ? ride.status === "requested"
+      ? searchingPlan?.path
+      : ridePlan?.path
+    : previewPlan?.path;
   const driverPos =
     ride?.driver?.lat != null && ride.driver.lng != null
       ? { lat: ride.driver.lat, lng: ride.driver.lng }

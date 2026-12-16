@@ -45,10 +45,13 @@
  *   (recibo com taxa descontada, Velo Coin, dinâmica e linha do tempo).
  *   Pacote 49: cartões de MEI e selfie com "x" para fechar (voltam quando o
  *   app é aberto de novo).
+ *   Pacote 50: trajeto pelas ruas no mapa do passageiro durante a busca
+ *   ("Procurando motorista") — antes caía na linha tracejada reta
+ *   origem→destino; reaproveita a rota da estimativa.
  */
 import Constants from 'expo-constants';
 
-export const PACOTE = 49;
+export const PACOTE = 50;
 export const VERSAO = Constants.expoConfig?.version ?? '1.0.0';
 
 type UpdatesModule = typeof import('expo-updates');
