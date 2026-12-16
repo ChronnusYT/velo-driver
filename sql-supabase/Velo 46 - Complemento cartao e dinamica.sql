@@ -6,6 +6,24 @@
 alter table public.drivers add column if not exists pref_accept_card boolean not null default false;
 grant select (pref_accept_card) on public.drivers to authenticated;
 
+create or replace function public.dynamic_supply()
+returns jsonb
+language sql stable security definer set search_path = ''
+as $$
+  select jsonb_build_object(
+    'drivers_free', (select count(*)::int from public.drivers d
+                      where d.status = 'approved' and d.is_online
+                        and not exists (select 1 from public.rides r
+                                         where r.driver_id = d.id
+                                           and r.status in ('accepted','arriving','in_progress'))),
+    'rides_waiting', (select count(*)::int from public.rides r
+                       where r.status = 'requested'
+                         and r.created_at > now() - interval '15 minutes')
+  );
+$$;
+
+-- Multiplicador vigente + motivos. p_lat/p_lng reservados para regra por
+-- área no futuro; hoje as regras valem para a cidade do piloto.
 create or replace function public.admin_dynamic_overview()
 returns jsonb
 language plpgsql stable security definer set search_path = ''
