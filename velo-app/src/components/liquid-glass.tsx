@@ -65,13 +65,14 @@ export function GlassLayer({
           StyleSheet.absoluteFill,
           {
             overflow: 'hidden',
-            backgroundColor: `rgba(8,23,51,${opacity})`,
+            // Pacote 48: azul da logo VELO Driver quase sólido (antes o brilho branco
+            // forte sobre o azul translúcido deixava o topo acinzentado sobre o mapa)
+            backgroundColor: `rgba(10,31,68,${Math.max(opacity, 0.97)})`,
             backgroundImage:
-              'linear-gradient(180deg, rgba(255,255,255,0.28) 0%, rgba(255,255,255,0.08) 22%, rgba(255,255,255,0) 48%), ' +
-              'linear-gradient(135deg, rgba(0,196,144,0.20) 0%, rgba(255,255,255,0) 42%, rgba(28,79,176,0.35) 100%), ' +
-              'linear-gradient(120deg, rgba(10,31,68,0.25) 0%, rgba(18,53,122,0.10) 55%, rgba(28,79,176,0.25) 100%)',
+              'linear-gradient(180deg, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0) 18%), ' +
+              'linear-gradient(160deg, #0A1F44 0%, #0F2A5C 45%, #163C86 100%)',
             borderWidth: 1,
-            borderColor: 'rgba(255,255,255,0.38)',
+            borderColor: 'rgba(255,255,255,0.18)',
             boxShadow:
               'inset 0 1.5px 0 rgba(255,255,255,0.55), inset 0 -1px 0 rgba(255,255,255,0.10), inset 1px 0 0 rgba(255,255,255,0.12), inset -1px 0 0 rgba(255,255,255,0.12)',
           },
