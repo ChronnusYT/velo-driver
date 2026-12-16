@@ -11,15 +11,16 @@
 <script>try{const t=localStorage.getItem('velo-theme');if(t)document.documentElement.dataset.theme=t;if(localStorage.getItem('velo-collapsed')==='1')document.documentElement.classList.add('collapsed')}catch(e){}</script>
 <style>
   :root{
-    --brand:#17D386;--brand-ink:#04103A;
+    --brand:#00CD95;--brand-ink:#04103A;
     --bg:#070F26;--bg2:#0B1636;--surface:#101E47;--surface2:#16265A;--hover:#1D3170;
     --border:#1E2E5E;--border2:#2A3F7D;--text:#E8EEFF;--muted:#9DAAC8;--faint:#6B7BA6;
-    --blue:#0B8A5C;--green:#17D386;--red:#F04444;--amber:#F5A524;--violet:#A78BFA;--cyan:#22D3EE;
+    --blue:#007F5B;--green:#00CD95;--red:#F04444;--amber:#F5A524;--violet:#A78BFA;--cyan:#22D3EE;
     --shadow:0 1px 0 rgba(255,255,255,.03) inset,0 8px 24px rgba(0,0,0,.35);
     --r:16px;
     --line:#1E2E5E;--card:#101E47;
   }
   [data-theme=light]{
+    --brand:#00CD95;--blue:#007F5B;--green:#007F5B;--card:#FFFFFF;--line:#DDE5F0;
     --bg:#EEF2F8;--bg2:#E6ECF5;--surface:#FFFFFF;--surface2:#F5F8FC;--hover:#EEF3FA;
     --border:#DDE5F0;--border2:#CBD6E6;--text:#111418;--muted:#52678A;--faint:#8A9BB6;
     --shadow:0 1px 2px rgba(17,20,24,.06),0 8px 24px rgba(17,20,24,.06);
@@ -42,22 +43,22 @@
   .btn:active{transform:translateY(1px)}
   .btn.primary{background:var(--brand);color:var(--brand-ink);border-color:transparent}
   .btn.primary:hover{filter:brightness(1.06)}
-  .btn.ok{background:rgba(23,211,134,.14);color:var(--green);border-color:rgba(23,211,134,.35)}
-  .btn.ok:hover{background:rgba(23,211,134,.24)}
+  .btn.ok{background:rgba(0,205,149,.14);color:var(--green);border-color:rgba(0,205,149,.35)}
+  .btn.ok:hover{background:rgba(0,205,149,.24)}
   .btn.bad{background:transparent;color:var(--red);border-color:rgba(240,68,68,.35)}
   .btn.bad:hover{background:rgba(240,68,68,.1)}
   .btn:disabled{opacity:.5;cursor:default}
   .iconbtn{width:40px;height:40px;display:inline-flex;align-items:center;justify-content:center;border-radius:10px;border:1px solid transparent;background:transparent;color:var(--muted);position:relative;transition:.15s}
   .iconbtn:hover{background:var(--surface2);color:var(--text);border-color:var(--border)}
   input,select{font:inherit;font-size:14px;min-height:42px;padding:0 12px;border-radius:10px;border:1px solid var(--border2);background:var(--bg2);color:var(--text);transition:border-color .15s,box-shadow .15s;width:100%}
-  input:focus,select:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(11,138,92,.18)}
+  input:focus,select:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(0,127,91,.18)}
   input::placeholder{color:var(--faint)}
   input[type=checkbox]{accent-color:var(--brand)}
   :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 
   /* login */
   #login{min-height:100vh;display:grid;grid-template-columns:1.1fr 1fr;background:var(--bg)}
-  .login-art{position:relative;overflow:hidden;padding:48px;display:flex;flex-direction:column;justify-content:space-between;background:radial-gradient(1200px 600px at -10% -10%,rgba(23,211,134,.22),transparent 55%),radial-gradient(900px 500px at 110% 110%,rgba(11,43,156,.5),transparent 55%),#020A2A;color:#fff}
+  .login-art{position:relative;overflow:hidden;padding:48px;display:flex;flex-direction:column;justify-content:space-between;background:radial-gradient(1200px 600px at -10% -10%,rgba(0,205,149,.22),transparent 55%),radial-gradient(900px 500px at 110% 110%,rgba(11,43,156,.5),transparent 55%),#020A2A;color:#fff}
   .login-art::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:44px 44px;mask-image:radial-gradient(ellipse at center,#000 30%,transparent 75%)}
   .login-art>*{position:relative}
   .login-art h2{font-size:clamp(30px,3.4vw,46px);line-height:1.05;margin:0 0 14px;max-width:14ch}
@@ -71,7 +72,7 @@
   .card h3{margin:4px 0 0;font-size:24px}
   .card label{font-weight:600;font-size:13px;color:var(--muted)}
   .logo{display:flex;align-items:center;gap:12px}
-  .logo i{width:40px;height:40px;border-radius:12px;background:var(--brand);display:flex;align-items:center;justify-content:center;box-shadow:0 6px 20px rgba(23,211,134,.35);flex:0 0 auto}
+  .logo i{width:40px;height:40px;border-radius:12px;background:var(--brand);display:flex;align-items:center;justify-content:center;box-shadow:0 6px 20px rgba(0,205,149,.35);flex:0 0 auto}
   .err{color:var(--red);font-size:14px;min-height:18px}
   @media (max-width:860px){#login{grid-template-columns:1fr}.login-art{padding:32px 24px;min-height:auto}.feat{display:none}}
 
@@ -85,7 +86,7 @@
   .navgrp{font-size:10.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--faint);padding:14px 10px 6px;white-space:nowrap}
   #side nav a{position:relative;display:flex;align-items:center;gap:12px;padding:10px 10px;border-radius:10px;color:var(--muted);text-decoration:none;cursor:pointer;font-size:14px;font-weight:500;white-space:nowrap;transition:background .15s,color .15s}
   #side nav a:hover{background:var(--surface2);color:var(--text)}
-  #side nav a.on{background:linear-gradient(90deg,rgba(23,211,134,.14),rgba(23,211,134,.03));color:var(--text)}
+  #side nav a.on{background:linear-gradient(90deg,rgba(0,205,149,.14),rgba(0,205,149,.03));color:var(--text)}
   #side nav a.on .ic{color:var(--brand)}
   #side nav a.on::before{content:"";position:absolute;left:-4px;top:8px;bottom:8px;width:3px;border-radius:3px;background:var(--brand)}
   .navbadge{margin-left:auto;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--red);color:#fff;font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 0 0 0 rgba(240,68,68,.6);animation:ping 1.6s infinite}
@@ -111,9 +112,9 @@
   .topbar{position:sticky;top:0;z-index:20;height:64px;display:flex;align-items:center;gap:10px;padding:0 24px;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:saturate(1.4) blur(12px);-webkit-backdrop-filter:saturate(1.4) blur(12px);border-bottom:1px solid var(--border)}
   .crumb{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted);min-width:0}
   .crumb b{color:var(--text);font-weight:600;white-space:nowrap}
-  .live{display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 12px;border-radius:999px;background:rgba(23,211,134,.1);border:1px solid rgba(23,211,134,.28);color:var(--green);font-size:12px;font-weight:600;white-space:nowrap}
-  .live i{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 0 rgba(23,211,134,.6);animation:pingg 1.8s infinite}
-  @keyframes pingg{0%{box-shadow:0 0 0 0 rgba(23,211,134,.55)}80%,100%{box-shadow:0 0 0 7px rgba(23,211,134,0)}}
+  .live{display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 12px;border-radius:999px;background:rgba(0,205,149,.1);border:1px solid rgba(0,205,149,.28);color:var(--green);font-size:12px;font-weight:600;white-space:nowrap}
+  .live i{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 0 rgba(0,205,149,.6);animation:pingg 1.8s infinite}
+  @keyframes pingg{0%{box-shadow:0 0 0 0 rgba(0,205,149,.55)}80%,100%{box-shadow:0 0 0 7px rgba(0,205,149,0)}}
   .search-trigger{margin-left:auto;display:inline-flex;align-items:center;gap:10px;height:38px;padding:0 10px 0 12px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--faint);font-size:13px;min-width:220px}
   .search-trigger:hover{border-color:var(--border2);color:var(--muted)}
   .search-trigger kbd{margin-left:auto}
@@ -159,7 +160,7 @@
   .ring .c small{font-size:11px;color:var(--muted);margin-top:4px}
   .goal-meta{display:flex;flex-direction:column;gap:10px;font-size:13px;color:var(--muted)}
   .goal-meta b{color:var(--text);font-size:15px}
-  .hc-today{background:radial-gradient(500px 220px at 100% 0%,rgba(23,211,134,.12),transparent 60%),var(--surface)}
+  .hc-today{background:radial-gradient(500px 220px at 100% 0%,rgba(0,205,149,.12),transparent 60%),var(--surface)}
   .big{font-family:Inter;font-size:42px;font-weight:700;margin:14px 0 4px;line-height:1}
   .split{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px}
   .split div{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:10px 12px}
@@ -172,13 +173,13 @@
   .liverow b{font-family:Inter;font-size:20px}
   .liverow.danger{background:rgba(240,68,68,.1);border-color:rgba(240,68,68,.35)}
   .liverow.danger b,.liverow.danger .tx{color:var(--red)}
-  .tone-g{background:rgba(23,211,134,.14);color:var(--green)}.tone-b{background:rgba(11,138,92,.14);color:var(--blue)}.tone-r{background:rgba(240,68,68,.14);color:var(--red)}.tone-y{background:rgba(245,165,36,.14);color:var(--amber)}.tone-v{background:rgba(167,139,250,.14);color:var(--violet)}.tone-a{background:rgba(245,165,36,.14);color:var(--amber)}
+  .tone-g{background:rgba(0,205,149,.14);color:var(--green)}.tone-b{background:rgba(0,127,91,.14);color:var(--blue)}.tone-r{background:rgba(240,68,68,.14);color:var(--red)}.tone-y{background:rgba(245,165,36,.14);color:var(--amber)}.tone-v{background:rgba(167,139,250,.14);color:var(--violet)}.tone-a{background:rgba(245,165,36,.14);color:var(--amber)}
   [data-theme=light] .tone-y{color:#A16207}
 
   .grid2{display:grid;grid-template-columns:1.6fr 1fr;gap:16px}
   .chart{display:flex;align-items:flex-end;gap:10px;height:200px;padding-top:24px}
   .col{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;height:100%;justify-content:flex-end;min-width:0}
-  .col .b{width:100%;max-width:46px;border-radius:9px 9px 4px 4px;background:linear-gradient(180deg,var(--brand),rgba(23,211,134,.35));position:relative;min-height:4px;transform-origin:bottom;animation:grow .7s cubic-bezier(.2,.8,.2,1) both}
+  .col .b{width:100%;max-width:46px;border-radius:9px 9px 4px 4px;background:linear-gradient(180deg,var(--brand),rgba(0,205,149,.35));position:relative;min-height:4px;transform-origin:bottom;animation:grow .7s cubic-bezier(.2,.8,.2,1) both}
   .col .b.zero{background:var(--surface2)}
   .col .b span{position:absolute;top:-22px;left:50%;transform:translateX(-50%);font-size:12px;font-weight:700;font-family:Inter}
   .col small{font-size:11.5px;color:var(--muted);white-space:nowrap}
@@ -211,9 +212,9 @@
   .tag{display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 8px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid transparent;white-space:nowrap}
   .tag::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
   .t-pending{background:rgba(245,165,36,.12);color:var(--amber);border-color:rgba(245,165,36,.28)}
-  .t-approved{background:rgba(23,211,134,.12);color:var(--green);border-color:rgba(23,211,134,.28)}
+  .t-approved{background:rgba(0,205,149,.12);color:var(--green);border-color:rgba(0,205,149,.28)}
   .t-blocked{background:rgba(240,68,68,.12);color:var(--red);border-color:rgba(240,68,68,.3)}
-  .t-on{background:rgba(11,138,92,.12);color:var(--blue);border-color:rgba(11,138,92,.3)}
+  .t-on{background:rgba(0,127,91,.12);color:var(--blue);border-color:rgba(0,127,91,.3)}
   .t-muted{background:var(--surface2);color:var(--muted);border-color:var(--border)}
   .t-violet{background:rgba(167,139,250,.12);color:var(--violet);border-color:rgba(167,139,250,.3)}
   .plate{display:inline-block;font-family:'JetBrains Mono',monospace;font-size:11.5px;padding:2px 7px;border-radius:6px;background:var(--surface2);border:1px solid var(--border2);color:var(--text);letter-spacing:.04em}
@@ -294,6 +295,48 @@
     #supForm .sup-agent,#supForm .sup-text{flex:1 1 100%;min-width:0}
   }
   @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  /* ===== acabamento premium (cores da logo VELO) ===== */
+  body{background:radial-gradient(1100px 520px at 85% -10%,rgba(0,205,149,.10),transparent 55%),radial-gradient(900px 500px at -10% 0%,rgba(0,127,91,.10),transparent 50%),var(--bg)}
+  [data-theme=light] body{background:radial-gradient(1100px 520px at 85% -10%,rgba(0,205,149,.14),transparent 55%),var(--bg)}
+  section,.panel,.hcard,.kpi{border-radius:18px}
+  section h2,.panel h2{font-size:18px;font-weight:700;letter-spacing:-.01em}
+  section h2 .ic,.panel h2 .ic{color:var(--blue);background:rgba(0,205,149,.12);border:1px solid rgba(0,205,149,.25);border-radius:9px;padding:5px;width:28px;height:28px}
+  .btn{border-radius:11px;font-weight:650}
+  .btn.primary{background:linear-gradient(135deg,#00CD95,#007F5B);color:#fff;box-shadow:0 6px 18px rgba(0,205,149,.30)}
+  .btn.primary:hover{filter:brightness(1.05)}
+  #side nav a.on{background:linear-gradient(90deg,rgba(0,205,149,.18),rgba(0,205,149,.04));font-weight:650}
+  .top h1{font-size:30px;font-weight:800;letter-spacing:-.02em}
+  th{font-size:11px;letter-spacing:.07em}
+  tbody tr:hover td{background:color-mix(in srgb,var(--hover) 70%,transparent)}
+  dialog#docsDlg{max-width:760px;width:94vw;border:1px solid var(--border2);border-radius:20px;padding:24px;background:var(--surface);color:var(--text);box-shadow:0 30px 80px rgba(0,0,0,.45)}
+  dialog#docsDlg::backdrop{background:rgba(3,10,30,.55);backdrop-filter:blur(3px)}
+  dialog#docsDlg h3{font-size:20px;font-weight:800;letter-spacing:-.01em}
+  dialog#docsDlg h4{font-size:15px;font-weight:750;margin:18px 0 8px}
+  .doc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:12px;margin:14px 0;padding:16px;border:1px solid var(--border);border-radius:16px;background:var(--surface2)}
+  .doc-grid .small{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;font-weight:650}
+  .cat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:10px}
+  .cat-grid label{display:flex;gap:8px;align-items:center;padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:var(--surface2);font-size:13.5px;font-weight:600;cursor:pointer}
+  .cat-grid input{width:18px;height:18px;min-height:auto;accent-color:#00CD95}
+  .photo-card{display:flex;gap:16px;align-items:center;flex-wrap:wrap;padding:16px;margin-bottom:12px;border:1px solid var(--border);border-radius:16px;background:var(--surface2)}
+  .photo-card img{border:3px solid rgba(0,205,149,.45)}
+  .ai-badge{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;border:1px solid}
+  .ai-ok{background:rgba(0,205,149,.13);color:var(--blue);border-color:rgba(0,205,149,.4)}
+  .ai-warn{background:rgba(245,165,36,.13);color:#B45309;border-color:rgba(245,165,36,.45)}
+  [data-theme=dark] .ai-warn{color:var(--amber)}
+  .ai-bad{background:rgba(240,68,68,.12);color:var(--red);border-color:rgba(240,68,68,.4)}
+  .ai-wait{background:var(--surface);color:var(--muted);border-color:var(--border)}
+  .dyn-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:12px;margin-bottom:14px}
+  .dyn-rule{border:1px solid var(--border);border-radius:16px;padding:16px;background:var(--surface2);display:flex;flex-direction:column;gap:8px}
+  .dyn-rule h3{margin:0;font-size:15px;font-weight:750;display:flex;align-items:center;gap:8px}
+  .dyn-rule .small{line-height:1.5}
+  .dyn-rule label{font-size:12px;font-weight:650;color:var(--muted);display:flex;flex-direction:column;gap:5px}
+  .dyn-rule label.chk{flex-direction:row;align-items:center;font-size:13.5px;color:var(--text)}
+  .dyn-rule label.chk input{width:18px;height:18px;min-height:auto}
+  .dyn-preview{display:flex;flex-wrap:wrap;gap:14px;align-items:center;padding:16px;border-radius:16px;border:1px solid rgba(0,205,149,.4);background:linear-gradient(120deg,rgba(0,205,149,.14),rgba(0,127,91,.05));margin-bottom:14px}
+  .dyn-preview .mult{font-size:34px;font-weight:800;letter-spacing:-.02em;color:var(--blue)}
+  [data-theme=dark] .dyn-preview .mult{color:#00CD95}
+  @media (max-width:640px){main{padding:14px}.top h1{font-size:24px}section,.panel{padding:16px}.photo-card{flex-direction:column;align-items:flex-start}dialog#docsDlg{padding:18px}}
 </style>
 </head>
 <body>
@@ -302,7 +345,7 @@
 
 <!-- ícones (Lucide) -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <defs><linearGradient id="gGoal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#17D386"/><stop offset="1" stop-color="#0B8A5C"/></linearGradient></defs>
+  <defs><linearGradient id="gGoal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#00CD95"/><stop offset="1" stop-color="#007F5B"/></linearGradient></defs>
   <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></symbol>
   <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="M12 8v4M12 16h.01"/></symbol>
   <symbol id="i-id" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M15 8h2M15 12h2M7 16h10"/></symbol>
@@ -532,7 +575,12 @@ where id = (select id from auth.users where email = 'SEU-EMAIL');</pre>
       <div id="v-fotos" class="view hidden">
         <section>
           <h2><svg class="ic"><use href="#i-camera"/></svg>Fotos de perfil</h2>
-          <p class="small" style="margin-top:-6px">Motoristas e passageiros enviam a foto pelo Menu do app. Ela só aparece no app depois de aprovada aqui. Confira: rosto de frente, bem iluminado, sem óculos escuros, sem boné e sem outras pessoas. Ao recusar, o motivo aparece para a pessoa.</p>
+          <p class="small" style="margin-top:-6px">Motoristas e passageiros enviam a foto pelo Menu do app. Ela só aparece no app depois de aprovada aqui. Confira: rosto de frente, bem iluminado, da própria pessoa, sem balaclava/rosto coberto e sem outras pessoas. Óculos é aceito. A conferência automática abaixo é só uma sugestão — quem aprova é você. Ao recusar, o motivo aparece para a pessoa.</p>
+          <div class="tools" style="align-items:center">
+            <button class="btn primary" id="photoCheckAll" type="button">Conferir fotos automaticamente</button>
+            <label class="small" style="display:flex;gap:7px;align-items:center"><input type="checkbox" id="photoAutoOk" style="width:17px;height:17px;min-height:auto"> Aprovar sozinho as claramente ok (desligado por padrão)</label>
+            <span class="small" id="photoCheckInfo">A conferência roda no seu navegador; nenhuma foto sai daqui.</span>
+          </div>
           <div id="photoList"></div>
         </section>
       </div>
@@ -549,6 +597,7 @@ where id = (select id from auth.users where email = 'SEU-EMAIL');</pre>
             </select>
             <input id="selfieDay" type="date">
           </div>
+          <div class="tools"><button class="btn" id="selfieCheckAll" type="button">Conferir selfies automaticamente</button><span class="small">Sugestão automática; a decisão continua sua.</span></div>
           <div id="selfieList"></div>
         </section>
       </div>
@@ -647,6 +696,38 @@ where id = (select id from auth.users where email = 'SEU-EMAIL');</pre>
           <p class="small">Exemplo da faixa "1.8=2": quando há 1,8 pessoa procurando para cada motorista livre, a corrida ganha +R$ 2,00.</p>
           <h2 style="margin-top:18px">Áreas com dinâmica agora</h2>
           <div class="scroll"><table><thead><tr><th>Adicional</th><th>Pessoas procurando</th><th>Motoristas livres</th><th>Local</th></tr></thead><tbody id="surgeTable"></tbody></table></div>
+        </section>
+
+        <section>
+          <h2><svg class="ic"><use href="#i-zap"/></svg>Dinâmica por regras (multiplicador)</h2>
+          <p class="small" style="margin-top:-6px">Além do adicional por quadra acima, estas regras multiplicam o valor da corrida: horário de pico, chuva, feriado/festa, evento e poucos motoristas. As regras somam, respeitando o teto. O motorista recebe 85% do valor já com a dinâmica (comissão de 15% sobre o total) e o passageiro vê o preço final antes de pedir. Chuva, feriado e evento são ligados aqui pela equipe (sem custo de serviço de clima); pico e poucos motoristas são automáticos.</p>
+          <div id="dynWarn"></div>
+          <div class="dyn-preview" id="dynPreview"><span class="small">Carregando regras…</span></div>
+          <form id="dynForm">
+            <div class="dyn-grid">
+              <div class="dyn-rule"><h3>🕐 Horário de pico</h3><p class="small">Automático nos horários abaixo (dias úteis).</p>
+                <label class="chk"><input name="peak_on" type="checkbox"> Ligado</label>
+                <label>Aumento (%)<input name="peak_pct" type="number" min="0" max="100" step="1"></label>
+                <label>Horários (ex.: 06:30-09:00,17:00-20:00)<input name="peak_windows" placeholder="06:30-09:00,17:00-20:00"></label></div>
+              <div class="dyn-rule"><h3>🌧️ Chuva</h3><p class="small">Ligue quando estiver chovendo na área do piloto; desligue quando parar.</p>
+                <label class="chk"><input name="rain_now" type="checkbox"> Chovendo agora</label>
+                <label>Aumento (%)<input name="rain_pct" type="number" min="0" max="100" step="1"></label></div>
+              <div class="dyn-rule"><h3>🎉 Feriado / festa</h3><p class="small">Ligue em feriados e datas de festa na cidade.</p>
+                <label class="chk"><input name="holiday_now" type="checkbox"> Feriado/festa agora</label>
+                <label>Aumento (%)<input name="holiday_pct" type="number" min="0" max="100" step="1"></label></div>
+              <div class="dyn-rule"><h3>🎤 Evento</h3><p class="small">Show, jogo ou evento grande. Para um local específico, use também as zonas especiais abaixo.</p>
+                <label class="chk"><input name="event_now" type="checkbox"> Evento agora</label>
+                <label>Aumento (%)<input name="event_pct" type="number" min="0" max="150" step="1"></label></div>
+              <div class="dyn-rule"><h3>🚗 Poucos motoristas</h3><p class="small">Automático: sobe conforme pedidos aguardando ÷ motoristas livres.</p>
+                <label class="chk"><input name="supply_on" type="checkbox"> Ligado</label>
+                <label>Aumento mínimo (%)<input name="supply_min_pct" type="number" min="0" max="100" step="1"></label>
+                <label>Aumento máximo (%)<input name="supply_max_pct" type="number" min="0" max="150" step="1"></label></div>
+              <div class="dyn-rule"><h3>🧢 Teto e trava</h3><p class="small">Nenhuma combinação passa do teto. A dinâmica nunca baixa o preço (mínimo 1,0x).</p>
+                <label class="chk"><input name="enabled" type="checkbox"> Dinâmica por regras ligada</label>
+                <label>Teto total (x)<input name="cap" type="number" min="1" max="3" step="0.1"></label></div>
+            </div>
+            <div class="form-actions"><button class="btn primary" type="submit">Salvar regras da dinâmica</button></div>
+          </form>
         </section>
         <section>
           <h2><svg class="ic"><use href="#i-alert"/></svg>Zonas especiais (eventos, chuva, jogo)</h2>
@@ -804,7 +885,7 @@ const SUB = { active: 'Ativo', suspended: 'Suspenso', cancelled: 'Cancelado', fi
 const PAY = { pix: ['Pix', 't-on'], cash: ['Dinheiro', 't-muted'], card: ['Cartão (maquininha)', 't-violet'] };
 const payTag = (m) => { const [l, t] = PAY[m] || [m || '—', 't-muted']; return `<span class="tag ${t}">${esc(l)}</span>`; };
 const VIEWS = ['geral', 'mapa', 'atendimento', 'sugestoes', 'alertas', 'seguranca', 'fotos', 'selfies', 'motoristas', 'corridas', 'passageiros', 'acerto', 'calotes', 'carry', 'dinamica', 'tarifa'];
-const GOAL = 50;
+const GOAL = 100; // meta do piloto: 100 motoristas
 
 let drivers = [], rides = [], pax = [], alerts = [], levels = {}, partners = [], plans = [], subs = [], statements = [], fare = null;
 let bizMap = {}, drvCats = {}, catNames = {}, cardMap = null, unpaid = [], coinBal = {};
@@ -1202,7 +1283,7 @@ function docsDialog() {
   if (d) return d;
   d = document.createElement('dialog');
   d.id = 'docsDlg';
-  d.style.cssText = 'max-width:720px;width:92vw;border:1px solid var(--line,#ddd);border-radius:14px;padding:20px;background:var(--card,#fff);color:inherit';
+  d.style.cssText = ''; // estilo no CSS (dialog#docsDlg), respeita tema claro/escuro
   document.body.appendChild(d);
   return d;
 }
@@ -1258,6 +1339,7 @@ async function openDocs(driverId) {
       ${isImg ? `<a href="${esc(url)}" target="_blank" rel="noopener"><img src="${esc(url)}" alt="${esc(DOC_LABEL[x.doc_type] || x.doc_type)}" style="width:120px;height:90px;object-fit:cover;border-radius:8px"></a>` : ''}
       <div style="flex:1">
         <b>${esc(DOC_LABEL[x.doc_type] || x.doc_type)}</b> <span class="tag ${tg}">${lb}</span>
+        ${x.doc_type === 'selfie' && isImg ? `<div style="margin:6px 0"><span class="ai-badge ai-wait" data-ai-for="${esc(url)}">Conferência automática pendente</span></div>` : ''}
         <div class="small">Enviado ${dt(x.submitted_at)}${x.expires_at ? ' · vence ' + esc(x.expires_at.split('-').reverse().join('/')) : ''} ${expiryTag(x.expires_at)}</div>
         ${x.note ? `<div class="small">Motivo: ${esc(x.note)}</div>` : ''}
         <div class="row-actions" style="margin-top:8px">
@@ -1271,7 +1353,7 @@ async function openDocs(driverId) {
   const cnh = docs.find((x) => x.doc_type === 'cnh');
   const crlv = docs.find((x) => x.doc_type === 'crlv');
   const info = (k, val) => `<div><div class="small">${k}</div><b>${val}</b></div>`;
-  const details = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:14px 0;padding:14px;border:1px solid var(--line,#eee);border-radius:10px">
+  const details = `<div class="doc-grid">
       ${info('Status', `<span class="tag t-${esc(dv?.status)}">${STATUS[dv?.status] || esc(dv?.status || '—')}</span>`)}
       ${info('Telefone', esc(dv?.profile?.phone || '—'))}
       ${info('Cadastrado em', dt(dv?.profile?.created_at || dv?.created_at))}
@@ -1286,16 +1368,17 @@ async function openDocs(driverId) {
       ${info('Cartão na maquininha', cardMap === null ? '—' : cardMap[driverId] ? 'Aceita' : 'Não aceita')}
     </div>
     ${allCats.length ? `<h4 style="margin:6px 0">Categorias que atende</h4>
-    <div id="catBox" style="display:flex;gap:10px 16px;flex-wrap:wrap;margin-bottom:8px">
-      ${allCats.map((c) => `<label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" value="${esc(c.code)}" ${myCats.includes(c.code) ? 'checked' : ''}> ${esc(c.name)}${c.active ? '' : ' (desligada)'}</label>`).join('')}
+    <div id="catBox" class="cat-grid">
+      ${allCats.map((c) => `<label><input type="checkbox" value="${esc(c.code)}" ${myCats.includes(c.code) ? 'checked' : ''}> ${esc(c.name)}${c.active ? '' : ' (desligada)'}</label>`).join('')}
     </div>
     <div class="row-actions" style="margin-bottom:12px"><button class="btn" data-cats-save="${esc(driverId)}">Salvar categorias</button></div>` : ''}`;
-  dlg.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+  dlg.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
       <h3 style="margin:0">Motorista · ${esc(dv?.profile?.full_name || 'motorista')}</h3>
       <button class="btn" data-docs-close="1">Fechar</button></div>
     ${details}<h4 style="margin:6px 0">Documentos</h4>
     <p class="small">${missing.length ? 'Falta enviar: <b>' + esc(missing.join(', ')) + '</b>. Sem eles não dá para aprovar o motorista.' : 'Documentos obrigatórios enviados. Ao aprovar o motorista, os que estão em análise são aprovados junto.'}</p>
     ${rows || '<p class="small">Nenhum documento enviado ainda.</p>'}`;
+  runPhotoChecks(dlg);
 }
 
 document.addEventListener('click', async (e) => {
@@ -1526,9 +1609,10 @@ async function loadSelfies() {
     const blocked = x.status === 'rejected' && tries >= 3;
     const tag = (x.status === 'approved' ? '<span class="tag t-approved">Aprovada</span>' : x.status === 'rejected' ? '<span class="tag t-blocked">Recusada</span>' : '<span class="tag t-pending">Para conferir</span>')
       + (tries ? ` <span class="tag ${blocked ? 't-blocked' : 't-muted'}">tentativa ${tries} de 3${blocked ? ' · bloqueado hoje' : ''}</span>` : '');
-    return `<div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;padding:12px 0;border-top:1px solid var(--line,#eee)">
+    return `<div class="photo-card">
       <div>${img(today, 'Hoje')}</div><div>${img(prof, 'Cadastro')}</div>
-      <div style="flex:1;min-width:180px"><b>${esc(x.driver_name || 'Motorista')}</b> ${tag}<div class="small">Enviada ${dt(x.created_at)}</div>${x.note ? `<div class="small">Motivo: ${esc(x.note)}</div>` : ''}
+      <div style="flex:1;min-width:180px"><b>${esc(x.driver_name || 'Motorista')}</b> ${tag}
+        ${today ? `<div style="margin:6px 0"><span class="ai-badge ai-wait" data-ai-for="${esc(today)}">Conferência automática pendente</span></div>` : ''}<div class="small">Enviada ${dt(x.created_at)}</div>${x.note ? `<div class="small">Motivo: ${esc(x.note)}</div>` : ''}
         <div class="row-actions" style="margin-top:8px">${x.status !== 'approved' ? `<button class="btn ok" data-selfie-ok="${esc(x.id)}">Aprovar</button>` : ''}${x.status !== 'rejected' ? `<button class="btn bad" data-selfie-no="${esc(x.id)}">Recusar</button>` : ''}</div></div></div>`;
   }));
   $('selfieList').innerHTML = rows.join('');
@@ -1551,9 +1635,10 @@ async function loadPhotos() {
   const rows = await Promise.all(list.map(async (x) => {
     const [nova, atual] = await Promise.all([sign(x.pending_path), sign(x.current_path)]);
     const img = (u, lb) => u ? `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="${lb}" style="width:120px;height:120px;object-fit:cover;border-radius:60px"></a><div class="small" style="text-align:center">${lb}</div>` : `<div class="small" style="width:120px;text-align:center">${lb}: sem foto</div>`;
-    return `<div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;padding:12px 0;border-top:1px solid var(--line,#eee)">
+    return `<div class="photo-card">
       <div>${img(nova, 'Nova')}</div><div>${img(atual, 'Atual')}</div>
       <div style="flex:1;min-width:180px"><b>${esc(x.name || 'Usuário')}</b> <span class="tag t-pending">${x.role === 'driver' ? 'Motorista' : 'Passageiro'}</span>
+        ${nova ? `<div style="margin:6px 0"><span class="ai-badge ai-wait" data-ai-for="${esc(nova)}" data-ai-user="${esc(x.user_id)}">Conferência automática pendente</span></div>` : ''}
         <div class="small">${esc(x.phone || '')} · enviada ${dt(x.sent_at)}</div>
         <div class="row-actions" style="margin-top:8px"><button class="btn ok" data-photo-ok="${esc(x.user_id)}">Aprovar</button><button class="btn bad" data-photo-no="${esc(x.user_id)}">Recusar</button></div></div></div>`;
   }));
@@ -1598,7 +1683,7 @@ async function loadSupport() {
   supThreads = data || [];
   const unread = supThreads.reduce((a, t) => a + (t.unread_agent || 0), 0);
   $('supCount').textContent = unread; $('supCount').classList.toggle('hidden', !unread);
-  $('supList').innerHTML = supThreads.length ? supThreads.map((t) => `<div data-sup="${esc(t.id)}" style="padding:10px 12px;border-bottom:1px solid var(--line,#eee);cursor:pointer;${t.id === supCurrent ? 'background:var(--hover,rgba(23,211,134,.08))' : ''}">
+  $('supList').innerHTML = supThreads.length ? supThreads.map((t) => `<div data-sup="${esc(t.id)}" style="padding:10px 12px;border-bottom:1px solid var(--line,#eee);cursor:pointer;${t.id === supCurrent ? 'background:var(--hover,rgba(0,205,149,.08))' : ''}">
       <div style="display:flex;justify-content:space-between;gap:6px"><b>${esc(t.name || 'Usuário')}</b>${t.unread_agent ? `<span class="tag t-pending">${t.unread_agent}</span>` : ''}</div>
       <div class="small">${t.role === 'driver' ? 'Motorista' : 'Passageiro'} · ${esc(t.phone || '')} · ${dt(t.last_message_at)}${t.status === 'closed' ? ' · encerrada' : ''}</div>
       <div class="small" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(t.last_preview || '')}</div></div>`).join('')
@@ -1613,7 +1698,7 @@ async function openSupport(id, silent) {
   if (error) { if (!silent) toast('Erro: ' + error.message); return; }
   const box = $('supMsgs');
   const atEnd = box.scrollTop + box.clientHeight >= box.scrollHeight - 20;
-  box.innerHTML = (data || []).map((m) => `<div style="max-width:80%;align-self:${m.from_agent ? 'flex-end' : 'flex-start'};background:${m.from_agent ? 'var(--green,#17D386)' : 'var(--card2,rgba(127,127,127,.12))'};color:${m.from_agent ? '#06281f' : 'inherit'};padding:8px 12px;border-radius:14px">
+  box.innerHTML = (data || []).map((m) => `<div style="max-width:80%;align-self:${m.from_agent ? 'flex-end' : 'flex-start'};background:${m.from_agent ? 'var(--green,#00CD95)' : 'var(--card2,rgba(127,127,127,.12))'};color:${m.from_agent ? '#06281f' : 'inherit'};padding:8px 12px;border-radius:14px">
       ${m.from_agent ? `<div class="small" style="font-weight:600">${esc(m.agent_name || 'Equipe')}</div>` : ''}${esc(m.body).replace(/\n/g, '<br>')}<div class="small" style="text-align:right;opacity:.7">${dt(m.created_at)}</div></div>`).join('');
   if (!silent || atEnd) box.scrollTop = box.scrollHeight;
   if (!silent) loadSupport();
@@ -1768,7 +1853,7 @@ async function refreshLiveMap() {
     const v = one(d.vehicles);
     const inRide = busy.has(d.id);
     const label = `${d.profile?.full_name || 'Motorista'}${v ? ' · ' + v.model + ' ' + v.plate : ''}`;
-    const m = new maplibregl.Marker({ element: pin(inRide ? '#F5A524' : '#17D386', label) })
+    const m = new maplibregl.Marker({ element: pin(inRide ? '#F5A524' : '#00CD95', label) })
       .setLngLat([d.lng, d.lat])
       .setPopup(new maplibregl.Popup({ offset: 12 }).setHTML(`<b>${esc(label)}</b><br>${inRide ? 'Em corrida' : 'Livre'} · posição ${dt(d.location_updated_at)}`))
       .addTo(liveMap);
@@ -1798,7 +1883,7 @@ async function refreshLiveMap() {
   });
   const mapIssues = (rr.data || []).filter((x) => x.kind === 'mapa' && x.active);
   $('mapIssues').innerHTML = mapIssues.length ? '<h4 style="margin:14px 0 6px">Problemas no mapa avisados pelos motoristas</h4>' + mapIssues.map((x) => `<div class="small" style="padding:6px 0;border-top:1px solid var(--line,#eee)"><b>${esc(x.reporter || 'Motorista')}</b> · ${dt(x.created_at)} · <a href="https://www.openstreetmap.org/?mlat=${x.lat}&mlon=${x.lng}#map=18/${x.lat}/${x.lng}" target="_blank" rel="noopener">ver no mapa</a>${x.note ? ' · ' + esc(x.note) : ''}</div>`).join('') : '';
-  $('mapStats').innerHTML = `<span><b style="color:#E5394A">◆</b> Avisos na rua: <b>${activeRR.filter((x) => x.kind !== 'mapa').length}</b></span><span><b style="color:#17D386">●</b> Livres: <b>${online.length - busy.size}</b></span>
+  $('mapStats').innerHTML = `<span><b style="color:#E5394A">◆</b> Avisos na rua: <b>${activeRR.filter((x) => x.kind !== 'mapa').length}</b></span><span><b style="color:#00CD95">●</b> Livres: <b>${online.length - busy.size}</b></span>
     <span><b style="color:#F5A524">●</b> Em corrida: <b>${busy.size}</b></span>
     <span><b style="color:#3B82F6">●</b> Esperando motorista: <b>${waiting.length}</b></span>
     <span>Atualizado ${new Date().toLocaleTimeString('pt-BR')}</span>`;
@@ -2217,6 +2302,136 @@ const out = async () => { clearInterval(timer); if (channel) sb.removeChannel(ch
 $('logout').addEventListener('click', out);
 $('logout2').addEventListener('click', out);
 $('retryAdmin').addEventListener('click', boot);
+
+/* ===== conferência automática de foto (no navegador, sem custo) =====
+   Sugere "parece ok / revisar" com motivo. Óculos é aceito. Balaclava ou
+   rosto coberto tende a cair em "nenhum rosto detectado" → revisar.
+   Nada é aprovado sozinho, salvo se o dono ligar a opção nas Fotos. */
+const aiCache = new Map();
+async function checkPhoto(url) {
+  if (aiCache.has(url)) return aiCache.get(url);
+  const out = { level: 'warn', label: 'Revisar', reasons: [] };
+  try {
+    const img = new Image(); img.crossOrigin = 'anonymous';
+    await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; });
+    if (img.naturalWidth < 240 || img.naturalHeight < 240) out.reasons.push('foto pequena/baixa resolução');
+    // brilho e nitidez aproximados num canvas reduzido
+    const c = document.createElement('canvas'); const W = 96, H = Math.max(1, Math.round(96 * img.naturalHeight / img.naturalWidth));
+    c.width = W; c.height = H;
+    const ctx = c.getContext('2d', { willReadFrequently: true }); ctx.drawImage(img, 0, 0, W, H);
+    const d = ctx.getImageData(0, 0, W, H).data; let sum = 0, grad = 0, n = 0;
+    const gray = new Float32Array(W * H);
+    for (let i = 0; i < W * H; i++) { gray[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2]; sum += gray[i]; }
+    const bright = sum / (W * H);
+    for (let y = 0; y < H; y++) for (let x = 1; x < W; x++) { grad += Math.abs(gray[y * W + x] - gray[y * W + x - 1]); n++; }
+    const sharp = grad / Math.max(1, n);
+    if (bright < 45) out.reasons.push('foto escura');
+    if (bright > 225) out.reasons.push('foto estourada/clara demais');
+    if (sharp < 4) out.reasons.push('foto borrada');
+    // rosto(s): FaceDetector do navegador quando existe (Chrome/Brave/Edge)
+    if ('FaceDetector' in window) {
+      const faces = await new window.FaceDetector({ fastMode: true, maxDetectedFaces: 5 }).detect(img);
+      if (!faces.length) out.reasons.push('nenhum rosto detectado (rosto coberto/balaclava, de costas ou foto de outra coisa)');
+      if (faces.length > 1) out.reasons.push(faces.length + ' rostos na foto (tem que ser só a pessoa)');
+      if (faces.length === 1) {
+        const b = faces[0].boundingBox, area = (b.width * b.height) / (img.naturalWidth * img.naturalHeight);
+        if (area < 0.04) out.reasons.push('rosto muito longe/pequeno');
+        const cx = (b.x + b.width / 2) / img.naturalWidth, cy = (b.y + b.height / 2) / img.naturalHeight;
+        if (cx < 0.22 || cx > 0.78 || cy < 0.15 || cy > 0.85) out.reasons.push('rosto fora do centro');
+      }
+    } else {
+      out.reasons.push('este navegador não detecta rosto (use Chrome/Brave/Edge); conferidos só brilho/nitidez/tamanho');
+    }
+  } catch (e) {
+    out.reasons.push('não foi possível conferir automaticamente');
+  }
+  const hard = out.reasons.some((r) => /nenhum rosto|rostos na foto/.test(r));
+  out.level = !out.reasons.length ? 'ok' : hard ? 'bad' : 'warn';
+  out.label = out.level === 'ok' ? 'Parece ok ✓' : out.level === 'bad' ? 'Revisar — provável problema' : 'Revisar';
+  aiCache.set(url, out);
+  return out;
+}
+async function runPhotoChecks(root) {
+  const badges = [...(root || document).querySelectorAll('[data-ai-for]')];
+  let ok = 0, warn = 0, bad = 0; const okUsers = [];
+  for (const b of badges) {
+    b.className = 'ai-badge ai-wait'; b.textContent = 'Conferindo…';
+    const r = await checkPhoto(b.dataset.aiFor);
+    b.className = 'ai-badge ' + (r.level === 'ok' ? 'ai-ok' : r.level === 'bad' ? 'ai-bad' : 'ai-warn');
+    b.textContent = r.label + (r.reasons.length ? ': ' + r.reasons.join('; ') : ' (rosto único, luz e nitidez boas; óculos é aceito)');
+    b.title = 'Conferência automática no navegador. A decisão final é sua.';
+    if (r.level === 'ok') { ok++; if (b.dataset.aiUser) okUsers.push(b.dataset.aiUser); }
+    else if (r.level === 'bad') bad++; else warn++;
+  }
+  return { ok, warn, bad, okUsers, total: badges.length };
+}
+$('photoCheckAll')?.addEventListener('click', async () => {
+  const info = $('photoCheckInfo'); info.textContent = 'Conferindo no seu navegador…';
+  const r = await runPhotoChecks($('photoList'));
+  info.textContent = r.total ? `Conferidas ${r.total}: ${r.ok} parece ok · ${r.warn} revisar · ${r.bad} provável problema. Nada sai do navegador.` : 'Nenhuma foto aguardando.';
+  const auto = $('photoAutoOk');
+  if (auto?.checked && r.okUsers.length) {
+    if (!confirm(`Aprovar automaticamente ${r.okUsers.length} foto(s) claramente ok? As demais continuam para você rever.`)) return;
+    for (const uid of r.okUsers) await sb.rpc('admin_review_photo', { p_user: uid, p_approve: true, p_note: null });
+    toast('Fotos claramente ok aprovadas.'); loadPhotos();
+  }
+});
+try { const a = $('photoAutoOk'); if (a) { a.checked = localStorage.getItem('velo-photo-auto-ok') === '1'; a.addEventListener('change', () => localStorage.setItem('velo-photo-auto-ok', a.checked ? '1' : '0')); } } catch (e) {}
+$('selfieCheckAll')?.addEventListener('click', async () => { await runPhotoChecks($('selfieList')); toast('Selfies conferidas. A decisão continua sua.'); });
+
+/* ===== dinâmica por regras (Velo 45) ===== */
+let dyn = null;
+const DYN_DEFAULTS = { enabled: true, peak_on: true, peak_pct: 20, peak_windows: '06:30-09:00,17:00-20:00', rain_now: false, rain_pct: 30, holiday_now: false, holiday_pct: 25, event_now: false, event_pct: 40, supply_on: true, supply_min_pct: 15, supply_max_pct: 50, cap: 1.8 };
+function dynPreviewCalc(d) {
+  const reasons = []; let pct = 0;
+  const now = new Date(); const mins = now.getHours() * 60 + now.getMinutes(); const dow = now.getDay();
+  const inPeak = d.peak_on && dow >= 1 && dow <= 5 && String(d.peak_windows || '').split(',').some((w) => {
+    const m = w.trim().match(/^(\d{1,2}):(\d{2})-(\d{1,2}):(\d{2})$/); if (!m) return false;
+    const a = +m[1] * 60 + +m[2], b = +m[3] * 60 + +m[4]; return mins >= a && mins <= b;
+  });
+  if (inPeak) { pct += +d.peak_pct || 0; reasons.push('pico +' + d.peak_pct + '%'); }
+  if (d.rain_now) { pct += +d.rain_pct || 0; reasons.push('chuva +' + d.rain_pct + '%'); }
+  if (d.holiday_now) { pct += +d.holiday_pct || 0; reasons.push('feriado/festa +' + d.holiday_pct + '%'); }
+  if (d.event_now) { pct += +d.event_pct || 0; reasons.push('evento +' + d.event_pct + '%'); }
+  if (d.supply_on && dyn && dyn.supply_pct_now > 0) { pct += dyn.supply_pct_now; reasons.push('poucos motoristas +' + dyn.supply_pct_now + '%'); }
+  const mult = d.enabled ? Math.min(+d.cap || 1.8, Math.max(1, 1 + pct / 100)) : 1;
+  return { mult, reasons };
+}
+function dynRender() {
+  const d = dyn?.settings || DYN_DEFAULTS;
+  const f = $('dynForm'); if (!f) return;
+  if (!f.contains(document.activeElement)) for (const k of Object.keys(DYN_DEFAULTS)) {
+    const el = E(f, k); if (!el) continue;
+    if (el.type === 'checkbox') el.checked = Boolean(d[k]); else el.value = d[k];
+  }
+  const { mult, reasons } = dynPreviewCalc(d);
+  const minFare = fare?.min_fare_cents || 800;
+  $('dynPreview').innerHTML = `<div><div class="small">Multiplicador agora (prévia)</div><div class="mult">${mult.toFixed(2).replace('.', ',')}x</div></div>
+    <div class="small" style="flex:1;min-width:220px">${reasons.length ? 'Regras ativas: <b>' + esc(reasons.join(' · ')) + '</b>' : 'Nenhuma regra ativa agora.'}<br>
+    Corrida mínima de ${brl(minFare)} vira <b>${brl(Math.round(minFare * mult))}</b> · motorista recebe 85%: <b>${brl(Math.round(minFare * mult * 0.85))}</b> · teto ${String(d.cap).replace('.', ',')}x${dyn ? ` · motoristas livres agora: <b>${dyn.drivers_free ?? '—'}</b> · pedidos aguardando: <b>${dyn.rides_waiting ?? '—'}</b>` : ''}</div>`;
+}
+async function loadDynamic() {
+  const { data, error } = await sb.rpc('admin_dynamic_overview');
+  if (error) {
+    $('dynWarn').innerHTML = '<div class="warn" style="margin-bottom:12px">Para salvar as regras, rode no Supabase o SQL <b>"Velo 45 - Dinâmica automática"</b>. A prévia abaixo usa os valores sugeridos.</div>';
+    dyn = null;
+  } else { $('dynWarn').innerHTML = ''; dyn = data; }
+  dynRender();
+}
+$('dynForm')?.addEventListener('submit', async (e) => {
+  e.preventDefault(); const f = e.target; const p = {};
+  for (const k of Object.keys(DYN_DEFAULTS)) { const el = E(f, k); p[k] = el.type === 'checkbox' ? el.checked : el.type === 'number' ? Number(el.value) : el.value.trim(); }
+  if (!(p.cap >= 1 && p.cap <= 3)) return toast('Teto precisa ficar entre 1,0x e 3,0x.');
+  const { error } = await sb.rpc('admin_save_dynamic', { p });
+  if (error) return toast('Erro: ' + error.message + ' (rode o SQL "Velo 45 - Dinâmica automática")');
+  toast('Regras da dinâmica salvas.'); loadDynamic();
+});
+$('dynForm')?.addEventListener('input', () => { const f = $('dynForm'); const d = { ...(dyn?.settings || DYN_DEFAULTS) };
+  for (const k of Object.keys(DYN_DEFAULTS)) { const el = E(f, k); if (el) d[k] = el.type === 'checkbox' ? el.checked : el.type === 'number' ? Number(el.value) : el.value; }
+  const keep = dyn; dyn = { ...(dyn || {}), settings: d }; dynRender(); dyn = keep; });
+const _loadSurge = loadSurge;
+loadSurge = async function () { await _loadSurge(); loadDynamic(); };
+
 
 boot();
 </script>
