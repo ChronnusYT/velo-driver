@@ -1077,7 +1077,7 @@ function renderDrivers() {
     const lv = levels[dv.id];
     const biz = bizMap[dv.id];
     const tags = [dv.is_online ? '<span class="tag t-on">online</span>' : '',
-      biz ? `<span class="tag ${biz.person_type === 'mei' ? 't-violet' : 't-muted'}">${biz.person_type === 'mei' ? 'MEI' : 'PF'}</span>` : '',
+      biz ? `<span class="tag ${biz.person_type === 'mei' ? 't-violet' : 't-muted'}">${biz.person_type === 'mei' ? 'MEI' : 'PF'}${biz.chosen ? '' : ' (não confirmado)'}</span>` : '',
       cardMap && cardMap[dv.id] ? '<span class="tag t-violet">maquininha</span>' : ''].filter(Boolean).join(' ');
     const cats = (drvCats[dv.id] || []).map((c) => catNames[c] || c).join(' · ');
     return `<tr>
@@ -1282,7 +1282,7 @@ async function openDocs(driverId) {
       ${info('Placa', v ? `<span class="plate">${esc(v.plate)}</span>` : '—')}
       ${info('Validade do CRLV', crlv?.expires_at ? esc(crlv.expires_at.split('-').reverse().join('/')) + ' ' + expiryTag(crlv.expires_at) : '—')}
       ${info('Nota', dv?.rating_count ? '★ ' + Number(dv.rating_avg).toFixed(2) + ` (${dv.rating_count})` : '—')}
-      ${info('Cadastro como', biz ? (biz.person_type === 'mei' ? `MEI · ${esc(fmtCnpj(biz.cnpj))}<div class="small">${esc(biz.business_name || '')}</div>` : 'Pessoa Física') : '—')}
+      ${info('Cadastro como', biz ? ((biz.person_type === 'mei' ? `MEI · ${esc(fmtCnpj(biz.cnpj))}<div class="small">${esc(biz.business_name || '')}</div>` : 'Pessoa Física') + (biz.chosen ? '' : '<div class="small" style="color:var(--red,#d33)">Escolha ainda não confirmada pelo motorista</div>')) : '—')}
       ${info('Cartão na maquininha', cardMap === null ? '—' : cardMap[driverId] ? 'Aceita' : 'Não aceita')}
     </div>
     ${allCats.length ? `<h4 style="margin:6px 0">Categorias que atende</h4>

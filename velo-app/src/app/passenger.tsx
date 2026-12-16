@@ -184,7 +184,12 @@ export default function PassengerHome() {
 
   const fares = !outOfArea && faresState && faresState.key === routeKey ? faresState.list : null;
   const chosen = fares?.find((f) => f.category === category) ?? null;
-  const price = chosen ? chosen.fare_cents : estimate?.fare_cents;
+  // Correção A4: estimate_fare é preço de Carro SEM paradas. Ele só pode
+  // valer se a categoria escolhida for Carro e não houver parada — senão o
+  // botão mostrava preço de Carro e o pedido saía Premium/XL/Pet ou com
+  // paradas não precificadas. Sem preço da categoria, não pede.
+  const fallbackOk = category === "carro" && stops.length === 0;
+  const price = chosen ? chosen.fare_cents : fallbackOk ? estimate?.fare_cents : undefined;
   const coinOff = price != null && useCoins ? Math.min(coinBal, Math.floor((price * coinMaxPct) / 100)) : 0;
   // ao abrir a confirmação, confere o saldo de Velo Coin
   useEffect(() => {
@@ -325,11 +330,24 @@ export default function PassengerHome() {
       ]);
     if (error)
       return Alert.alert("Não foi possível pedir", errorMessage(error));
-    // Velo Coin: abate parte da corrida com os pontos (se falhar, a corrida segue normal)
+    // Velo Coin: abate parte da corrida com os pontos. Correção A5: o
+    // desconto foi anunciado no botão; se a aplicação falhar ou abater
+    // menos, o passageiro é avisado na hora com o valor real a pagar —
+    // nunca some em silêncio.
     const rideId = (created as { id?: string } | null)?.id;
     if (rideId && coinOff > 0) {
-      const { error: coinErr } = await supabase.rpc("use_velo_coin", { p_ride_id: rideId });
-      if (coinErr) console.log("velo coin", errorMessage(coinErr));
+      const { data: coinApplied, error: coinErr } = await supabase.rpc("use_velo_coin", {
+        p_ride_id: rideId,
+      });
+      const applied = coinErr ? 0 : Number(coinApplied ?? 0);
+      if (coinErr || applied < coinOff) {
+        Alert.alert(
+          "Velo Coin não aplicado por completo",
+          applied > 0
+            ? `Foram abatidos ${money(applied)} dos ${money(coinOff)} anunciados. Você paga o restante ao motorista.`
+            : `Não foi possível abater os ${money(coinOff)} de Velo Coin nesta corrida. Você paga o valor cheio ao motorista e seus pontos continuam no saldo.`,
+        );
+      }
     }
     // Pacote 44: guarda a viagem para restaurar se a busca expirar e o
     // passageiro quiser ajustar categoria/destino sem digitar tudo de novo
@@ -452,6 +470,7 @@ export default function PassengerHome() {
   const choosing = !!destination && !ride && !finishedRide && !outOfArea;
   const canRequest =
     price != null &&
+    (chosen != null || fallbackOk) &&
     !!origin &&
     !noCardDriver &&
     !(chosen != null && !chosen.active) &&

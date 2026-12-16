@@ -1,6 +1,5 @@
 import { GIROBACK_VISIVEL } from '@/lib/features';
 import { scheduleMaintenanceReminders } from '@/lib/maintenance';
-import KvStorage from 'expo-sqlite/kv-store';
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import * as Location from "expo-location";
 import * as Notifications from "expo-notifications";
@@ -100,23 +99,28 @@ export default function DriverHome() {
   useEffect(() => {
     const meta = bizSession?.user.user_metadata as { person_type?: string; cnpj?: string; business_name?: string } | undefined;
     const uidBiz = bizSession?.user.id;
-    if (!uidBiz || meta?.person_type !== 'mei' || !meta.cnpj) return;
-    const flag = `velo.biz.applied.${uidBiz}`;
-    try {
-      if (KvStorage.getItemSync(flag)) return; // só uma vez: depois quem manda é o Perfil
-    } catch {
-      return;
-    }
+    // Correção A9: vale para PF e MEI (antes só MEI era reaplicado e PF que
+    // falhou no cadastro ficava chosen=false para sempre).
+    if (!uidBiz || (meta?.person_type !== 'mei' && meta?.person_type !== 'pf')) return;
+    if (meta.person_type === 'mei' && !meta.cnpj) return;
     supabase.rpc('my_driver_business').then(async ({ data, error }) => {
       if (error) return;
-      if ((data as { person_type?: string } | null)?.person_type !== 'mei') {
-        const { error: e2 } = await supabase.rpc('set_driver_business', { p_type: 'mei', p_cnpj: meta.cnpj, p_name: meta.business_name ?? '' });
-        if (e2) return;
-      }
-      try {
-        KvStorage.setItemSync(flag, '1');
-      } catch {
-        // sem armazenamento: tenta de novo no próximo acesso
+      const cur = data as { person_type?: string; chosen?: boolean } | null;
+      // Correção A9: quem já escolheu (chosen=true) nunca é revertido pelo
+      // metadado do cadastro — trocar de celular não desfaz troca feita no
+      // Perfil. A flag por aparelho saiu: quem manda é o banco.
+      if (cur?.chosen) return;
+      const { error: e2 } = await supabase.rpc('set_driver_business', {
+        p_type: meta.person_type,
+        p_cnpj: meta.person_type === 'mei' ? meta.cnpj : null,
+        p_name: meta.person_type === 'mei' ? (meta.business_name ?? '') : null,
+      });
+      if (e2) {
+        // não engole: avisa e tenta de novo no próximo acesso (chosen segue false)
+        Alert.alert(
+          'Cadastro PF/MEI',
+          'Não foi possível gravar sua escolha de Pessoa Física/MEI agora. Ela será tentada de novo ao abrir o app; se continuar, confira no Perfil.',
+        );
       }
     });
   }, [bizSession?.user.id, bizSession?.user.user_metadata]);
@@ -129,11 +133,13 @@ export default function DriverHome() {
   const [driver, setDriver] = useState<Driver | null>(null);
   const [vehicle, setVehicle] = useState<Vehicle | null>(null);
   const [loaded, setLoaded] = useState(false);
+  // Correção A7: erro ao carregar não vira loading infinito
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [earnings, setEarnings] = useState({ count: 0, net: 0, giroback: 0, weekNet: 0, weekCount: 0, weekGiro: 0 });
 
   const loadDriver = useCallback(async () => {
     if (!uid) return;
-    const [{ data: d }, { data: v }] = await Promise.all([
+    const [{ data: d, error: eDriver }, { data: v, error: eVehicle }] = await Promise.all([
       supabase
         .from("drivers")
         .select("id, status, cnh_has_ear, is_online, lat, lng, rating_avg, rating_count")
@@ -145,6 +151,14 @@ export default function DriverHome() {
         .eq("driver_id", uid)
         .maybeSingle(),
     ]);
+    if (eDriver || !d) {
+      setLoadError(
+        'Não foi possível carregar seu cadastro de motorista. Confira a internet e tente de novo.',
+      );
+      setLoaded(true);
+      return;
+    }
+    setLoadError(eVehicle ? 'Não foi possível carregar o veículo. Tente de novo.' : null);
     setDriver(d as Driver);
     setVehicle((v as Vehicle) ?? null);
     setLoaded(true);
@@ -199,7 +213,27 @@ export default function DriverHome() {
     signOut();
   }
 
-  if (!loaded || !driver) return <Loading />;
+  if (!loaded) return <Loading />;
+  if (!driver)
+    return (
+      <Screen>
+        <View style={{ flex: 1, justifyContent: "center", gap: 16, padding: 24 }}>
+          <T v="title" style={{ textAlign: "center" }}>Algo deu errado</T>
+          <T v="caption" style={{ textAlign: "center" }}>
+            {loadError ?? 'Não foi possível carregar seu cadastro de motorista.'}
+          </T>
+          <Button
+            title="Tentar de novo"
+            onPress={() => {
+              setLoaded(false);
+              setLoadError(null);
+              loadDriver();
+            }}
+          />
+          <Button title="Sair da conta" variant="ghost" onPress={logout} />
+        </View>
+      </Screen>
+    );
 
   if (!vehicle)
     return <DriverOnboarding onDone={loadDriver} onLogout={logout} />;
@@ -390,6 +424,8 @@ function DriverWork({
   const [codeOpen, setCodeOpen] = useState(false);
   const [codeBusy, setCodeBusy] = useState(false);
   const [codeError, setCodeError] = useState<string | null>(null);
+  // Correção A3: pausa por tentativas do PIN trava o botão por 1 minuto
+  const [codePausedUntil, setCodePausedUntil] = useState<number | null>(null);
   const [safetyAlert, setSafetyAlert] = useState<SafetyAlert | null>(null);
   const [paidAsked, setPaidAsked] = useState<string | null>(null);
   useEffect(() => {
@@ -888,10 +924,12 @@ function DriverWork({
     setCodeBusy(false);
     if (!r.ok) {
       setCodeError(r.message);
+      if (r.pause) setCodePausedUntil(Date.now() + 60_000);
       return;
     }
     setCodeOpen(false);
     setCodeError(null);
+    setCodePausedUntil(null);
     const ext = rideNav?.id === ride.id && rideNav.mode !== "velo" ? rideNav.mode : null;
     if (ext) openNavigation(ride.dest_lat, ride.dest_lng, ext);
     refresh();
@@ -1076,7 +1114,7 @@ function DriverWork({
           heat={!ride ? heat : null}
           surge={!ride ? surge : null}
           look={settings.mapType}
-          radar={driver.is_online && !ride && !finishedRide ? position : null}
+          radar={driver.is_online && !ride ? position : null}
           requests={driver.is_online && !ride ? openRides.map((r) => ({ lat: r.origin_lat, lng: r.origin_lng })) : null}
           topInset={ride ? 120 : 0}
           bottomInset={sheetVisible + 16}
@@ -1249,6 +1287,18 @@ function DriverWork({
               who="o passageiro"
               onDone={clearFinished}
             />
+            {/* Correção A6: oferta nova não fica escondida atrás da
+                avaliação/"Recebeu?" — aparece logo abaixo, aceitável já. */}
+            {driver.is_online && visibleRides[0] && (
+              <OfferCard
+                key={visibleRides[0].id}
+                ride={visibleRides[0]}
+                more={visibleRides.length - 1}
+                busy={busy === visibleRides[0].id}
+                onAccept={() => accept(visibleRides[0].id)}
+                onIgnore={() => skipOffer(visibleRides[0].id)}
+              />
+            )}
           </>
         ) : ride ? (
           /* ---------------- corrida em andamento ---------------- */
@@ -1410,6 +1460,7 @@ function DriverWork({
               visible={codeOpen}
               busy={codeBusy}
               error={codeError}
+              pausedUntil={codePausedUntil}
               onConfirm={confirmBoarding}
               onClose={() => setCodeOpen(false)}
             />

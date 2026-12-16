@@ -1,7 +1,8 @@
 import { Redirect } from 'expo-router';
 import { useEffect, useState } from 'react';
 
-import { Loading } from '@/components/ui';
+import { Button, Loading, Screen, T } from '@/components/ui';
+import { View } from 'react-native';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 import { TERMS_VERSION } from '@/lib/terms';
@@ -9,7 +10,7 @@ import { permissionsDone, requestNativePermissions } from '@/lib/permissions';
 
 /** Decide a tela inicial conforme login, aceite dos termos e tipo de conta. */
 export default function Index() {
-  const { session, profile, loading } = useAuth();
+  const { session, profile, loading, profileError, refreshProfile, signOut } = useAuth();
   // null = ainda verificando; para quem cada verificação valeu
   const [terms, setTerms] = useState<{ uid: string; ok: boolean } | null>(null);
   const uid = profile?.id;
@@ -47,7 +48,22 @@ export default function Index() {
 
   if (loading) return <Loading />;
   if (!session) return <Redirect href="/login" />;
-  if (!profile || !terms || terms.uid !== profile.id) return <Loading />;
+  // Correção A7: perfil falhou ao carregar — saída com tentar de novo/sair,
+  // nunca loading infinito.
+  if (!profile)
+    return (
+      <Screen>
+        <View style={{ flex: 1, justifyContent: 'center', gap: 16, padding: 24 }}>
+          <T v="title" style={{ textAlign: 'center' }}>Algo deu errado</T>
+          <T v="caption" style={{ textAlign: 'center' }}>
+            {profileError ?? 'Não foi possível carregar sua conta.'}
+          </T>
+          <Button title="Tentar de novo" onPress={() => refreshProfile()} />
+          <Button title="Sair da conta" variant="ghost" onPress={() => signOut()} />
+        </View>
+      </Screen>
+    );
+  if (!terms || terms.uid !== profile.id) return <Loading />;
   if (!terms.ok) return <Redirect href={{ pathname: '/termos', params: { aceitar: '1' } }} />;
   // enquanto as janelas do celular estão abertas, fica a tela de abertura por trás
   if (!permsOk) return <Loading />;

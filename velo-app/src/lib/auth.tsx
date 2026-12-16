@@ -11,6 +11,8 @@ interface AuthState {
   session: Session | null;
   profile: Profile | null;
   loading: boolean;
+  /** Correção A7: sessão existe mas o perfil não carregou (rede/servidor). */
+  profileError: string | null;
   refreshProfile: () => Promise<void>;
   signOut: () => Promise<void>;
 }
@@ -21,18 +23,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
+  const [profileError, setProfileError] = useState<string | null>(null);
 
   const loadProfile = useCallback(async (s: Session | null) => {
     if (!s) {
       setProfile(null);
+      setProfileError(null);
       return;
     }
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('profiles')
       .select('id, full_name, phone, role')
       .eq('id', s.user.id)
       .single();
-    setProfile((data as Profile) ?? null);
+    if (error || !data) {
+      // Correção A7: não finge que carregou — a tela inicial mostra
+      // tentar de novo / sair em vez de loading infinito.
+      setProfile(null);
+      setProfileError('Não foi possível carregar sua conta. Confira a internet e tente de novo.');
+      return;
+    }
+    setProfileError(null);
+    setProfile(data as Profile);
     // registra o celular para receber avisos (nova corrida / corrida aceita)
     // e o aparelho na trava antifraude (Pacote 44/Velo 42; falha em silêncio
     // se o SQL ainda não foi aplicado)
@@ -60,11 +72,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     session,
     profile,
     loading,
+    profileError,
     refreshProfile: () => loadProfile(session),
     signOut: async () => {
-      await stopBackgroundLocation();
-      await clearPushToken();
+      // sair nunca pode travar por causa de limpeza secundária
+      try {
+        await stopBackgroundLocation();
+      } catch {}
+      try {
+        await clearPushToken();
+      } catch {}
       await supabase.auth.signOut();
+      setSession(null);
+      setProfile(null);
+      setProfileError(null);
     },
   };
 

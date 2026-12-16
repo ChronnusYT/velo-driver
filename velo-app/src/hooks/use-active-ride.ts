@@ -2,6 +2,8 @@ import * as Notifications from 'expo-notifications';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
+import KvStorage from 'expo-sqlite/kv-store';
+
 import { supabase } from '@/lib/supabase';
 import type { ActiveRide, Ride } from '@/lib/types';
 
@@ -16,25 +18,77 @@ export function useActiveRide(userId: string | undefined, role: 'passenger' | 'd
   const [finishedRide, setFinishedRide] = useState<Ride | null>(null);
   const [loading, setLoading] = useState(true);
   const lastRideId = useRef<string | null>(null);
+  // Correção A6: sequência de refresh — resposta antiga (realtime/push/poll
+  // concorrentes) não pode ressuscitar corrida encerrada nem apagar a atual.
+  const seq = useRef(0);
+  // Correção A6: corrida concluída ainda não avaliada/reportada fica guardada
+  // no aparelho por usuário+papel; fechar o app após finalizar não some com a
+  // tela "Recebeu?" (calote) nem com a avaliação.
+  const finishedKey = userId ? `velo.finishedRide.${role}.${userId}` : null;
+
+  const persistFinished = useCallback(
+    (r: Ride | null) => {
+      if (!finishedKey) return;
+      try {
+        if (r) KvStorage.setItemSync(finishedKey, JSON.stringify(r));
+        else KvStorage.removeItemSync(finishedKey);
+      } catch {
+        // sem armazenamento: vale só nesta sessão
+      }
+    },
+    [finishedKey],
+  );
+
+  // restaura a corrida concluída pendente ao abrir o app (ajuste de estado
+  // no render quando a chave usuário+papel aparece/muda)
+  const [restoredKey, setRestoredKey] = useState<string | null>(null);
+  const [mountedAt] = useState(() => Date.now());
+  if (finishedKey && restoredKey !== finishedKey) {
+    setRestoredKey(finishedKey);
+    try {
+      const raw = KvStorage.getItemSync(finishedKey);
+      if (raw) {
+        const saved = JSON.parse(raw) as Ride;
+        // só restaura se for recente (7 dias): pendência velha não trava a tela
+        const when = saved.completed_at ? new Date(saved.completed_at).getTime() : 0;
+        if (saved.status === 'completed' && mountedAt - when < 7 * 24 * 3600 * 1000) {
+          setFinishedRide(saved);
+        } else {
+          KvStorage.removeItemSync(finishedKey);
+        }
+      }
+    } catch {
+      // registro ilegível: ignora
+    }
+  }
 
   const refresh = useCallback(async () => {
+    const my = ++seq.current;
     const { data, error } = await supabase.rpc('get_active_ride');
-    if (error) return;
+    // erro de rede: mantém a corrida que já está na tela (antes retornava em
+    // silêncio e a tela ficava com estado velho sem ninguém saber; agora o
+    // próximo poll/realtime corrige sem piscar para "sem corrida")
+    if (error || my !== seq.current) return;
     const current = (data as ActiveRide | null) ?? null;
 
     if (!current && lastRideId.current) {
-      // a corrida que acompanhávamos acabou: descobre como terminou
+      const endedId = lastRideId.current;
       const { data: last } = await supabase
         .from('rides')
         .select('*')
-        .eq('id', lastRideId.current)
+        .eq('id', endedId)
         .single();
-      if (last && (last as Ride).status === 'completed') setFinishedRide(last as Ride);
+      if (my !== seq.current) return;
+      if (last && (last as Ride).status === 'completed') {
+        setFinishedRide(last as Ride);
+        persistFinished(last as Ride);
+      }
     }
+    if (my !== seq.current) return;
     lastRideId.current = current?.id ?? null;
     setRide(current);
     setLoading(false);
-  }, []);
+  }, [persistFinished]);
 
   useEffect(() => {
     if (!userId) return;
@@ -81,5 +135,14 @@ export function useActiveRide(userId: string | undefined, role: 'passenger' | 'd
     };
   }, [userId, refresh]);
 
-  return { ride, loading, refresh, finishedRide, clearFinished: () => setFinishedRide(null) };
+  return {
+    ride,
+    loading,
+    refresh,
+    finishedRide,
+    clearFinished: () => {
+      setFinishedRide(null);
+      persistFinished(null);
+    },
+  };
 }
