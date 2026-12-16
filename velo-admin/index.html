@@ -389,7 +389,7 @@
       <p>Aprove motoristas, acompanhe corridas, responda a alertas de SOS e feche o acerto semanal num só lugar.</p>
       <div class="feat">
         <div><span><svg class="ic"><use href="#i-shield"/></svg></span>Alertas de emergência na hora, com som</div>
-        <div><span><svg class="ic"><use href="#i-zap"/></svg></span>Dinâmica automática por quadra</div>
+        <div><span><svg class="ic"><use href="#i-zap"/></svg></span>Dinâmica automática por regras</div>
         <div><span><svg class="ic"><use href="#i-wallet"/></svg></span>Acerto semanal com Velo Coin e Velo Carry</div>
       </div>
     </div>
@@ -513,7 +513,7 @@ where id = (select id from auth.users where email = 'SEU-EMAIL');</pre>
           <h2><svg class="ic"><use href="#i-inbox"/></svg>Atendimento humano</h2>
           <p class="small" style="margin-top:-6px">Mensagens de motoristas e passageiros pelo "Fale com a VELO". Responda assinando com seu nome: o usuário recebe notificação no celular.</p>
           <div class="sup-grid">
-            <div id="supList" class="sup-list" style="border:1px solid var(--line,#ddd);border-radius:12px;overflow:auto"></div>
+            <div><div class="search" style="margin-bottom:8px"><svg class="ic"><use href="#i-search"/></svg><input id="supSearch" placeholder="Buscar nome, telefone ou código da corrida" aria-label="Buscar atendimento"></div><div id="supRideHit"></div><div id="supList" class="sup-list" style="border:1px solid var(--line,#ddd);border-radius:12px;overflow:auto"></div></div>
             <div class="sup-chat" style="border:1px solid var(--line,#ddd);border-radius:12px;display:flex;flex-direction:column">
               <div id="supHead" class="small" style="padding:10px 14px;border-bottom:1px solid var(--line,#eee)">Escolha uma conversa</div>
               <div id="supMsgs" style="flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:8px"></div>
@@ -684,7 +684,7 @@ where id = (select id from auth.users where email = 'SEU-EMAIL');</pre>
         <section>
           <h2><svg class="ic"><use href="#i-zap"/></svg>Dinâmica automática</h2>
           <p class="small" style="margin-top:-6px">Valor fixo em reais somado à corrida em áreas com mais gente procurando do que motoristas livres.
-            A cidade é dividida em quadras de ~1 km; o mapa é recalculado a cada 6 minutos. O adicional vai inteiro para o motorista (sem comissão). Moto recebe metade.</p>
+            Legado por quadra (~1 km, recalculado a cada 6 minutos): NÃO soma mais nas corridas novas desde o Velo 48 — quem cobra é a dinâmica por regras abaixo. Mantido só para consulta/reserva; não altere esperando efeito no preço atual.</p>
           <div class="kpis" id="surgeKpis" style="margin-bottom:16px"></div>
           <form id="surgeForm" class="form">
             <label class="chk"><input name="enabled" type="checkbox"> Dinâmica ligada</label>
@@ -700,7 +700,7 @@ where id = (select id from auth.users where email = 'SEU-EMAIL');</pre>
 
         <section>
           <h2><svg class="ic"><use href="#i-zap"/></svg>Dinâmica por regras (multiplicador)</h2>
-          <p class="small" style="margin-top:-6px">Além do adicional por quadra acima, estas regras multiplicam o valor da corrida: horário de pico, chuva, feriado/festa, evento e poucos motoristas. As regras somam, respeitando o teto. O motorista recebe 85% do valor já com a dinâmica (comissão de 15% sobre o total) e o passageiro vê o preço final antes de pedir. Chuva, feriado e evento são ligados aqui pela equipe (sem custo de serviço de clima); pico e poucos motoristas são automáticos.</p>
+          <p class="small" style="margin-top:-6px">Estas regras substituem o adicional por quadra nas corridas novas e multiplicam o valor da corrida: horário de pico, chuva, feriado/festa, evento e poucos motoristas. As regras somam, respeitando o teto. O motorista recebe a parte dele do valor já com a dinâmica (comissão sobre o total, hoje 15% → motorista 85%) e o passageiro vê o preço final antes de pedir. Chuva, feriado e evento são ligados aqui pela equipe (sem custo de serviço de clima); pico e poucos motoristas são automáticos.</p>
           <div id="dynWarn"></div>
           <div class="dyn-preview" id="dynPreview"><span class="small">Carregando regras…</span></div>
           <form id="dynForm">
@@ -709,10 +709,10 @@ where id = (select id from auth.users where email = 'SEU-EMAIL');</pre>
                 <label class="chk"><input name="peak_on" type="checkbox"> Ligado</label>
                 <label>Aumento (%)<input name="peak_pct" type="number" min="0" max="100" step="1"></label>
                 <label>Horários (ex.: 06:30-09:00,17:00-20:00)<input name="peak_windows" placeholder="06:30-09:00,17:00-20:00"></label></div>
-              <div class="dyn-rule"><h3>🌧️ Chuva</h3><p class="small">Ligue quando estiver chovendo na área do piloto; desligue quando parar.</p>
+              <div class="dyn-rule"><h3>🌧️ Chuva</h3><p class="small">Ligue quando estiver chovendo nas cidades atendidas; desligue quando parar.</p>
                 <label class="chk"><input name="rain_now" type="checkbox"> Chovendo agora</label>
                 <label>Aumento (%)<input name="rain_pct" type="number" min="0" max="100" step="1"></label></div>
-              <div class="dyn-rule"><h3>🎉 Feriado / festa</h3><p class="small">Ligue em feriados e datas de festa na cidade.</p>
+              <div class="dyn-rule"><h3>🎉 Feriado / festa</h3><p class="small">Ligue em feriados e datas de festa nas cidades atendidas.</p>
                 <label class="chk"><input name="holiday_now" type="checkbox"> Feriado/festa agora</label>
                 <label>Aumento (%)<input name="holiday_pct" type="number" min="0" max="100" step="1"></label></div>
               <div class="dyn-rule"><h3>🎤 Evento</h3><p class="small">Show, jogo ou evento grande. Para um local específico, use também as zonas especiais abaixo.</p>
@@ -741,7 +741,7 @@ where id = (select id from auth.users where email = 'SEU-EMAIL');</pre>
             <label>Termina<input name="ends_at" type="datetime-local" required></label>
             <div class="form-actions"><button class="btn primary" type="submit">Criar zona</button></div>
           </form>
-          <p class="small">Dica: no Google Maps, toque e segure no local para copiar latitude e longitude.</p>
+          <p class="small">Dica: no OpenStreetMap (openstreetmap.org), clique com o botão direito no local para ver latitude e longitude.</p>
           <div class="scroll"><table><thead><tr><th>Zona</th><th>Adicional</th><th>Raio</th><th>Período</th><th></th></tr></thead><tbody id="zoneTable"></tbody></table></div>
         </section>
       </div>
@@ -783,6 +783,7 @@ where id = (select id from auth.users where email = 'SEU-EMAIL');</pre>
             <div class="form-actions"><button class="btn primary" type="submit">Salvar viagem longa</button></div>
           </form>
           <div class="dyn-preview" id="longPreview"><span class="small">Exemplo Mossoró → Parnamirim (268,1 km · 241 min · Carro): —</span></div>
+          <p class="small">Pagamentos: Pix direto na chave do motorista, dinheiro e cartão na maquininha do motorista. <b>Cartão no app — em construção (ativa com o CNPJ)</b>: a tela já existe no app sem cobrar nada; não há cobrança nem split até ligar o provedor.</p>
           <h3 style="margin:22px 0 6px">Velo Coin (pontos do passageiro)</h3>
           <p class="small" style="margin-top:0">1 Velo Coin = R$ 0,01. Cada corrida concluída rende pontos; o passageiro usa os pontos para pagar parte das próximas corridas. O motorista recebe o valor dos pontos no acerto semanal.</p>
           <form id="coinForm" class="form">
@@ -807,7 +808,7 @@ where id = (select id from auth.users where email = 'SEU-EMAIL');</pre>
             <label>Nível<select name="level"><option value="atencao">Atenção</option><option value="alto">Alto</option></select></label>
             <div class="form-actions"><button class="btn primary" type="submit">Salvar zona</button><button class="btn" type="reset">Limpar</button></div>
           </form>
-          <p class="small">Dica: no Google Maps, toque e segure no local para copiar latitude e longitude.</p>
+          <p class="small">Dica: no OpenStreetMap (openstreetmap.org), clique com o botão direito no local para ver latitude e longitude.</p>
           <div class="scroll"><table><thead><tr><th>Zona</th><th>Nível</th><th>Raio</th><th>Local</th><th>Situação</th><th></th></tr></thead><tbody id="riskTable"></tbody></table></div>
         </section>
         <section>
@@ -894,10 +895,31 @@ const RIDE_COLOR = { requested: 'var(--amber)', accepted: 'var(--blue)', arrivin
 const LEVEL = { bronze: 'Bronze', prata: 'Prata', ouro: 'Ouro', diamante: 'Diamante' };
 const CAT = { oficina: 'Oficina', lava_jato: 'Lava-jato', locadora: 'Locadora', loja: 'Loja', alimentacao: 'Alimentação', outro: 'Outro' };
 const SUB = { active: 'Ativo', suspended: 'Suspenso', cancelled: 'Cancelado', finished: 'Quitado' };
-const PAY = { pix: ['Pix', 't-on'], cash: ['Dinheiro', 't-muted'], card: ['Cartão (maquininha)', 't-violet'] };
+const PAY = { pix: ['Pix direto ao motorista', 't-on'], cash: ['Dinheiro', 't-muted'], card: ['Cartão (maquininha do motorista)', 't-violet'], card_app: ['Cartão no app (em construção)', 't-pending'] };
 const payTag = (m) => { const [l, t] = PAY[m] || [m || '—', 't-muted']; return `<span class="tag ${t}">${esc(l)}</span>`; };
 const VIEWS = ['geral', 'mapa', 'atendimento', 'sugestoes', 'alertas', 'seguranca', 'fotos', 'selfies', 'motoristas', 'corridas', 'passageiros', 'acerto', 'calotes', 'carry', 'dinamica', 'tarifa'];
 const GOAL = 100; // meta do piloto: 100 motoristas
+const driverShare = () => Math.max(0, Math.min(1, 1 - (Number(fare?.commission_pct ?? 15) / 100)));
+const driverSharePct = () => Math.round(driverShare() * 100);
+const CANCEL_REASON = { sem_motorista_expirado: 'Expirou sem motorista (10 min)', substituido_por_novo_pedido: 'Substituído por novo pedido', motorista_sem_sinal: 'Motorista sem sinal' };
+const cancelInfo = (x) => {
+  if (x.status !== 'cancelled') return '';
+  const reason = CANCEL_REASON[x.cancel_reason] || x.cancel_reason || 'motivo não registrado';
+  const who = x.cancelled_by ? (x.cancelled_by === x.passenger_id ? 'passageiro' : x.cancelled_by === x.driver_id ? 'motorista' : 'equipe/sistema') : 'sistema';
+  return `<div class="small">${esc(reason)} · por ${who}${x.cancelled_at ? ' · ' + dt(x.cancelled_at) : ''}</div>`;
+};
+const dynInfo = (x) => {
+  const m = Number(x.dynamic_multiplier);
+  if (!(m > 1)) return '';
+  const reasons = Array.isArray(x.dynamic_reasons) ? x.dynamic_reasons.join(' · ') : (x.dynamic_reasons || '');
+  return `<div class="small">Dinâmica ${m.toFixed(2).replace('.', ',')}x${x.dynamic_cents ? ' (+' + brl(x.dynamic_cents) + ')' : ''}${reasons ? ' · ' + esc(reasons) : ''}</div>`;
+};
+const zombieInfo = (x) => {
+  if (!['accepted', 'arriving'].includes(x.status)) return '';
+  const since = x.accepted_at || x.created_at;
+  const mins = since ? (Date.now() - new Date(since).getTime()) / 60000 : 0;
+  return mins >= 15 ? `<div class="small" style="color:var(--red);font-weight:600">⚠ Aceita há ${Math.floor(mins)} min — conferir se o motorista sumiu</div>` : '';
+};
 
 let drivers = [], rides = [], pax = [], alerts = [], levels = {}, partners = [], plans = [], subs = [], statements = [], fare = null;
 let bizMap = {}, drvCats = {}, catNames = {}, cardMap = null, unpaid = [], coinBal = {};
@@ -1070,6 +1092,7 @@ function renderKpis() {
           <div class="c"><b>${approved}</b><small>de ${GOAL} motoristas</small></div></div>
         <div class="goal-meta">
           <div><b>${Math.max(0, GOAL - approved)}</b> vagas para fechar o piloto</div>
+          <div class="small">Referência 50 carros + 50 motos: ${drivers.filter((d) => d.status === 'approved' && (drvCats[d.id] || []).some((c) => ['carro','premium','conforto','xl','pet','entrega_carro'].includes(c))).length} com carro · ${drivers.filter((d) => d.status === 'approved' && (drvCats[d.id] || []).some((c) => ['moto','entrega_moto'].includes(c))).length} com moto (um motorista pode contar nos dois)</div>
           <div><span class="tag t-pending">${pending} aguardando</span></div>
           <div><span class="tag t-blocked">${blocked} bloqueados</span></div>
         </div>
@@ -1150,7 +1173,7 @@ function renderPending() {
 
 function renderAlerts() {
   $('alertTable').innerHTML = alerts.length ? alerts.map((x) => {
-    const map = x.lat != null ? `<a href="https://maps.google.com/?q=${x.lat},${x.lng}" target="_blank" rel="noopener">Abrir no mapa</a>` : '—';
+    const map = x.lat != null ? `<a href="https://www.openstreetmap.org/?mlat=${x.lat}&mlon=${x.lng}#map=18/${x.lat}/${x.lng}" target="_blank" rel="noopener">Abrir no mapa</a>` : '—';
     const ride = x.ride ? `${short(x.ride.origin_address)} → ${short(x.ride.dest_address)}<div class="small">${RIDE[x.ride.status] || ''}</div>` : '—';
     const tel = x.user?.phone ? `<a class="mono" href="tel:${esc(x.user.phone)}">${esc(x.user.phone)}</a>` : '—';
     return `<tr class="${x.status === 'open' ? 'hot' : ''}">
@@ -1187,14 +1210,14 @@ function renderDrivers() {
 function renderRides() {
   const q = ($('rideSearch')?.value || '').trim().toLowerCase();
   const list = allRides.filter((x) => !q || [x.verification_code, x.passenger?.full_name, x.driver?.profile?.full_name,
-    x.origin_address, x.dest_address, catNames[x.category] || x.category, (PAY[x.payment_method] || [])[0]]
+    x.origin_address, x.dest_address, catNames[x.category] || x.category, (PAY[x.payment_method] || [])[0], x.cancel_reason, CANCEL_REASON[x.cancel_reason]]
     .join(' ').toLowerCase().includes(q));
   $('rideTable').innerHTML = list.length ? list.map((x) => `<tr${x.is_test ? ' style="opacity:.55"' : ''}>
-    <td>${dt(x.created_at)}</td><td><span class="tag ${RIDE_TAG[x.status] || 't-muted'}">${RIDE[x.status] || esc(x.status)}</span></td>
+    <td>${dt(x.created_at)}${x.requested_at ? `<div class="small">pedido ${dt(x.requested_at)}</div>` : ''}</td><td><span class="tag ${RIDE_TAG[x.status] || 't-muted'}">${RIDE[x.status] || esc(x.status)}</span>${cancelInfo(x)}${zombieInfo(x)}</td>
     <td>${esc(x.passenger?.full_name || '—')}</td><td>${esc(x.driver?.profile?.full_name || '—')}</td>
     <td>${esc(catNames[x.category] || x.category || '—')}</td>
     <td>${short(x.origin_address)} <span class="small">→</span> ${short(x.dest_address)}</td><td>${Number(x.distance_km).toFixed(1)}</td>
-    <td><b>${brl(x.fare_cents)}</b></td><td>${brl(x.commission_cents)}</td>
+    <td><b>${brl(x.fare_cents)}</b>${dynInfo(x)}<div class="small">motorista ${brl(Math.max(0, (x.fare_cents || 0) - (x.commission_cents || 0)))}</div></td><td>${brl(x.commission_cents)}</td>
     <td>${x.coin_used_cents ? brl(x.coin_used_cents) : '—'}</td>
     <td>${payTag(x.payment_method)}</td>
     <td class="mono">${esc(x.verification_code || '—')}</td>
@@ -1202,7 +1225,7 @@ function renderRides() {
     : emptyRow(13, q ? 'Nenhuma corrida com essa busca.' : 'Nenhuma corrida ainda.', 'route');
 }
 
-function renderPax() {
+function renderPax() { /* contagem sobre as últimas 100 corridas carregadas */
   const count = {}; rides.forEach((x) => { count[x.passenger_id] = (count[x.passenger_id] || 0) + 1; });
   $('paxTable').innerHTML = pax.length ? pax.map((p) => {
     const bal = coinBal[p.id] || 0;
@@ -1693,28 +1716,38 @@ async function loadSupport() {
   const { data, error } = await sb.rpc('admin_support_threads');
   if (error) { $('supList').innerHTML = `<p class="small" style="padding:12px">Rode no Supabase o SQL "Velo 22 - Atendimento". (${esc(error.message)})</p>`; return; }
   supThreads = data || [];
+  const supQ = ($('supSearch')?.value || '').trim().toLowerCase();
+  const rideHit = supQ ? allRides.find((x) => String(x.verification_code || '').toLowerCase() === supQ) : null;
+  if ($('supRideHit')) $('supRideHit').innerHTML = rideHit
+    ? `<div class="warn" style="margin-bottom:8px">Corrida código <b>${esc(rideHit.verification_code)}</b>: ${esc(rideHit.passenger?.full_name || 'passageiro')} · ${esc(rideHit.driver?.profile?.full_name || 'sem motorista')} · ${RIDE[rideHit.status] || esc(rideHit.status)} · ${short(rideHit.origin_address)} → ${short(rideHit.dest_address)} · ${brl(rideHit.fare_cents)}</div>`
+    : (supQ && /^\d{4}$/.test(supQ) ? '<div class="small" style="margin-bottom:8px">Nenhuma corrida com esse código nas últimas 100.</div>' : '');
+  const supVisible = supThreads.filter((t) => !supQ || [t.name, t.phone, t.last_preview, t.verification_code, t.ride_code].join(' ').toLowerCase().includes(supQ)
+    || (rideHit && [t.user_id, t.passenger_id, t.driver_id].includes(rideHit.passenger_id))
+    || (rideHit && rideHit.driver_id && [t.user_id, t.passenger_id, t.driver_id].includes(rideHit.driver_id)));
   const unread = supThreads.reduce((a, t) => a + (t.unread_agent || 0), 0);
   $('supCount').textContent = unread; $('supCount').classList.toggle('hidden', !unread);
-  $('supList').innerHTML = supThreads.length ? supThreads.map((t) => `<div data-sup="${esc(t.id)}" style="padding:10px 12px;border-bottom:1px solid var(--line,#eee);cursor:pointer;${t.id === supCurrent ? 'background:var(--hover,rgba(0,205,149,.08))' : ''}">
+  $('supList').innerHTML = supVisible.length ? supVisible.map((t) => `<div data-sup="${esc(t.id)}" style="padding:10px 12px;border-bottom:1px solid var(--line,#eee);cursor:pointer;${t.id === supCurrent ? 'background:var(--hover,rgba(0,205,149,.08))' : ''}">
       <div style="display:flex;justify-content:space-between;gap:6px"><b>${esc(t.name || 'Usuário')}</b>${t.unread_agent ? `<span class="tag t-pending">${t.unread_agent}</span>` : ''}</div>
       <div class="small">${t.role === 'driver' ? 'Motorista' : 'Passageiro'} · ${esc(t.phone || '')} · ${dt(t.last_message_at)}${t.status === 'closed' ? ' · encerrada' : ''}</div>
       <div class="small" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(t.last_preview || '')}</div></div>`).join('')
-    : '<p class="small" style="padding:12px">Nenhuma conversa ainda.</p>';
+    : '<p class="small" style="padding:12px">Nenhuma conversa com essa busca.</p>';
   if (supCurrent) openSupport(supCurrent, true);
 }
 async function openSupport(id, silent) {
   supCurrent = id;
   const t = supThreads.find((x) => x.id === id);
-  $('supHead').innerHTML = t ? `<b>${esc(t.name || 'Usuário')}</b> · ${t.role === 'driver' ? 'Motorista' : 'Passageiro'} · ${esc(t.phone || 'sem telefone')}` : '';
+  const tRide = t && (allRides.find((x) => x.id === t.ride_id) || allRides.find((x) => [x.passenger_id, x.driver_id].includes(t.user_id)));
+  $('supHead').innerHTML = t ? `<b>${esc(t.name || 'Usuário')}</b> · ${t.role === 'driver' ? 'Motorista' : 'Passageiro'} · ${esc(t.phone || 'sem telefone')}${tRide?.verification_code ? ' · corrida código <b>' + esc(tRide.verification_code) + '</b> (' + (RIDE[tRide.status] || esc(tRide.status)) + ')' : ''}` : '';
   const { data, error } = await sb.rpc('admin_support_messages', { p_thread: id });
   if (error) { if (!silent) toast('Erro: ' + error.message); return; }
   const box = $('supMsgs');
   const atEnd = box.scrollTop + box.clientHeight >= box.scrollHeight - 20;
-  box.innerHTML = (data || []).map((m) => `<div style="max-width:80%;align-self:${m.from_agent ? 'flex-end' : 'flex-start'};background:${m.from_agent ? 'var(--green,#00CD95)' : 'var(--card2,rgba(127,127,127,.12))'};color:${m.from_agent ? '#06281f' : 'inherit'};padding:8px 12px;border-radius:14px">
-      ${m.from_agent ? `<div class="small" style="font-weight:600">${esc(m.agent_name || 'Equipe')}</div>` : ''}${esc(m.body).replace(/\n/g, '<br>')}<div class="small" style="text-align:right;opacity:.7">${dt(m.created_at)}</div></div>`).join('');
+  box.innerHTML = (data || []).length ? (data || []).map((m) => `<div style="max-width:80%;align-self:${m.from_agent ? 'flex-end' : 'flex-start'};background:${m.from_agent ? 'var(--green,#00CD95)' : 'var(--card2,rgba(127,127,127,.12))'};color:${m.from_agent ? '#06281f' : 'inherit'};padding:8px 12px;border-radius:14px">
+      ${m.from_agent ? `<div class="small" style="font-weight:600">${esc(m.agent_name || 'Equipe')}</div>` : ''}${esc(m.body).replace(/\n/g, '<br>')}<div class="small" style="text-align:right;opacity:.7">${dt(m.created_at)}</div></div>`).join('') : '<p class="small">Nenhuma mensagem nesta conversa ainda.</p>';
   if (!silent || atEnd) box.scrollTop = box.scrollHeight;
   if (!silent) loadSupport();
 }
+$('supSearch')?.addEventListener('input', loadSupport);
 $('supList').addEventListener('click', (e) => { const el = e.target.closest('[data-sup]'); if (el) openSupport(el.dataset.sup); });
 $('supForm').addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -1895,10 +1928,13 @@ async function refreshLiveMap() {
   });
   const mapIssues = (rr.data || []).filter((x) => x.kind === 'mapa' && x.active);
   $('mapIssues').innerHTML = mapIssues.length ? '<h4 style="margin:14px 0 6px">Problemas no mapa avisados pelos motoristas</h4>' + mapIssues.map((x) => `<div class="small" style="padding:6px 0;border-top:1px solid var(--line,#eee)"><b>${esc(x.reporter || 'Motorista')}</b> · ${dt(x.created_at)} · <a href="https://www.openstreetmap.org/?mlat=${x.lat}&mlon=${x.lng}#map=18/${x.lat}/${x.lng}" target="_blank" rel="noopener">ver no mapa</a>${x.note ? ' · ' + esc(x.note) : ''}</div>`).join('') : '';
+  const pts = [...online.map((d) => [d.lng, d.lat]), ...waiting.map((x) => [x.origin_lng, x.origin_lat])].filter((p) => Number.isFinite(p[0]) && Number.isFinite(p[1]));
+  if (pts.length === 1) liveMap.easeTo({ center: pts[0], zoom: Math.max(liveMap.getZoom(), 13) });
+  else if (pts.length > 1) { const b = pts.reduce((acc, p) => acc.extend(p), new maplibregl.LngLatBounds(pts[0], pts[0])); liveMap.fitBounds(b, { padding: 60, maxZoom: 14 }); }
   $('mapStats').innerHTML = `<span><b style="color:#E5394A">◆</b> Avisos na rua: <b>${activeRR.filter((x) => x.kind !== 'mapa').length}</b></span><span><b style="color:#00CD95">●</b> Livres: <b>${online.length - busy.size}</b></span>
     <span><b style="color:#F5A524">●</b> Em corrida: <b>${busy.size}</b></span>
     <span><b style="color:#3B82F6">●</b> Esperando motorista: <b>${waiting.length}</b></span>
-    <span>Atualizado ${new Date().toLocaleTimeString('pt-BR')}</span>`;
+    <span>Atualizado ${new Date().toLocaleTimeString('pt-BR')}</span>${!online.length && !waiting.length ? '<span>Nenhum motorista online nem passageiro esperando agora — o mapa enquadra sozinho quando alguém aparecer, em qualquer cidade.</span>' : ''}`;
 }
 async function openLiveMap() {
   try { await loadMapLib(); } catch { $('mapStats').textContent = 'Não foi possível carregar o mapa. Verifique a internet.'; return; }
@@ -1907,7 +1943,7 @@ async function openLiveMap() {
     liveMap = new maplibregl.Map({
       container: 'liveMap',
       style: `https://tiles.openfreemap.org/styles/${dark ? 'dark' : 'positron'}`,
-      center: [-35.21, -5.81], zoom: 11.5
+      center: [-37.34, -5.19], zoom: 11.5 /* abre em Mossoró e enquadra os pinos ao atualizar (qualquer cidade) */
     });
     liveMap.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
   } else liveMap.resize();
@@ -1931,6 +1967,8 @@ function renderSetupWarn() {
   if (fare && fare.coin_max_pct === undefined) missing.push('Velo 37 - Foto, Velo Coin, PF-MEI e categorias');
   if (sql39Missing) missing.push('Velo 39 - Cartao na maquininha e dados do motorista');
   if (sql40State === 'missing') missing.push('Velo 40 - Areas bloqueadas, checklist da moto e selfie');
+  if (fare && fare.long_distance_km === undefined) missing.push('Velo 54 - Tarifa de viagem longa (cenário C)');
+  if (fare && fare.long_distance_km !== undefined && allRides.length && allRides[0].requested_at === undefined) missing.push('Velo 53 - Sem teto de km, expiração do pedido e renovação');
   $('setupWarn').classList.toggle('hidden', !missing.length);
   if (missing.length) {
     $('setupWarnText').innerHTML = 'Parte do pacote atual ainda não está no servidor, então algumas telas ficam vazias ou sem os dados novos. '
@@ -2005,11 +2043,11 @@ function renderLongPreview() {
   let dynTxt = '';
   if (Number.isFinite(dynKm) && Number.isFinite(dynCap) && dynKm >= 0 && dynCap >= 1) {
     dynTxt = km > dynKm
-      ? `<br>Se a dinâmica bater no teto de viagem longa de ${nf(dynCap, 2)}x (acima de ${nf(dynKm)} km): passageiro <b>${brl(Math.round(total * dynCap))}</b> · motorista (85%) <b>${brl(Math.round(total * dynCap * 0.85))}</b>.`
+      ? `<br>Se a dinâmica bater no teto de viagem longa de ${nf(dynCap, 2)}x (acima de ${nf(dynKm)} km): passageiro <b>${brl(Math.round(total * dynCap))}</b> · motorista (${driverSharePct()}%) <b>${brl(Math.round(total * dynCap * driverShare()))}</b>.`
       : `<br>Neste exemplo a distância não passa de ${nf(dynKm)} km, então o teto de viagem longa de ${nf(dynCap, 2)}x não se aplica.`;
   }
   box.innerHTML = `<div><div class="small">Exemplo Mossoró → Parnamirim · passageiro</div><div class="mult">${brl(total)}</div></div>
-    <div class="small" style="flex:1;min-width:220px">268,1 km · 241 min · Carro, sem paradas e sem dinâmica · motorista recebe 85%: <b>${brl(Math.round(total * 0.85))}</b><br>
+    <div class="small" style="flex:1;min-width:220px">268,1 km · 241 min · Carro, sem paradas e sem dinâmica · motorista recebe ${driverSharePct()}%: <b>${brl(Math.round(total * driverShare()))}</b><br>
     Conta: bandeirada ${brl(Math.round(base))} + ${nf(kmNormal)} km × ${brl(Math.round(perKm))} + ${nf(kmLong)} km × ${brl(Math.round(longPerKm * 100))} + ${nf(minNormal, 0)} min × ${brl(Math.round(perMin))} + ${nf(minLong, 0)} min × ${brl(Math.round(longPerMin * 100))}.${dynTxt}</div>`;
 }
 $('longForm').addEventListener('submit', async (e) => {
@@ -2210,7 +2248,7 @@ async function loadBlockedAndChecklist() {
             <td><a target="_blank" rel="noopener" href="https://www.openstreetmap.org/?mlat=${a.lat}&mlon=${a.lng}#map=14/${a.lat}/${a.lng}">ver no mapa</a></td><td>${dt(a.created_at)}</td></tr>`).join('')
         + '</tbody></table></div>'
       : '<p class="small">Nenhum motorista bloqueou áreas ainda.</p>';
-  $('motoCheckBox').innerHTML = mq.error ? ''
+  $('motoCheckBox').innerHTML = mq.error ? '<div class="warn">Checklist da moto indisponível: rode no Supabase o SQL "Velo 41 - Áreas bloqueadas e checklist no painel". (' + esc(mq.error.message) + ')</div>'
     : (mq.data || []).length
       ? '<h4 style="margin:6px 0">Checklist da moto hoje</h4><div class="scroll"><table><thead><tr><th>Motorista</th><th>Situação</th><th>Confirmou às</th></tr></thead><tbody>'
         + mq.data.map((m) => `<tr><td>${esc(m.driver_name || 'Motorista')}</td>
@@ -2486,10 +2524,14 @@ function dynRender() {
     if (el.type === 'checkbox') el.checked = Boolean(d[k]); else el.value = d[k];
   }
   const { mult, reasons } = dynPreviewCalc(d);
+  const rainWarn = d.rain_now ? '<div class="warn" style="margin-bottom:10px">🌧 Chuva LIGADA agora (+' + esc(d.rain_pct) + '% em todas as cidades atendidas). Se era só teste, desligue e salve.</div>' : '';
+  const longCapTxt = fare?.long_dynamic_cap !== undefined && fare?.long_dynamic_cap !== null
+    ? `<br>Viagem longa: acima de ${Number(fare.long_dynamic_km ?? 50).toLocaleString('pt-BR')} km o multiplicador é limitado a ${String(fare.long_dynamic_cap).replace('.', ',')}x (editável em Tarifa e regras).`
+    : '<br>Viagem longa: teto de dinâmica aparece aqui depois do SQL Velo 54.';
   const minFare = fare?.min_fare_cents || 800;
-  $('dynPreview').innerHTML = `<div><div class="small">Multiplicador agora (prévia)</div><div class="mult">${mult.toFixed(2).replace('.', ',')}x</div></div>
+  $('dynPreview').innerHTML = rainWarn + `<div><div class="small">Multiplicador agora (prévia)</div><div class="mult">${mult.toFixed(2).replace('.', ',')}x</div></div>
     <div class="small" style="flex:1;min-width:220px">${reasons.length ? 'Regras ativas: <b>' + esc(reasons.join(' · ')) + '</b>' : 'Nenhuma regra ativa agora.'}<br>
-    Corrida mínima de ${brl(minFare)} vira <b>${brl(Math.round(minFare * mult))}</b> · motorista recebe 85%: <b>${brl(Math.round(minFare * mult * 0.85))}</b> · teto ${String(d.cap).replace('.', ',')}x${dyn ? ` · motoristas livres agora: <b>${dyn.drivers_free ?? '—'}</b> · pedidos aguardando: <b>${dyn.rides_waiting ?? '—'}</b>` : ''}</div>`;
+    Corrida mínima de ${brl(minFare)} vira <b>${brl(Math.round(minFare * mult))}</b> · motorista recebe ${driverSharePct()}%: <b>${brl(Math.round(minFare * mult * driverShare()))}</b> · teto ${String(d.cap).replace('.', ',')}x${dyn ? ` · motoristas livres agora: <b>${dyn.drivers_free ?? '—'}</b> · pedidos aguardando: <b>${dyn.rides_waiting ?? '—'}</b>` : ''}${longCapTxt}</div>`;
 }
 async function loadDynamic() {
   const { data, error } = await sb.rpc('admin_dynamic_overview');
