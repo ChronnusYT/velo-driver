@@ -2,6 +2,7 @@ import type { Session } from '@supabase/supabase-js';
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 
 import { stopBackgroundLocation } from './background-location';
+import { registerDevice } from './device';
 import { clearPushToken, registerPushToken } from './notifications';
 import { supabase } from './supabase';
 import type { Profile } from './types';
@@ -33,7 +34,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .single();
     setProfile((data as Profile) ?? null);
     // registra o celular para receber avisos (nova corrida / corrida aceita)
-    if (data) registerPushToken();
+    // e o aparelho na trava antifraude (Pacote 44/Velo 42; falha em silêncio
+    // se o SQL ainda não foi aplicado)
+    if (data) {
+      registerPushToken();
+      void registerDevice(s.user.id);
+    }
   }, []);
 
   useEffect(() => {

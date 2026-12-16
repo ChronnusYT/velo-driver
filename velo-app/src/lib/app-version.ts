@@ -34,10 +34,15 @@
  *   Pacote 43: "Ficar online" rápido (GPS com limite de 6 s e posição
  *   recente, banco com tempo máximo, etapas visíveis, "Tentar de novo");
  *   sem textos cortados e sem botões "em breve" sem função.
+ *   Pacote 44: fecha os P0 do piloto — busca com tempo limite e estado
+ *   "nenhum motorista aceitou ainda", código de embarque sempre ativo
+ *   (sem interruptor), selfie do dia com status ao vivo, escolha PF/MEI
+ *   obrigatória no cadastro do motorista e trava antifraude contra
+ *   chamadas falsas (aparelho registrado; servidor no SQL Velo 42).
  */
 import Constants from 'expo-constants';
 
-export const PACOTE = 43;
+export const PACOTE = 44;
 export const VERSAO = Constants.expoConfig?.version ?? '1.0.0';
 
 type UpdatesModule = typeof import('expo-updates');
