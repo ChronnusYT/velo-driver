@@ -87,6 +87,13 @@ export default function PassengerMenu() {
           right={cash != null && cash < 0 ? <View style={styles.dot} /> : <Badge label="Novo" tone="brand" />}
           onPress={() => router.push('/velocash')}
         />
+        <MenuRow
+          icon="card-outline"
+          title="Cartão no app"
+          subtitle="Crédito ou débito automático — em construção (ativa com o CNPJ)"
+          right={<Badge label="Em breve" tone="brand" />}
+          onPress={() => router.push('/cartao')}
+        />
         <View style={{ padding: 16, gap: 10 }}>
           <T v="strong" style={{ fontSize: 14 }}>
             Forma de pagamento padrão

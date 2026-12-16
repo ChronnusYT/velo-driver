@@ -161,13 +161,12 @@ export function RideMap({
 
   const line = useMemo(() => (route ?? []).map((p) => [p.lng, p.lat] as LngLat), [route]);
 
-  // rota (com borda branca) ou linha tracejada até a rota chegar
+  // Pacote 51: NUNCA linha reta. Enquanto a rota real pelas ruas não chega,
+  // o mapa mostra só os marcadores.
   const routeData = useMemo(() => {
     if (line.length > 1) return fc([{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: line } }]);
     return null;
   }, [line]);
-  const dashedData =
-    !routeData && o && d ? fc([{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: [o, d] } }]) : null;
 
   const areas = useMemo(() => {
     const maxHeat = Math.max(1, ...(heat ?? []).map((h) => h.weight));
@@ -247,11 +246,6 @@ export function RideMap({
         <GeoJSONSource id="route" data={routeData}>
           <Layer id="route-casing" type="line" style={{ lineColor: '#FFFFFF', lineWidth: 9, lineCap: 'round', lineJoin: 'round' }} />
           <Layer id="route-line" type="line" style={{ lineColor: colors.ink, lineWidth: 5, lineCap: 'round', lineJoin: 'round' }} />
-        </GeoJSONSource>
-      )}
-      {dashedData && (
-        <GeoJSONSource id="dashed" data={dashedData}>
-          <Layer id="dashed-line" type="line" style={{ lineColor: '#9AA3AF', lineWidth: 3, lineDasharray: [2, 2] }} />
         </GeoJSONSource>
       )}
 

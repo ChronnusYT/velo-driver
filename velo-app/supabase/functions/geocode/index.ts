@@ -27,7 +27,7 @@ function json(body: unknown, status = 200) {
   });
 }
 
-type LiqPlace = { lat: string; lon: string; display_name: string };
+type LiqPlace = { lat: string; lon: string; display_name: string; class?: string; type?: string; address?: Record<string, string> };
 type Pt = { lat: number; lng: number };
 type OsrmStep = {
   distance: number;
@@ -120,7 +120,10 @@ async function trafficSignals(s0: number, w0: number, n0: number, e0: number): P
 }
 
 async function buildRoute(from: Pt, to: Pt) {
-  if (meters(from, to) > 200000) return { error: "Distância grande demais" };
+  // Pacote 51: sem teto de distância (intermunicipal é válido). Só
+  // sanidade: coordenadas dentro do Brasil.
+  const inBrazil = (p: Pt) => p.lat >= -34 && p.lat <= 6 && p.lng >= -74 && p.lng <= -34;
+  if (!inBrazil(from) || !inBrazil(to)) return { error: "Coordenadas fora do Brasil" };
   const route = await directions(from, to);
   if (!route) return { error: "Rota indisponível agora" };
 
@@ -203,28 +206,102 @@ Deno.serve(async (req: Request) => {
     if (typeof body.q === "string") {
       const q = body.q.trim().slice(0, 200);
       if (q.length < 3) return json({ results: [] });
-      const base = `${BASE}/autocomplete?key=${KEY}&q=${encodeURIComponent(q)}` +
-        `&countrycodes=br&limit=8&accept-language=pt&format=json`;
-      // Pacote 37: com a posição de quem busca, procura primeiro na região
-      // (caixa de ~1,6° ≈ 180 km, o estado/cidade da pessoa) e só depois no Brasil.
       const near = isPt(body.near) ? (body.near as Pt) : null;
-      const ask = async (url: string): Promise<LiqPlace[] | null> => {
-        const r = await fetch(url);
-        if (r.status === 404) return [];
-        if (!r.ok) return null;
-        return (await r.json()) as LiqPlace[];
+
+      // Pacote 51 — busca que entende outra cidade:
+      // antes era UMA consulta limitada a uma caixa ao redor de quem busca
+      // (bounded=1) e o Brasil inteiro só entrava se ela voltasse vazia;
+      // depois tudo era reordenado por distância. "Natal rn" em Mossoró
+      // trazia "Rua Natal" e a cidade nunca aparecia. Agora: consultas
+      // nacional + local em paralelo, variantes normalizadas (UF por
+      // extenso, vírgulas, sem número) e ranking por intenção — nome de
+      // cidade traz a cidade no topo; endereço com cidade citada traz
+      // aquela cidade primeiro. Distância só desempata.
+      const UF: Record<string, string> = {
+        ac: "Acre", al: "Alagoas", ap: "Amapá", am: "Amazonas", ba: "Bahia",
+        ce: "Ceará", df: "Distrito Federal", es: "Espírito Santo", go: "Goiás",
+        ma: "Maranhão", mt: "Mato Grosso", ms: "Mato Grosso do Sul",
+        mg: "Minas Gerais", pa: "Pará", pb: "Paraíba", pr: "Paraná",
+        pe: "Pernambuco", pi: "Piauí", rj: "Rio de Janeiro",
+        rn: "Rio Grande do Norte", rs: "Rio Grande do Sul", ro: "Rondônia",
+        rr: "Roraima", sc: "Santa Catarina", sp: "São Paulo", se: "Sergipe",
+        to: "Tocantins",
       };
-      let data: LiqPlace[] | null = null;
+      const norm = (t: string) =>
+        t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+      const words = norm(q).split(" ").filter(Boolean);
+      const ufWord = words.find((w) => UF[w]);
+      const streetWords = ["rua", "avenida", "av", "travessa", "alameda", "rodovia", "estrada", "praca", "largo", "beco"];
+      const hasNumber = words.some((w) => /^\d+$/.test(w));
+      const cityLike = !hasNumber && !words.some((w) => streetWords.includes(w)) && words.length <= 4;
+      const cityText = words.filter((w) => w !== ufWord).join(" ");
+
+      const variants = new Set<string>([q]);
+      if (ufWord) variants.add(`${cityText}, ${UF[ufWord]}, Brasil`);
+      if (cityLike && !ufWord) variants.add(`${q}, Brasil`);
+      if (hasNumber) variants.add(q.replace(/,?\s*\d+\b/, "").trim()); // sem o número da casa
+
+      const ask = async (url: string): Promise<LiqPlace[]> => {
+        try {
+          const r = await fetch(url, { signal: AbortSignal.timeout(8000) });
+          if (!r.ok) return [];
+          const data = await r.json();
+          return Array.isArray(data) ? (data as LiqPlace[]) : [];
+        } catch {
+          return [];
+        }
+      };
+      const base = (text: string, extra = "") =>
+        `${BASE}/autocomplete?key=${KEY}&q=${encodeURIComponent(text)}` +
+        `&countrycodes=br&limit=20&dedupe=1&normalizecity=1&format=json${extra}`;
+      const jobs: Promise<LiqPlace[]>[] = [];
+      for (const v of variants) jobs.push(ask(base(v)));
+      if (cityLike) {
+        // nome de cidade: pede só localidades, Brasil inteiro, sem viés local
+        jobs.push(ask(base(ufWord ? `${cityText}, ${UF[ufWord]}` : q, "&tag=place:city,place:town,place:municipality")));
+      }
       if (near) {
         const d = 1.6;
         const box = `${near.lng - d},${near.lat + d},${near.lng + d},${near.lat - d}`;
-        data = await ask(`${base}&viewbox=${box}&bounded=1`);
+        jobs.push(ask(base(q, `&viewbox=${box}&bounded=1`))); // relevância local, sem esconder o resto
       }
-      if (!data || data.length === 0) data = await ask(base);
-      if (data === null) return json({ error: "Falha na busca" }, 502);
-      let results = data.map((p) => ({ lat: Number(p.lat), lng: Number(p.lon), address: p.display_name }));
-      if (near) results = results.sort((a, b) => meters(near, a) - meters(near, b));
-      return json({ results: results.slice(0, 6) });
+      const batches = await Promise.all(jobs);
+      const seen = new Set<string>();
+      const all: LiqPlace[] = [];
+      for (const batch of batches) {
+        for (const item of batch) {
+          const key = `${Number(item.lat).toFixed(4)},${Number(item.lon).toFixed(4)}|${norm(item.display_name)}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          all.push(item);
+        }
+      }
+      if (!all.length) return json({ results: [] });
+
+      const score = (item: LiqPlace) => {
+        const name = norm(item.display_name);
+        const first = name.split(" ").slice(0, 4).join(" ");
+        const addr = item.address ?? {};
+        const itemCity = norm(addr.city ?? addr.town ?? addr.municipality ?? "");
+        const itemState = norm(addr.state ?? "");
+        let sc = 0;
+        const isLocality = item.class === "place" && ["city", "town", "municipality", "village"].includes(item.type ?? "");
+        if (cityLike && isLocality && (first.startsWith(cityText) || itemCity === cityText)) sc += 100;
+        if (ufWord && itemState === norm(UF[ufWord])) sc += 40;
+        // endereço citando outra cidade no fim ("... 409 Parnamirim"):
+        // resultado naquela cidade ganha de rua homônima em outra.
+        const lastWords = words.slice(-2).join(" ");
+        if (!cityLike && itemCity && (lastWords.endsWith(itemCity) || words.includes(itemCity))) sc += 60;
+        if (words.every((w) => name.includes(w))) sc += 20;
+        if (near) sc -= Math.min(30, meters(near, { lat: Number(item.lat), lng: Number(item.lon) }) / 10000);
+        return sc;
+      };
+      const results = all
+        .map((item) => ({ item, sc: score(item) }))
+        .sort((a, b) => b.sc - a.sc)
+        .slice(0, 8)
+        .map(({ item }) => ({ lat: Number(item.lat), lng: Number(item.lon), address: item.display_name }));
+      return json({ results });
     }
 
     if (typeof body.lat === "number" && typeof body.lng === "number") {

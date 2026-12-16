@@ -7,6 +7,15 @@ export function money(cents: number): string {
   return (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 }
 
+/** Valor falado por extenso simples: 2166 -> "21 reais e 66 centavos". */
+export function spokenMoney(cents: number): string {
+  const total = Math.max(0, Math.round(cents));
+  const reais = Math.floor(total / 100);
+  const cent = total % 100;
+  const r = `${reais} ${reais === 1 ? 'real' : 'reais'}`;
+  return cent ? `${r} e ${cent} ${cent === 1 ? 'centavo' : 'centavos'}` : r;
+}
+
 /** Pacote 40: o motorista vê o status do ponto de vista dele. */
 export const driverStatusLabel: Record<RideStatus, string> = {
   requested: 'Nova corrida',

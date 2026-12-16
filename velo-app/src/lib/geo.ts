@@ -74,21 +74,13 @@ async function nearHint(): Promise<{ lat: number; lng: number } | null> {
   }
 }
 
-function km(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
-  const R = 6371, r = Math.PI / 180;
-  const dLat = (b.lat - a.lat) * r, dLng = (b.lng - a.lng) * r;
-  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLng / 2) ** 2;
-  return 2 * R * Math.asin(Math.sqrt(h));
-}
-
-/** Raio da busca: a VELO atende viagens de até 150 km (com folga). */
-const SEARCH_RADIUS_KM = 180;
 
 /**
  * Busca endereços pela Edge Function (chave da API fica no servidor).
- * Pacote 37: manda a posição do aparelho para o servidor procurar primeiro
- * na região de quem está buscando (estado/cidade), e aqui no app ainda
- * ordena pelo mais perto e descarta o que estiver fora da área atendida.
+ * Pacote 51: a posição é só viés de relevância no servidor. O app NÃO
+ * reordena por distância nem descarta resultado longe: quem digita outra
+ * cidade (Natal, Fortaleza, João Pessoa) precisa ver aquela cidade, não
+ * uma rua homônima perto de casa.
  */
 export async function searchPlaces(q: string, near?: { lat: number; lng: number } | null): Promise<Place[]> {
   if (q.trim().length < 3) return [];
@@ -97,12 +89,7 @@ export async function searchPlaces(q: string, near?: { lat: number; lng: number 
     body: here ? { q, near: here } : { q },
   });
   if (error) throw error;
-  const results = data?.results ?? [];
-  if (!here) return results;
-  const withKm = results.map((p) => ({ p, d: km(here, p) })).sort((a, b) => a.d - b.d);
-  const local = withKm.filter((x) => x.d <= SEARCH_RADIUS_KM);
-  // se nada caiu na região, mostra o que veio (ordenado) para não deixar a busca vazia
-  return (local.length ? local : withKm).map((x) => x.p);
+  return data?.results ?? [];
 }
 
 export async function reverseGeocode(lat: number, lng: number): Promise<string> {
