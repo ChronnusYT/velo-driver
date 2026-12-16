@@ -55,7 +55,8 @@
     "ios": "expo run:ios",
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
-    "test:db": "echo Veja supabase/tests/README.md"
+    "test:db": "echo Veja supabase/tests/README.md",
+    "eas-build-pre-install": "node scripts/eas-write-google-services.js"
   },
   "private": true
 }
