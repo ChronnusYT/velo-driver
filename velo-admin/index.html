@@ -4,20 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#111418">
+<meta name="theme-color" content="#06103A">
 <title>VELO — Painel de Gestão</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
 <script>try{const t=localStorage.getItem('velo-theme');if(t)document.documentElement.dataset.theme=t;if(localStorage.getItem('velo-collapsed')==='1')document.documentElement.classList.add('collapsed')}catch(e){}</script>
 <style>
   :root{
-    --brand:#FFD200;--brand-ink:#111418;
-    --bg:#111418;--bg2:#171C20;--surface:#1C2227;--surface2:#232A30;--hover:#2A323A;
-    --border:#1D2940;--border2:#26344F;--text:#E7EDF7;--muted:#8B9BB6;--faint:#5D6E8C;
-    --blue:#007F5B;--green:#00CD95;--red:#F04444;--amber:#F5A524;--violet:#A78BFA;--cyan:#22D3EE;
+    --brand:#17D386;--brand-ink:#04103A;
+    --bg:#070F26;--bg2:#0B1636;--surface:#101E47;--surface2:#16265A;--hover:#1D3170;
+    --border:#1E2E5E;--border2:#2A3F7D;--text:#E8EEFF;--muted:#9DAAC8;--faint:#6B7BA6;
+    --blue:#0B8A5C;--green:#17D386;--red:#F04444;--amber:#F5A524;--violet:#A78BFA;--cyan:#22D3EE;
     --shadow:0 1px 0 rgba(255,255,255,.03) inset,0 8px 24px rgba(0,0,0,.35);
     --r:16px;
-    --line:#2A323A;--card:#1C2227;
+    --line:#1E2E5E;--card:#101E47;
   }
   [data-theme=light]{
     --bg:#EEF2F8;--bg2:#E6ECF5;--surface:#FFFFFF;--surface2:#F5F8FC;--hover:#EEF3FA;
@@ -42,22 +42,22 @@
   .btn:active{transform:translateY(1px)}
   .btn.primary{background:var(--brand);color:var(--brand-ink);border-color:transparent}
   .btn.primary:hover{filter:brightness(1.06)}
-  .btn.ok{background:rgba(0,205,149,.14);color:var(--green);border-color:rgba(0,205,149,.35)}
-  .btn.ok:hover{background:rgba(0,205,149,.24)}
+  .btn.ok{background:rgba(23,211,134,.14);color:var(--green);border-color:rgba(23,211,134,.35)}
+  .btn.ok:hover{background:rgba(23,211,134,.24)}
   .btn.bad{background:transparent;color:var(--red);border-color:rgba(240,68,68,.35)}
   .btn.bad:hover{background:rgba(240,68,68,.1)}
   .btn:disabled{opacity:.5;cursor:default}
   .iconbtn{width:40px;height:40px;display:inline-flex;align-items:center;justify-content:center;border-radius:10px;border:1px solid transparent;background:transparent;color:var(--muted);position:relative;transition:.15s}
   .iconbtn:hover{background:var(--surface2);color:var(--text);border-color:var(--border)}
   input,select{font:inherit;font-size:14px;min-height:42px;padding:0 12px;border-radius:10px;border:1px solid var(--border2);background:var(--bg2);color:var(--text);transition:border-color .15s,box-shadow .15s;width:100%}
-  input:focus,select:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(0,127,91,.18)}
+  input:focus,select:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(11,138,92,.18)}
   input::placeholder{color:var(--faint)}
   input[type=checkbox]{accent-color:var(--brand)}
   :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 
   /* login */
   #login{min-height:100vh;display:grid;grid-template-columns:1.1fr 1fr;background:var(--bg)}
-  .login-art{position:relative;overflow:hidden;padding:48px;display:flex;flex-direction:column;justify-content:space-between;background:radial-gradient(1200px 600px at -10% -10%,rgba(255,210,0,.22),transparent 55%),radial-gradient(900px 500px at 110% 110%,rgba(0,127,91,.25),transparent 55%),#111418;color:#fff}
+  .login-art{position:relative;overflow:hidden;padding:48px;display:flex;flex-direction:column;justify-content:space-between;background:radial-gradient(1200px 600px at -10% -10%,rgba(23,211,134,.22),transparent 55%),radial-gradient(900px 500px at 110% 110%,rgba(11,43,156,.5),transparent 55%),#020A2A;color:#fff}
   .login-art::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:44px 44px;mask-image:radial-gradient(ellipse at center,#000 30%,transparent 75%)}
   .login-art>*{position:relative}
   .login-art h2{font-size:clamp(30px,3.4vw,46px);line-height:1.05;margin:0 0 14px;max-width:14ch}
@@ -71,7 +71,7 @@
   .card h3{margin:4px 0 0;font-size:24px}
   .card label{font-weight:600;font-size:13px;color:var(--muted)}
   .logo{display:flex;align-items:center;gap:12px}
-  .logo i{width:40px;height:40px;border-radius:12px;background:var(--brand);display:flex;align-items:center;justify-content:center;box-shadow:0 6px 20px rgba(255,210,0,.35);flex:0 0 auto}
+  .logo i{width:40px;height:40px;border-radius:12px;background:var(--brand);display:flex;align-items:center;justify-content:center;box-shadow:0 6px 20px rgba(23,211,134,.35);flex:0 0 auto}
   .err{color:var(--red);font-size:14px;min-height:18px}
   @media (max-width:860px){#login{grid-template-columns:1fr}.login-art{padding:32px 24px;min-height:auto}.feat{display:none}}
 
@@ -85,7 +85,7 @@
   .navgrp{font-size:10.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--faint);padding:14px 10px 6px;white-space:nowrap}
   #side nav a{position:relative;display:flex;align-items:center;gap:12px;padding:10px 10px;border-radius:10px;color:var(--muted);text-decoration:none;cursor:pointer;font-size:14px;font-weight:500;white-space:nowrap;transition:background .15s,color .15s}
   #side nav a:hover{background:var(--surface2);color:var(--text)}
-  #side nav a.on{background:linear-gradient(90deg,rgba(255,210,0,.14),rgba(255,210,0,.03));color:var(--text)}
+  #side nav a.on{background:linear-gradient(90deg,rgba(23,211,134,.14),rgba(23,211,134,.03));color:var(--text)}
   #side nav a.on .ic{color:var(--brand)}
   #side nav a.on::before{content:"";position:absolute;left:-4px;top:8px;bottom:8px;width:3px;border-radius:3px;background:var(--brand)}
   .navbadge{margin-left:auto;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--red);color:#fff;font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 0 0 0 rgba(240,68,68,.6);animation:ping 1.6s infinite}
@@ -111,9 +111,9 @@
   .topbar{position:sticky;top:0;z-index:20;height:64px;display:flex;align-items:center;gap:10px;padding:0 24px;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:saturate(1.4) blur(12px);-webkit-backdrop-filter:saturate(1.4) blur(12px);border-bottom:1px solid var(--border)}
   .crumb{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted);min-width:0}
   .crumb b{color:var(--text);font-weight:600;white-space:nowrap}
-  .live{display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 12px;border-radius:999px;background:rgba(0,205,149,.1);border:1px solid rgba(0,205,149,.28);color:var(--green);font-size:12px;font-weight:600;white-space:nowrap}
-  .live i{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 0 rgba(0,205,149,.6);animation:pingg 1.8s infinite}
-  @keyframes pingg{0%{box-shadow:0 0 0 0 rgba(0,205,149,.55)}80%,100%{box-shadow:0 0 0 7px rgba(0,205,149,0)}}
+  .live{display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 12px;border-radius:999px;background:rgba(23,211,134,.1);border:1px solid rgba(23,211,134,.28);color:var(--green);font-size:12px;font-weight:600;white-space:nowrap}
+  .live i{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 0 rgba(23,211,134,.6);animation:pingg 1.8s infinite}
+  @keyframes pingg{0%{box-shadow:0 0 0 0 rgba(23,211,134,.55)}80%,100%{box-shadow:0 0 0 7px rgba(23,211,134,0)}}
   .search-trigger{margin-left:auto;display:inline-flex;align-items:center;gap:10px;height:38px;padding:0 10px 0 12px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--faint);font-size:13px;min-width:220px}
   .search-trigger:hover{border-color:var(--border2);color:var(--muted)}
   .search-trigger kbd{margin-left:auto}
@@ -159,7 +159,7 @@
   .ring .c small{font-size:11px;color:var(--muted);margin-top:4px}
   .goal-meta{display:flex;flex-direction:column;gap:10px;font-size:13px;color:var(--muted)}
   .goal-meta b{color:var(--text);font-size:15px}
-  .hc-today{background:radial-gradient(500px 220px at 100% 0%,rgba(255,210,0,.12),transparent 60%),var(--surface)}
+  .hc-today{background:radial-gradient(500px 220px at 100% 0%,rgba(23,211,134,.12),transparent 60%),var(--surface)}
   .big{font-family:Inter;font-size:42px;font-weight:700;margin:14px 0 4px;line-height:1}
   .split{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px}
   .split div{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:10px 12px}
@@ -172,13 +172,13 @@
   .liverow b{font-family:Inter;font-size:20px}
   .liverow.danger{background:rgba(240,68,68,.1);border-color:rgba(240,68,68,.35)}
   .liverow.danger b,.liverow.danger .tx{color:var(--red)}
-  .tone-g{background:rgba(0,205,149,.14);color:var(--green)}.tone-b{background:rgba(0,127,91,.14);color:var(--blue)}.tone-r{background:rgba(240,68,68,.14);color:var(--red)}.tone-y{background:rgba(255,210,0,.14);color:var(--brand)}.tone-v{background:rgba(167,139,250,.14);color:var(--violet)}.tone-a{background:rgba(245,165,36,.14);color:var(--amber)}
+  .tone-g{background:rgba(23,211,134,.14);color:var(--green)}.tone-b{background:rgba(11,138,92,.14);color:var(--blue)}.tone-r{background:rgba(240,68,68,.14);color:var(--red)}.tone-y{background:rgba(245,165,36,.14);color:var(--amber)}.tone-v{background:rgba(167,139,250,.14);color:var(--violet)}.tone-a{background:rgba(245,165,36,.14);color:var(--amber)}
   [data-theme=light] .tone-y{color:#A16207}
 
   .grid2{display:grid;grid-template-columns:1.6fr 1fr;gap:16px}
   .chart{display:flex;align-items:flex-end;gap:10px;height:200px;padding-top:24px}
   .col{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;height:100%;justify-content:flex-end;min-width:0}
-  .col .b{width:100%;max-width:46px;border-radius:9px 9px 4px 4px;background:linear-gradient(180deg,var(--brand),rgba(255,210,0,.35));position:relative;min-height:4px;transform-origin:bottom;animation:grow .7s cubic-bezier(.2,.8,.2,1) both}
+  .col .b{width:100%;max-width:46px;border-radius:9px 9px 4px 4px;background:linear-gradient(180deg,var(--brand),rgba(23,211,134,.35));position:relative;min-height:4px;transform-origin:bottom;animation:grow .7s cubic-bezier(.2,.8,.2,1) both}
   .col .b.zero{background:var(--surface2)}
   .col .b span{position:absolute;top:-22px;left:50%;transform:translateX(-50%);font-size:12px;font-weight:700;font-family:Inter}
   .col small{font-size:11.5px;color:var(--muted);white-space:nowrap}
@@ -211,9 +211,9 @@
   .tag{display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 8px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid transparent;white-space:nowrap}
   .tag::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
   .t-pending{background:rgba(245,165,36,.12);color:var(--amber);border-color:rgba(245,165,36,.28)}
-  .t-approved{background:rgba(0,205,149,.12);color:var(--green);border-color:rgba(0,205,149,.28)}
+  .t-approved{background:rgba(23,211,134,.12);color:var(--green);border-color:rgba(23,211,134,.28)}
   .t-blocked{background:rgba(240,68,68,.12);color:var(--red);border-color:rgba(240,68,68,.3)}
-  .t-on{background:rgba(0,127,91,.12);color:var(--blue);border-color:rgba(0,127,91,.3)}
+  .t-on{background:rgba(11,138,92,.12);color:var(--blue);border-color:rgba(11,138,92,.3)}
   .t-muted{background:var(--surface2);color:var(--muted);border-color:var(--border)}
   .t-violet{background:rgba(167,139,250,.12);color:var(--violet);border-color:rgba(167,139,250,.3)}
   .plate{display:inline-block;font-family:'JetBrains Mono',monospace;font-size:11.5px;padding:2px 7px;border-radius:6px;background:var(--surface2);border:1px solid var(--border2);color:var(--text);letter-spacing:.04em}
@@ -224,7 +224,7 @@
   .neg{color:var(--red)!important;font-weight:700}
   tr.hot td{background:rgba(240,68,68,.08)}
   tr.hot td:first-child{box-shadow:inset 3px 0 0 var(--red)}
-  .lv-bronze{background:rgba(205,127,50,.14);color:#E0A06A;border-color:rgba(205,127,50,.3)} .lv-prata{background:rgba(160,174,196,.14);color:#B8C4D6;border-color:rgba(160,174,196,.3)} .lv-ouro{background:rgba(255,210,0,.14);color:var(--brand);border-color:rgba(255,210,0,.3)} .lv-diamante{background:rgba(34,211,238,.14);color:var(--cyan);border-color:rgba(34,211,238,.3)}
+  .lv-bronze{background:rgba(205,127,50,.14);color:#E0A06A;border-color:rgba(205,127,50,.3)} .lv-prata{background:rgba(160,174,196,.14);color:#B8C4D6;border-color:rgba(160,174,196,.3)} .lv-ouro{background:rgba(255,184,0,.14);color:#FFB800;border-color:rgba(255,184,0,.3)} .lv-diamante{background:rgba(34,211,238,.14);color:var(--cyan);border-color:rgba(34,211,238,.3)}
   [data-theme=light] .lv-bronze{color:#8A4B17}[data-theme=light] .lv-prata{color:#3D4C63}[data-theme=light] .lv-ouro{color:#92400E}[data-theme=light] .lv-diamante{color:#075985}
   pre{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:12px;font-size:13px;overflow-x:auto;font-family:'JetBrains Mono',monospace}
   p.small{line-height:1.55}
@@ -277,7 +277,7 @@
   @media (max-width:600px){.topbar>.live{display:none}}
   @media (max-width:520px){.crumb .sep,.crumb .root{display:none}.big{font-size:34px}.split{grid-template-columns:1fr 1fr 1fr}.goal{flex-direction:column;align-items:flex-start}}
   /* link "pular para o conteúdo": só aparece ao receber foco pelo teclado */
-  .skip-link{position:absolute;left:12px;top:-60px;z-index:60;background:var(--brand);color:#111418;font-weight:700;font-size:14px;padding:10px 16px;border-radius:10px;text-decoration:none;transition:top .15s}
+  .skip-link{position:absolute;left:12px;top:-60px;z-index:60;background:var(--brand);color:#04103A;font-weight:700;font-size:14px;padding:10px 16px;border-radius:10px;text-decoration:none;transition:top .15s}
   .skip-link:focus{top:12px}
   /* grade do Atendimento: 1 coluna em telas estreitas (antes, as 2 colunas espremiam o chat e o formulário estourava a largura) */
   .sup-grid{display:grid;grid-template-columns:minmax(220px,320px) 1fr;gap:14px;min-height:60vh}
@@ -302,7 +302,7 @@
 
 <!-- ícones (Lucide) -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <defs><linearGradient id="gGoal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFD200"/><stop offset="1" stop-color="#F59E0B"/></linearGradient></defs>
+  <defs><linearGradient id="gGoal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#17D386"/><stop offset="1" stop-color="#0B8A5C"/></linearGradient></defs>
   <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></symbol>
   <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="M12 8v4M12 16h.01"/></symbol>
   <symbol id="i-id" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M15 8h2M15 12h2M7 16h10"/></symbol>
@@ -339,7 +339,7 @@
 <!-- LOGIN -->
 <div id="login" class="hidden">
   <div class="login-art">
-    <div class="logo"><i><svg class="ic" style="width:22px;height:22px;stroke:#111418;stroke-width:2.8"><use href="#i-v"/></svg></i>
+    <div class="logo"><i><svg class="ic" style="width:22px;height:22px;stroke:#04103A;stroke-width:2.8"><use href="#i-v"/></svg></i>
       <div><div style="font-family:Inter;font-weight:700;font-size:20px">VELO</div><div style="font-size:12px;color:#B8C7E0">Painel de Gestão</div></div></div>
     <div>
       <h2>A operação da VELO <em>em tempo real.</em></h2>
@@ -347,7 +347,7 @@
       <div class="feat">
         <div><span><svg class="ic"><use href="#i-shield"/></svg></span>Alertas de emergência na hora, com som</div>
         <div><span><svg class="ic"><use href="#i-zap"/></svg></span>Dinâmica automática por quadra</div>
-        <div><span><svg class="ic"><use href="#i-wallet"/></svg></span>Acerto semanal com Giro-Back e Velo Carry</div>
+        <div><span><svg class="ic"><use href="#i-wallet"/></svg></span>Acerto semanal com Velo Coin e Velo Carry</div>
       </div>
     </div>
     <div style="font-size:12px;color:#7F93B5">© VELO · Mobilidade</div>
@@ -381,7 +381,7 @@ where id = (select id from auth.users where email = 'SEU-EMAIL');</pre>
 <!-- APP -->
 <div id="app" class="hidden">
   <aside id="side">
-    <div class="brand"><div class="logo"><i><svg class="ic" style="stroke:#111418;stroke-width:2.8"><use href="#i-v"/></svg></i>
+    <div class="brand"><div class="logo"><i><svg class="ic" style="stroke:#04103A;stroke-width:2.8"><use href="#i-v"/></svg></i>
       <div class="meta"><b>VELO</b><small>Painel de Gestão</small></div></div></div>
     <nav aria-label="Menu">
       <div class="navgrp">Operação</div>
@@ -389,7 +389,8 @@ where id = (select id from auth.users where email = 'SEU-EMAIL');</pre>
       <a href="#mapa" data-view="mapa" data-label="Mapa ao vivo"><svg class="ic"><use href="#i-radio"/></svg><span class="lbl">Mapa ao vivo</span></a>
       <a href="#atendimento" data-view="atendimento" data-label="Atendimento"><svg class="ic"><use href="#i-inbox"/></svg><span class="lbl">Atendimento</span><span id="supCount" class="navbadge hidden" style="background:var(--amber);animation:none"></span></a>
       <a href="#sugestoes" data-view="sugestoes" data-label="Sugestões"><svg class="ic"><use href="#i-bulb"/></svg><span class="lbl">Sugestões</span><span id="sugCount" class="navbadge hidden" style="background:var(--amber);animation:none"></span></a>
-      <a href="#alertas" data-view="alertas" data-label="Alertas"><svg class="ic"><use href="#i-shield"/></svg><span class="lbl">Alertas</span><span id="alertCount" class="navbadge hidden"></span></a>
+      <a href="#alertas" data-view="alertas" data-label="Alertas"><svg class="ic"><use href="#i-bell"/></svg><span class="lbl">Alertas</span><span id="alertCount" class="navbadge hidden"></span></a>
+      <a href="#seguranca" data-view="seguranca" data-label="Segurança"><svg class="ic"><use href="#i-shield"/></svg><span class="lbl">Segurança</span></a>
       <a href="#corridas" data-view="corridas" data-label="Corridas"><svg class="ic"><use href="#i-route"/></svg><span class="lbl">Corridas</span></a>
       <a href="#dinamica" data-view="dinamica" data-label="Dinâmica"><svg class="ic"><use href="#i-zap"/></svg><span class="lbl">Dinâmica</span></a>
       <div class="navgrp">Pessoas</div>
@@ -399,6 +400,7 @@ where id = (select id from auth.users where email = 'SEU-EMAIL');</pre>
       <a href="#passageiros" data-view="passageiros" data-label="Passageiros"><svg class="ic"><use href="#i-users"/></svg><span class="lbl">Passageiros</span></a>
       <div class="navgrp">Financeiro</div>
       <a href="#acerto" data-view="acerto" data-label="Acerto semanal"><svg class="ic"><use href="#i-wallet"/></svg><span class="lbl">Acerto semanal</span></a>
+      <a href="#calotes" data-view="calotes" data-label="Calotes e Coin"><svg class="ic"><use href="#i-money"/></svg><span class="lbl">Calotes e Coin</span><span id="unpaidCount" class="navbadge hidden" style="background:var(--amber);animation:none"></span></a>
       <a href="#carry" data-view="carry" data-label="Velo Carry"><svg class="ic"><use href="#i-wrench"/></svg><span class="lbl">Velo Carry</span></a>
       <a href="#tarifa" data-view="tarifa" data-label="Tarifa e regras"><svg class="ic"><use href="#i-sliders"/></svg><span class="lbl">Tarifa e regras</span></a>
     </nav>
@@ -427,8 +429,7 @@ where id = (select id from auth.users where email = 'SEU-EMAIL');</pre>
       </div>
       <div id="setupWarn" class="warn hidden">
         <svg class="ic" style="margin-top:2px"><use href="#i-alert"/></svg>
-        <div>Algumas funções novas ainda não estão no servidor. No Supabase (projeto VeloDriver → SQL Editor), rode as queries
-        <b>Velo 07 - Taxímetro Giro-Back</b>, <b>Velo 08 - Velo Carry</b> e <b>Velo 09 - Velo Segurança Níveis</b>, nesta ordem.</div>
+        <div id="setupWarnText"></div>
       </div>
       <div class="top">
         <div><h1 id="title">Visão geral</h1><div class="sub" id="updated">Carregando…</div></div>
@@ -523,7 +524,8 @@ where id = (select id from auth.users where email = 'SEU-EMAIL');</pre>
       <div id="v-corridas" class="view hidden">
         <section>
           <h2><svg class="ic"><use href="#i-route"/></svg>Últimas 100 corridas</h2>
-          <div class="scroll"><table><thead><tr><th>Data</th><th>Status</th><th>Passageiro</th><th>Motorista</th><th>Trajeto</th><th>Km</th><th>Valor</th><th>Comissão</th><th>Giro-Back</th><th>Pagamento</th><th>Teste</th></tr></thead><tbody id="rideTable"></tbody></table></div>
+          <div class="tools"><div class="search"><svg class="ic"><use href="#i-search"/></svg><input id="rideSearch" placeholder="Buscar por código da corrida, nome ou endereço" aria-label="Buscar corrida"></div></div>
+          <div class="scroll"><table><thead><tr><th>Data</th><th>Status</th><th>Passageiro</th><th>Motorista</th><th>Categoria</th><th>Trajeto</th><th>Km</th><th>Valor</th><th>Comissão</th><th>Velo Coin</th><th>Pagamento</th><th>Código</th><th>Teste</th></tr></thead><tbody id="rideTable"></tbody></table></div>
         </section>
       </div>
 
@@ -537,7 +539,7 @@ where id = (select id from auth.users where email = 'SEU-EMAIL');</pre>
       <div id="v-selfies" class="view hidden">
         <section>
           <h2><svg class="ic"><use href="#i-id"/></svg>Selfie do dia</h2>
-          <p class="small" style="margin-top:-6px">Uma vez por dia, antes do primeiro "Ficar online", o motorista tira uma selfie. Compare com a foto do cadastro. Recusar tira o motorista do ar na hora.</p>
+          <p class="small" style="margin-top:-6px">Uma vez por dia, antes do primeiro "Ficar online", o motorista tira uma selfie. Compare com a foto do cadastro. Recusar tira o motorista do ar na hora; ele pode tirar outra, mas na 3ª recusa do dia fica bloqueado até o dia seguinte.</p>
           <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0 14px">
             <label class="small" for="selfieMode">Regra:</label>
             <select id="selfieMode">
@@ -553,20 +555,20 @@ where id = (select id from auth.users where email = 'SEU-EMAIL');</pre>
       <div id="v-passageiros" class="view hidden">
         <section>
           <h2><svg class="ic"><use href="#i-users"/></svg>Passageiros cadastrados</h2>
-          <div class="scroll"><table><thead><tr><th>Nome</th><th>Telefone</th><th>Cadastro</th><th>Corridas</th></tr></thead><tbody id="paxTable"></tbody></table></div>
+          <div class="scroll"><table><thead><tr><th>Nome</th><th>Telefone</th><th>Cadastro</th><th>Corridas</th><th>Saldo Velo Coin</th></tr></thead><tbody id="paxTable"></tbody></table></div>
         </section>
       </div>
 
       <div id="v-acerto" class="view hidden">
         <section>
           <h2><svg class="ic"><use href="#i-wallet"/></svg>Acerto semanal</h2>
-          <p class="small" style="margin-top:-6px">Saldo = Giro-Back − comissão − parcelas do Velo Carry. Saldo positivo: a VELO paga o motorista. Negativo: o motorista paga a VELO via Pix. Feche a semana na segunda-feira.</p>
+          <p class="small" style="margin-top:-6px">Saldo = créditos (Velo Coin usado pelos passageiros + calote coberto) + Giro-Back − comissão − parcelas do Velo Carry. O Giro-Back está pausado no piloto, então nas semanas novas ele vem zerado. Saldo positivo: a VELO paga o motorista. Negativo: o motorista paga a VELO via Pix. Feche a semana na segunda-feira.</p>
           <div class="tools">
             <select id="weekSel" aria-label="Semana"></select>
             <button class="btn primary" id="closeWeek">Fechar esta semana</button>
           </div>
           <div class="kpis" id="weekKpis" style="margin-bottom:16px"></div>
-          <div class="scroll"><table><thead><tr><th>Motorista</th><th>Corridas</th><th>Recebido</th><th>Comissão</th><th>Giro-Back</th><th>Velo Carry</th><th>Saldo</th><th>Status</th><th>Ação</th></tr></thead><tbody id="stmtTable"></tbody></table></div>
+          <div class="scroll"><table><thead><tr><th>Motorista</th><th>Corridas</th><th>Recebido</th><th>Comissão</th><th>Créditos</th><th>Giro-Back</th><th>Velo Carry</th><th>Saldo</th><th>Status</th><th>Ação</th></tr></thead><tbody id="stmtTable"></tbody></table></div>
         </section>
         <section style="margin-top:16px">
           <h2><svg class="ic"><use href="#i-wallet"/></svg>Saldo devedor e acerto em atraso</h2>
@@ -632,7 +634,7 @@ where id = (select id from auth.users where email = 'SEU-EMAIL');</pre>
       <div id="v-dinamica" class="view hidden">
         <section>
           <h2><svg class="ic"><use href="#i-zap"/></svg>Dinâmica automática</h2>
-          <p class="small" style="margin-top:-6px">Como na Uber e na 99: valor fixo em reais somado à corrida em áreas com mais gente procurando do que motoristas livres.
+          <p class="small" style="margin-top:-6px">Valor fixo em reais somado à corrida em áreas com mais gente procurando do que motoristas livres.
             A cidade é dividida em quadras de ~1 km; o mapa é recalculado a cada 6 minutos. O adicional vai inteiro para o motorista (sem comissão). Moto recebe metade.</p>
           <div class="kpis" id="surgeKpis" style="margin-bottom:16px"></div>
           <form id="surgeForm" class="form">
@@ -665,7 +667,7 @@ where id = (select id from auth.users where email = 'SEU-EMAIL');</pre>
 
       <div id="v-tarifa" class="view hidden">
         <section>
-          <h2><svg class="ic"><use href="#i-sliders"/></svg>Tarifa, Giro-Back e regras do Velo Carry</h2>
+          <h2><svg class="ic"><use href="#i-sliders"/></svg>Tarifa e regras</h2>
           <form id="fareForm" class="form">
             <label>Bandeirada (R$)<input name="base_fare_cents" type="number" min="0" step="0.01" data-money></label>
             <label>Por km (R$)<input name="per_km_cents" type="number" min="0" step="0.01" data-money></label>
@@ -679,6 +681,15 @@ where id = (select id from auth.users where email = 'SEU-EMAIL');</pre>
             <label>Ganho mínimo na semana para descontar (R$)<input name="carry_min_week_cents" type="number" min="0" step="0.01" data-money></label>
             <div class="form-actions"><button class="btn primary" type="submit">Salvar</button></div>
           </form>
+          <h3 style="margin:22px 0 6px">Categorias</h3>
+          <p class="small" style="margin-top:0">Cada categoria tem multiplicador sobre a tarifa base e valor mínimo próprios. Desligar uma categoria tira ela do app na hora. Quais motoristas atendem cada categoria se define na ficha do motorista (aba Motoristas → Detalhes).</p>
+          <div class="scroll"><table><thead><tr><th>Categoria</th><th>Multiplicador</th><th>Valor mínimo (R$)</th><th>Ligada</th><th></th></tr></thead><tbody id="catTable"></tbody></table></div>
+          <h3 style="margin:22px 0 6px">Paradas na corrida</h3>
+          <p class="small" style="margin-top:0">Taxa por parada (até 2 paradas por corrida), somada ao valor que o passageiro vê antes de pedir.</p>
+          <form id="stopForm" class="form">
+            <label>Taxa por parada (R$)<input name="stop_fee" type="number" min="0" max="20" step="0.01"></label>
+            <div class="form-actions"><button class="btn primary" type="submit">Salvar taxa de parada</button></div>
+          </form>
           <h3 style="margin:22px 0 6px">Velo Coin (pontos do passageiro)</h3>
           <p class="small" style="margin-top:0">1 Velo Coin = R$ 0,01. Cada corrida concluída rende pontos; o passageiro usa os pontos para pagar parte das próximas corridas. O motorista recebe o valor dos pontos no acerto semanal.</p>
           <form id="coinForm" class="form">
@@ -686,7 +697,61 @@ where id = (select id from auth.users where email = 'SEU-EMAIL');</pre>
             <label>Uso máximo por corrida (% do valor)<input name="max" type="number" min="0" max="100" step="5"></label>
             <div class="form-actions"><button class="btn primary" type="submit">Salvar Velo Coin</button></div>
           </form>
-          <p class="small">A nova tarifa vale para os próximos pedidos. O Giro-Back novo vale para corridas finalizadas depois de salvar. Avise os motoristas com 7 dias de antecedência, como dizem os termos.</p>
+          <p class="small">A nova tarifa vale para os próximos pedidos. Avise os motoristas com 7 dias de antecedência, como dizem os termos. O Giro-Back está pausado no piloto (valores por km e por minuto zerados no servidor e oculto no app); os campos acima ficam para religar depois — antes do piloto eram R$ 0,10/km e R$ 0,00/min.</p>
+        </section>
+      </div>
+
+      <div id="v-seguranca" class="view hidden">
+        <section>
+          <h2><svg class="ic"><use href="#i-shield"/></svg>Zonas de risco</h2>
+          <p class="small" style="margin-top:-6px">Áreas de atenção cadastradas pela VELO. Quando o motorista entra numa zona durante a corrida, o passageiro é avisado e o evento fica registrado abaixo. Desativar tira a zona do app na hora, sem apagar o histórico.</p>
+          <form id="riskForm" class="form">
+            <input type="hidden" name="id">
+            <label class="wide">Nome da zona<input name="name" required maxlength="120" placeholder="Ex.: Trecho sem iluminação na BR"></label>
+            <label>Latitude<input name="lat" type="number" step="any" required placeholder="-5.19"></label>
+            <label>Longitude<input name="lng" type="number" step="any" required placeholder="-37.34"></label>
+            <label>Raio (metros)<input name="radius_m" type="number" min="50" max="5000" step="10" value="300"></label>
+            <label>Nível<select name="level"><option value="atencao">Atenção</option><option value="alto">Alto</option></select></label>
+            <div class="form-actions"><button class="btn primary" type="submit">Salvar zona</button><button class="btn" type="reset">Limpar</button></div>
+          </form>
+          <p class="small">Dica: no Google Maps, toque e segure no local para copiar latitude e longitude.</p>
+          <div class="scroll"><table><thead><tr><th>Zona</th><th>Nível</th><th>Raio</th><th>Local</th><th>Situação</th><th></th></tr></thead><tbody id="riskTable"></tbody></table></div>
+        </section>
+        <section>
+          <h2><svg class="ic"><use href="#i-gauge"/></svg>Eventos de segurança</h2>
+          <p class="small" style="margin-top:-6px">Entradas em zona de risco e alertas de velocidade (acima de 80 km/h) registrados durante as corridas, do mais recente para o mais antigo.</p>
+          <div class="scroll"><table><thead><tr><th>Quando</th><th>Evento</th><th>Corrida</th><th>Detalhe</th></tr></thead><tbody id="safetyTable"></tbody></table></div>
+        </section>
+        <section>
+          <h2><svg class="ic"><use href="#i-camera"/></svg>Gravações de áudio das corridas</h2>
+          <p class="small" style="margin-top:-6px">Registro de quando uma gravação de segurança começou e terminou. O arquivo fica no aparelho de quem gravou — aqui você só confirma que a gravação existe, para pedir ao motorista ou passageiro se precisar.</p>
+          <div class="scroll"><table><thead><tr><th>Começou</th><th>Quem gravou</th><th>Corrida</th><th>Duração</th><th>Situação</th></tr></thead><tbody id="audioTable"></tbody></table></div>
+        </section>
+        <section>
+          <h2><svg class="ic"><use href="#i-route"/></svg>Áreas bloqueadas e checklist da moto</h2>
+          <p class="small" style="margin-top:-6px">Áreas onde cada motorista escolheu não receber corridas e quem já confirmou capacete, calça e sapato/bota hoje. É só leitura: quem cadastra e remove é o próprio motorista, no app.</p>
+          <div id="blockedAreasBox"></div>
+          <div id="motoCheckBox" style="margin-top:14px"></div>
+        </section>
+      </div>
+
+      <div id="v-calotes" class="view hidden">
+        <section>
+          <h2><svg class="ic"><use href="#i-money"/></svg>Calotes e Velo Coin</h2>
+          <p class="small" style="margin-top:-6px">Quando o passageiro não paga (dinheiro, Pix ou cartão na maquininha), o motorista marca "Não pagou" no app. O valor é cobrado do saldo Velo Coin do passageiro; o que faltar vira pendência e ele não pede nova corrida até regularizar. O motorista recebe a parte coberta no acerto semanal. Se o passageiro contestar, a equipe decide aqui.</p>
+          <div class="kpis" id="unpaidKpis" style="margin-bottom:16px"></div>
+          <div class="scroll"><table><thead><tr><th>Quando</th><th>Passageiro</th><th>Motorista</th><th>Corrida</th><th>Valor</th><th>Coberto pelo Coin</th><th>Recuperado</th><th>Situação</th><th>Ação</th></tr></thead><tbody id="unpaidTable"></tbody></table></div>
+        </section>
+        <section>
+          <h2><svg class="ic"><use href="#i-wallet"/></svg>Registrar pagamento de pendência</h2>
+          <p class="small" style="margin-top:-6px">Use quando o passageiro pagar a pendência por Pix para a VELO, ou para um ajuste manual de saldo. O valor entra no saldo Velo Coin dele e libera novas corridas quando a pendência zerar.</p>
+          <form id="coinPayForm" class="form">
+            <label>Passageiro<select name="user" id="coinPayUser" required></select></label>
+            <label>Tipo<select name="kind"><option value="debt_payment">Pagamento da pendência</option><option value="admin">Ajuste da equipe</option></select></label>
+            <label>Valor (R$)<input name="amount" type="number" step="0.01" required placeholder="Ex.: 12.50"></label>
+            <label class="wide">Observação<input name="note" maxlength="300" placeholder="Ex.: Pix recebido em 15/12"></label>
+            <div class="form-actions"><button class="btn primary" type="submit">Registrar</button></div>
+          </form>
         </section>
       </div>
     </main>
@@ -731,10 +796,14 @@ const RIDE_COLOR = { requested: 'var(--amber)', accepted: 'var(--blue)', arrivin
 const LEVEL = { bronze: 'Bronze', prata: 'Prata', ouro: 'Ouro', diamante: 'Diamante' };
 const CAT = { oficina: 'Oficina', lava_jato: 'Lava-jato', locadora: 'Locadora', loja: 'Loja', alimentacao: 'Alimentação', outro: 'Outro' };
 const SUB = { active: 'Ativo', suspended: 'Suspenso', cancelled: 'Cancelado', finished: 'Quitado' };
-const VIEWS = ['geral', 'mapa', 'atendimento', 'sugestoes', 'alertas', 'fotos', 'selfies', 'motoristas', 'corridas', 'passageiros', 'acerto', 'carry', 'dinamica', 'tarifa'];
+const PAY = { pix: ['Pix', 't-on'], cash: ['Dinheiro', 't-muted'], card: ['Cartão (maquininha)', 't-violet'] };
+const payTag = (m) => { const [l, t] = PAY[m] || [m || '—', 't-muted']; return `<span class="tag ${t}">${esc(l)}</span>`; };
+const VIEWS = ['geral', 'mapa', 'atendimento', 'sugestoes', 'alertas', 'seguranca', 'fotos', 'selfies', 'motoristas', 'corridas', 'passageiros', 'acerto', 'calotes', 'carry', 'dinamica', 'tarifa'];
 const GOAL = 50;
 
 let drivers = [], rides = [], pax = [], alerts = [], levels = {}, partners = [], plans = [], subs = [], statements = [], fare = null;
+let bizMap = {}, drvCats = {}, catNames = {}, cardMap = null, unpaid = [], coinBal = {};
+let sql39Missing = false, sql40State = 'unknown'; /* 'ok' | 'missing' | 'unknown' */
 let docsByDriver = {};
 let allRides = [];
 let rides7d = []; /* base do gráfico de 7 dias e do mix de status: corridas criadas nos últimos 7 dias, sem o limite de 100 da lista */
@@ -802,7 +871,7 @@ async function loadDriversSafe() {
 async function loadAll() {
   $('refresh').classList.add('spin');
   const weekAgo = new Date(); weekAgo.setDate(weekAgo.getDate() - 7);
-  const [d, cnhs, r, p, f, a, lv, pa, pl, su, st, dd, w7] = await Promise.all([
+  const [d, cnhs, r, p, f, a, lv, pa, pl, su, st, dd, w7, bz, dc, rc, cq, uq, lq] = await Promise.all([
     loadDriversSafe(),
     sb.rpc('admin_driver_cnh'),
     sb.from('rides').select('*, passenger:profiles!rides_passenger_id_fkey(full_name), driver:drivers!rides_driver_id_fkey(profile:profiles!drivers_id_fkey(full_name))').order('created_at', { ascending: false }).limit(100),
@@ -816,11 +885,30 @@ async function loadAll() {
     sb.from('weekly_statements').select('*').eq('week_start', $('weekSel').value),
     sb.from('driver_documents').select('driver_id, doc_type, status, expires_at'),
     /* base do gráfico de 7 dias e do mix: só 4 colunas, sem joins — leve o bastante para rodar a cada 20 s */
-    sb.from('rides').select('status, completed_at, fare_cents, is_test').gte('created_at', weekAgo.toISOString()).order('created_at', { ascending: false }).limit(5000)
+    sb.from('rides').select('status, completed_at, fare_cents, is_test').gte('created_at', weekAgo.toISOString()).order('created_at', { ascending: false }).limit(5000),
+    /* Pacote 37/40: PF/MEI, categorias por motorista e nomes das categorias (erro = SQL ainda nao aplicado) */
+    sb.rpc('admin_driver_business'),
+    sb.rpc('admin_driver_categories'),
+    sb.from('ride_categories').select('code, name, description, multiplier, min_fare_cents, active, sort').order('sort'),
+    /* Pacote 40 / SQL Velo 39: quem aceita cartao na maquininha */
+    sb.from('drivers').select('id, pref_accept_card'),
+    /* calotes (Velo 13) e saldo Velo Coin dos passageiros (extrato) */
+    sb.from('unpaid_reports').select('*').order('created_at', { ascending: false }).limit(200),
+    sb.from('velo_cash_ledger').select('user_id, amount_cents').limit(10000)
   ]);
   const err = d.error || r.error || p.error;
   if (err) toast('Erro ao carregar: ' + err.message);
-  $('setupWarn').classList.toggle('hidden', !(a.error || lv.error || pa.error || r.data?.[0]?.giroback_cents === undefined && r.data?.length));
+  bizMap = Object.fromEntries((bz.data || []).map((x) => [x.driver_id, x]));
+  drvCats = Object.fromEntries((dc.data || []).map((x) => [x.driver_id, x.categories || []]));
+  catNames = Object.fromEntries((rc.data || []).map((x) => [x.code, x.name]));
+  categories = rc.data || [];
+  sql39Missing = Boolean(cq.error);
+  cardMap = cq.error ? null : Object.fromEntries((cq.data || []).map((x) => [x.id, Boolean(x.pref_accept_card)]));
+  unpaid = uq.data || [];
+  coinBal = {};
+  (lq.data || []).forEach((x) => { coinBal[x.user_id] = (coinBal[x.user_id] || 0) + x.amount_cents; });
+  checkSql40();
+  renderSetupWarn();
   drivers = d.data || [];
   if (!cnhs.error) { const m = Object.fromEntries((cnhs.data || []).map((x) => [x.driver_id, x.cnh_number])); drivers.forEach((x) => { if (m[x.id] !== undefined) x.cnh_number = m[x.id]; }); }
   allRides = r.data || []; rides = allRides.filter((x) => !x.is_test); pax = p.data || []; fare = f.data || null;
@@ -833,7 +921,7 @@ async function loadAll() {
   (dd?.data || []).forEach((x) => { (docsByDriver[x.driver_id] ||= []).push(x); });
   notifyNewAlerts();
   renderKpis(); renderPending(); renderAlerts(); renderDrivers(); renderRides(); renderPax();
-  renderStatements(); renderPartners(); renderPlans(); renderSubs(); renderFare();
+  renderStatements(); renderPartners(); renderPlans(); renderSubs(); renderFare(); renderCalotes(); fillStopFee();
   loadSurge();
   loadSelfies();
   loadSupport();
@@ -871,7 +959,7 @@ function renderKpis() {
   const openAlerts = alerts.filter((x) => x.status === 'open').length;
   const fat = done.reduce((s, x) => s + x.fare_cents, 0);
   const com = done.reduce((s, x) => s + x.commission_cents, 0);
-  const gb = done.reduce((s, x) => s + (x.giroback_cents || 0), 0);
+  const coinToday = done.reduce((s, x) => s + (x.coin_used_cents || 0), 0);
   const pct = Math.min(1, approved / GOAL), C = 2 * Math.PI * 54;
   $('pendCount').textContent = pending; $('pendCount').classList.toggle('hidden', !pending);
 
@@ -895,7 +983,7 @@ function renderKpis() {
       <div class="small">${done.length ? 'Ticket médio ' + brl(Math.round(fat / done.length)) : 'Nenhuma corrida concluída hoje ainda'}</div>
       <div class="split">
         <div><small>Comissão VELO</small><b>${brl(com)}</b></div>
-        <div><small>Giro-Back</small><b>${brl(gb)}</b></div>
+        <div><small>Velo Coin usado hoje</small><b>${brl(coinToday)}</b></div>
         <div><small>Passageiros</small><b>${pax.length}</b></div>
       </div>
     </div>
@@ -932,7 +1020,9 @@ function renderKpis() {
   $('mixLegend').innerHTML = `<span>base: últimos 7 dias · ${rides7d.length} corridas</span>`;
 
   /* KPIs da aba motoristas */
-  const k = [['Aprovados', approved + ' / ' + GOAL, 'tone-g', 'check'], ['Aguardando', pending, 'tone-a', 'clock'], ['Bloqueados', blocked, 'tone-r', 'shield'], ['Online agora', online, 'tone-b', 'radio']];
+  const withCard = cardMap ? drivers.filter((x) => x.status === 'approved' && cardMap[x.id]).length : null;
+  const k = [['Aprovados', approved + ' / ' + GOAL, 'tone-g', 'check'], ['Aguardando', pending, 'tone-a', 'clock'], ['Bloqueados', blocked, 'tone-r', 'shield'], ['Online agora', online, 'tone-b', 'radio'],
+    ['Com maquininha', withCard === null ? '—' : withCard, 'tone-v', 'money']];
   $('drvKpis').innerHTML = k.map(([l, v, t, i]) => `<div class="kpi" style="display:flex;gap:12px;align-items:center"><span class="ib ${t}" style="width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center">${ic(i)}</span><div><div class="l">${l}</div><div class="num" style="margin-top:2px">${esc(v)}</div></div></div>`).join('');
 }
 
@@ -980,10 +1070,15 @@ function renderDrivers() {
     (!q || [dv.profile?.full_name, dv.profile?.phone, one(dv.vehicles)?.plate].join(' ').toLowerCase().includes(q)));
   $('drvTable').innerHTML = list.length ? list.map((dv) => {
     const lv = levels[dv.id];
+    const biz = bizMap[dv.id];
+    const tags = [dv.is_online ? '<span class="tag t-on">online</span>' : '',
+      biz ? `<span class="tag ${biz.person_type === 'mei' ? 't-violet' : 't-muted'}">${biz.person_type === 'mei' ? 'MEI' : 'PF'}</span>` : '',
+      cardMap && cardMap[dv.id] ? '<span class="tag t-violet">maquininha</span>' : ''].filter(Boolean).join(' ');
+    const cats = (drvCats[dv.id] || []).map((c) => catNames[c] || c).join(' · ');
     return `<tr>
-    <td>${person(dv.profile?.full_name, dv.is_online ? '<span class="tag t-on" style="margin-top:2px">online</span>' : '')}</td>
+    <td>${person(dv.profile?.full_name, tags ? `<span style="display:inline-flex;gap:4px;flex-wrap:wrap;margin-top:2px">${tags}</span>` : '')}</td>
     <td class="mono">${esc(dv.profile?.phone || '—')}</td><td class="mono">${esc(dv.cnh_number || '—')}</td>
-    <td>${dv.cnh_has_ear ? '<span class="tag t-approved">Sim</span>' : '<span class="tag t-blocked">Não</span>'}</td><td>${vehicle(dv)}</td>
+    <td>${dv.cnh_has_ear ? '<span class="tag t-approved">Sim</span>' : '<span class="tag t-blocked">Não</span>'}</td><td>${vehicle(dv)}${cats ? `<div class="small" style="margin-top:3px">${esc(cats)}</div>` : ''}</td>
     <td><span class="tag t-${esc(dv.status)}">${STATUS[dv.status] || esc(dv.status)}</span>${docFlag(dv.id)}</td>
     <td>${lv ? `<span class="tag lv-${esc(lv.level)}">${LEVEL[lv.level] || esc(lv.level)}</span><div class="small">${lv.rides} corridas · ${Number(lv.km).toFixed(0)} km</div>` : '—'}</td>
     <td>${dv.rating_count ? '★ ' + Number(dv.rating_avg).toFixed(2) + ' <span class="small">(' + dv.rating_count + ')</span>' : '—'}</td>
@@ -992,21 +1087,31 @@ function renderDrivers() {
 }
 
 function renderRides() {
-  $('rideTable').innerHTML = allRides.length ? allRides.map((x) => `<tr${x.is_test ? ' style="opacity:.55"' : ''}>
+  const q = ($('rideSearch')?.value || '').trim().toLowerCase();
+  const list = allRides.filter((x) => !q || [x.verification_code, x.passenger?.full_name, x.driver?.profile?.full_name,
+    x.origin_address, x.dest_address, catNames[x.category] || x.category, (PAY[x.payment_method] || [])[0]]
+    .join(' ').toLowerCase().includes(q));
+  $('rideTable').innerHTML = list.length ? list.map((x) => `<tr${x.is_test ? ' style="opacity:.55"' : ''}>
     <td>${dt(x.created_at)}</td><td><span class="tag ${RIDE_TAG[x.status] || 't-muted'}">${RIDE[x.status] || esc(x.status)}</span></td>
     <td>${esc(x.passenger?.full_name || '—')}</td><td>${esc(x.driver?.profile?.full_name || '—')}</td>
+    <td>${esc(catNames[x.category] || x.category || '—')}</td>
     <td>${short(x.origin_address)} <span class="small">→</span> ${short(x.dest_address)}</td><td>${Number(x.distance_km).toFixed(1)}</td>
     <td><b>${brl(x.fare_cents)}</b></td><td>${brl(x.commission_cents)}</td>
-    <td>${x.giroback_cents ? brl(x.giroback_cents) + `<div class="small">${Number(x.meter_km || 0).toFixed(1)} km</div>` : '—'}</td>
-    <td><span class="tag ${x.payment_method === 'pix' ? 't-on' : 't-muted'}">${x.payment_method === 'pix' ? 'Pix' : 'Dinheiro'}</span></td>
+    <td>${x.coin_used_cents ? brl(x.coin_used_cents) : '—'}</td>
+    <td>${payTag(x.payment_method)}</td>
+    <td class="mono">${esc(x.verification_code || '—')}</td>
     <td>${x.is_test === undefined ? '' : `<button class="btn" data-ride-test="${esc(x.id)}" data-val="${x.is_test ? '0' : '1'}">${x.is_test ? 'Teste · contar' : 'Marcar teste'}</button>`}</td></tr>`).join('')
-    : emptyRow(11, 'Nenhuma corrida ainda.', 'route');
+    : emptyRow(13, q ? 'Nenhuma corrida com essa busca.' : 'Nenhuma corrida ainda.', 'route');
 }
 
 function renderPax() {
   const count = {}; rides.forEach((x) => { count[x.passenger_id] = (count[x.passenger_id] || 0) + 1; });
-  $('paxTable').innerHTML = pax.length ? pax.map((p) => `<tr><td>${person(p.full_name)}</td><td class="mono">${esc(p.phone || '—')}</td><td>${dt(p.created_at)}</td><td><b>${count[p.id] || 0}</b></td></tr>`).join('')
-    : emptyRow(4, 'Nenhum passageiro ainda.', 'users');
+  $('paxTable').innerHTML = pax.length ? pax.map((p) => {
+    const bal = coinBal[p.id] || 0;
+    return `<tr><td>${person(p.full_name)}</td><td class="mono">${esc(p.phone || '—')}</td><td>${dt(p.created_at)}</td><td><b>${count[p.id] || 0}</b></td>
+    <td>${bal < 0 ? `<b style="color:var(--red)">${brl(bal)}</b><div class="small">pendência</div>` : brl(bal)}</td></tr>`;
+  }).join('')
+    : emptyRow(5, 'Nenhum passageiro ainda.', 'users');
 }
 
 /* ---------------- acerto semanal ---------------- */
@@ -1016,6 +1121,7 @@ function renderStatements() {
   const k = [
     ['Motoristas no acerto', statements.length],
     ['Comissão da semana', brl(statements.reduce((a, s) => a + s.commission_cents, 0))],
+    ['Créditos (Coin + calote)', brl(statements.reduce((a, s) => a + (s.adjustments_cents || 0), 0))],
     ['Giro-Back da semana', brl(statements.reduce((a, s) => a + s.giroback_cents, 0))],
     ['Velo Carry descontado', brl(statements.reduce((a, s) => a + s.carry_cents, 0))],
     ['VELO paga aos motoristas', brl(pay)],
@@ -1027,12 +1133,12 @@ function renderStatements() {
     .slice().sort((a, b) => driverName(a.driver_id).localeCompare(driverName(b.driver_id)))
     .map((s) => `<tr>
       <td>${person(driverName(s.driver_id))}</td><td>${s.rides_count}</td><td>${brl(s.gross_cents)}</td>
-      <td>${brl(s.commission_cents)}</td><td>${brl(s.giroback_cents)}</td>
+      <td>${brl(s.commission_cents)}</td><td>${brl(s.adjustments_cents || 0)}</td><td>${brl(s.giroback_cents)}</td>
       <td>${brl(s.carry_cents)}<div class="small">teto ${brl(s.carry_cap_cents)}</div></td>
       <td><b style="color:${s.balance_cents >= 0 ? 'var(--green)' : 'var(--amber)'}">${brl(Math.abs(s.balance_cents))}</b><div class="small">${s.balance_cents > 0 ? 'VELO paga' : s.balance_cents < 0 ? 'Motorista paga' : 'Zerado'}</div></td>
       <td>${s.status === 'settled' ? '<span class="tag t-approved">Acertado</span>' : '<span class="tag t-pending">Em aberto</span>'}</td>
       <td>${s.status === 'open' ? `<button class="btn" data-settle="${esc(s.id)}">Marcar como acertado</button>` : dt(s.settled_at)}</td></tr>`).join('')
-    : emptyRow(9, 'Semana ainda não fechada. Clique em "Fechar esta semana".', 'wallet');
+    : emptyRow(10, 'Semana ainda não fechada. Clique em "Fechar esta semana".', 'wallet');
 }
 
 /* ---------------- Velo Carry ---------------- */
@@ -1172,6 +1278,7 @@ async function openDocs(driverId) {
       ${info('Validade do CRLV', crlv?.expires_at ? esc(crlv.expires_at.split('-').reverse().join('/')) + ' ' + expiryTag(crlv.expires_at) : '—')}
       ${info('Nota', dv?.rating_count ? '★ ' + Number(dv.rating_avg).toFixed(2) + ` (${dv.rating_count})` : '—')}
       ${info('Cadastro como', biz ? (biz.person_type === 'mei' ? `MEI · ${esc(fmtCnpj(biz.cnpj))}<div class="small">${esc(biz.business_name || '')}</div>` : 'Pessoa Física') : '—')}
+      ${info('Cartão na maquininha', cardMap === null ? '—' : cardMap[driverId] ? 'Aceita' : 'Não aceita')}
     </div>
     ${allCats.length ? `<h4 style="margin:6px 0">Categorias que atende</h4>
     <div id="catBox" style="display:flex;gap:10px 16px;flex-wrap:wrap;margin-bottom:8px">
@@ -1401,11 +1508,19 @@ async function loadSelfies() {
   const pend = list.filter((x) => x.status === 'pending').length;
   $('selfieCount').textContent = pend; $('selfieCount').classList.toggle('hidden', !pend);
   if (!list.length) { $('selfieList').innerHTML = '<p class="small">Nenhuma selfie neste dia.</p>'; return; }
+  const att = {};
+  if (list.length) {
+    const aq = await sb.from('driver_daily_checks').select('id, attempts').in('id', list.map((x) => x.id));
+    if (!aq.error) (aq.data || []).forEach((r) => { att[r.id] = r.attempts; });
+  }
   const sign = async (path) => (path ? (await sb.storage.from('driver-docs').createSignedUrl(path, 600)).data?.signedUrl : null);
   const rows = await Promise.all(list.map(async (x) => {
     const [today, prof] = await Promise.all([sign(x.file_path), sign(x.profile_selfie)]);
     const img = (u, lb) => u ? `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="${lb}" style="width:110px;height:110px;object-fit:cover;border-radius:10px"></a><div class="small" style="text-align:center">${lb}</div>` : `<div class="small" style="width:110px">${lb}: sem foto</div>`;
-    const tag = x.status === 'approved' ? '<span class="tag t-approved">Aprovada</span>' : x.status === 'rejected' ? '<span class="tag t-blocked">Recusada</span>' : '<span class="tag t-pending">Para conferir</span>';
+    const tries = att[x.id];
+    const blocked = x.status === 'rejected' && tries >= 3;
+    const tag = (x.status === 'approved' ? '<span class="tag t-approved">Aprovada</span>' : x.status === 'rejected' ? '<span class="tag t-blocked">Recusada</span>' : '<span class="tag t-pending">Para conferir</span>')
+      + (tries ? ` <span class="tag ${blocked ? 't-blocked' : 't-muted'}">tentativa ${tries} de 3${blocked ? ' · bloqueado hoje' : ''}</span>` : '');
     return `<div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;padding:12px 0;border-top:1px solid var(--line,#eee)">
       <div>${img(today, 'Hoje')}</div><div>${img(prof, 'Cadastro')}</div>
       <div style="flex:1;min-width:180px"><b>${esc(x.driver_name || 'Motorista')}</b> ${tag}<div class="small">Enviada ${dt(x.created_at)}</div>${x.note ? `<div class="small">Motivo: ${esc(x.note)}</div>` : ''}
@@ -1478,7 +1593,7 @@ async function loadSupport() {
   supThreads = data || [];
   const unread = supThreads.reduce((a, t) => a + (t.unread_agent || 0), 0);
   $('supCount').textContent = unread; $('supCount').classList.toggle('hidden', !unread);
-  $('supList').innerHTML = supThreads.length ? supThreads.map((t) => `<div data-sup="${esc(t.id)}" style="padding:10px 12px;border-bottom:1px solid var(--line,#eee);cursor:pointer;${t.id === supCurrent ? 'background:var(--hover,rgba(0,205,149,.08))' : ''}">
+  $('supList').innerHTML = supThreads.length ? supThreads.map((t) => `<div data-sup="${esc(t.id)}" style="padding:10px 12px;border-bottom:1px solid var(--line,#eee);cursor:pointer;${t.id === supCurrent ? 'background:var(--hover,rgba(23,211,134,.08))' : ''}">
       <div style="display:flex;justify-content:space-between;gap:6px"><b>${esc(t.name || 'Usuário')}</b>${t.unread_agent ? `<span class="tag t-pending">${t.unread_agent}</span>` : ''}</div>
       <div class="small">${t.role === 'driver' ? 'Motorista' : 'Passageiro'} · ${esc(t.phone || '')} · ${dt(t.last_message_at)}${t.status === 'closed' ? ' · encerrada' : ''}</div>
       <div class="small" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(t.last_preview || '')}</div></div>`).join('')
@@ -1493,7 +1608,7 @@ async function openSupport(id, silent) {
   if (error) { if (!silent) toast('Erro: ' + error.message); return; }
   const box = $('supMsgs');
   const atEnd = box.scrollTop + box.clientHeight >= box.scrollHeight - 20;
-  box.innerHTML = (data || []).map((m) => `<div style="max-width:80%;align-self:${m.from_agent ? 'flex-end' : 'flex-start'};background:${m.from_agent ? 'var(--green,#00CD95)' : 'var(--card2,rgba(127,127,127,.12))'};color:${m.from_agent ? '#06281f' : 'inherit'};padding:8px 12px;border-radius:14px">
+  box.innerHTML = (data || []).map((m) => `<div style="max-width:80%;align-self:${m.from_agent ? 'flex-end' : 'flex-start'};background:${m.from_agent ? 'var(--green,#17D386)' : 'var(--card2,rgba(127,127,127,.12))'};color:${m.from_agent ? '#06281f' : 'inherit'};padding:8px 12px;border-radius:14px">
       ${m.from_agent ? `<div class="small" style="font-weight:600">${esc(m.agent_name || 'Equipe')}</div>` : ''}${esc(m.body).replace(/\n/g, '<br>')}<div class="small" style="text-align:right;opacity:.7">${dt(m.created_at)}</div></div>`).join('');
   if (!silent || atEnd) box.scrollTop = box.scrollHeight;
   if (!silent) loadSupport();
@@ -1648,7 +1763,7 @@ async function refreshLiveMap() {
     const v = one(d.vehicles);
     const inRide = busy.has(d.id);
     const label = `${d.profile?.full_name || 'Motorista'}${v ? ' · ' + v.model + ' ' + v.plate : ''}`;
-    const m = new maplibregl.Marker({ element: pin(inRide ? '#F5A524' : '#00CD95', label) })
+    const m = new maplibregl.Marker({ element: pin(inRide ? '#F5A524' : '#17D386', label) })
       .setLngLat([d.lng, d.lat])
       .setPopup(new maplibregl.Popup({ offset: 12 }).setHTML(`<b>${esc(label)}</b><br>${inRide ? 'Em corrida' : 'Livre'} · posição ${dt(d.location_updated_at)}`))
       .addTo(liveMap);
@@ -1678,7 +1793,7 @@ async function refreshLiveMap() {
   });
   const mapIssues = (rr.data || []).filter((x) => x.kind === 'mapa' && x.active);
   $('mapIssues').innerHTML = mapIssues.length ? '<h4 style="margin:14px 0 6px">Problemas no mapa avisados pelos motoristas</h4>' + mapIssues.map((x) => `<div class="small" style="padding:6px 0;border-top:1px solid var(--line,#eee)"><b>${esc(x.reporter || 'Motorista')}</b> · ${dt(x.created_at)} · <a href="https://www.openstreetmap.org/?mlat=${x.lat}&mlon=${x.lng}#map=18/${x.lat}/${x.lng}" target="_blank" rel="noopener">ver no mapa</a>${x.note ? ' · ' + esc(x.note) : ''}</div>`).join('') : '';
-  $('mapStats').innerHTML = `<span><b style="color:#E5394A">◆</b> Avisos na rua: <b>${activeRR.filter((x) => x.kind !== 'mapa').length}</b></span><span><b style="color:#00CD95">●</b> Livres: <b>${online.length - busy.size}</b></span>
+  $('mapStats').innerHTML = `<span><b style="color:#E5394A">◆</b> Avisos na rua: <b>${activeRR.filter((x) => x.kind !== 'mapa').length}</b></span><span><b style="color:#17D386">●</b> Livres: <b>${online.length - busy.size}</b></span>
     <span><b style="color:#F5A524">●</b> Em corrida: <b>${busy.size}</b></span>
     <span><b style="color:#3B82F6">●</b> Esperando motorista: <b>${waiting.length}</b></span>
     <span>Atualizado ${new Date().toLocaleTimeString('pt-BR')}</span>`;
@@ -1699,6 +1814,253 @@ async function openLiveMap() {
   liveTimer = setInterval(() => { if (view === 'mapa' && !document.hidden) refreshLiveMap(); }, 20000);
 }
 
+
+/* ---------------- aviso de SQL pendente (Pacotes 37-42) ---------------- */
+let categories = [];
+async function checkSql40() {
+  if (sql40State === 'ok') return; /* se estiver faltando, confere de novo a cada atualização: o aviso some sozinho depois de rodar o SQL */
+  /* my_blocked_areas so existe depois do SQL Velo 40; para o admin devolve lista vazia */
+  const { error } = await sb.rpc('my_blocked_areas');
+  sql40State = error ? 'missing' : 'ok';
+  renderSetupWarn();
+}
+function renderSetupWarn() {
+  const missing = [];
+  if (fare && fare.coin_max_pct === undefined) missing.push('Velo 37 - Foto, Velo Coin, PF-MEI e categorias');
+  if (sql39Missing) missing.push('Velo 39 - Cartao na maquininha e dados do motorista');
+  if (sql40State === 'missing') missing.push('Velo 40 - Areas bloqueadas, checklist da moto e selfie');
+  $('setupWarn').classList.toggle('hidden', !missing.length);
+  if (missing.length) {
+    $('setupWarnText').innerHTML = 'Parte do pacote atual ainda não está no servidor, então algumas telas ficam vazias ou sem os dados novos. '
+      + 'No Supabase (projeto VeloDriver → SQL Editor), rode nesta ordem: '
+      + missing.map((m) => `<b>${esc(m)}</b>`).join(', ') + '.';
+  }
+}
+
+/* ---------------- categorias e taxa de parada (Tarifa) ---------------- */
+function renderCategories() {
+  const tb = $('catTable');
+  if (!tb) return;
+  if (document.activeElement?.closest('#catTable')) return; /* nao apaga o que esta sendo digitado */
+  tb.innerHTML = categories.length ? categories.map((c) => `<tr data-cat="${esc(c.code)}">
+      <td><b>${esc(c.name)}</b><div class="small">${esc(c.description || '')}</div></td>
+      <td><input data-mult type="number" min="0.3" max="5" step="0.05" value="${Number(c.multiplier)}" style="width:110px" aria-label="Multiplicador de ${esc(c.name)}"></td>
+      <td><input data-min type="number" min="0" step="0.01" value="${(c.min_fare_cents / 100).toFixed(2)}" style="width:110px" aria-label="Valor mínimo de ${esc(c.name)}"></td>
+      <td><input data-active type="checkbox" ${c.active ? 'checked' : ''} style="width:18px;height:18px" aria-label="Categoria ${esc(c.name)} ligada"></td>
+      <td><button class="btn" data-cat-save="${esc(c.code)}" type="button">Salvar</button></td></tr>`).join('')
+    : emptyRow(5, 'Categorias não carregaram. Rode no Supabase o SQL "Velo 37 - Foto, Velo Coin, PF-MEI e categorias".', 'sliders');
+}
+function fillStopFee() {
+  const f = $('stopForm');
+  if (!f || !fare || document.activeElement?.form === f) return;
+  f.stop_fee.value = fare.stop_fee_cents === undefined ? '' : (fare.stop_fee_cents / 100).toFixed(2);
+}
+$('stopForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const cents = Math.round(Number(e.target.stop_fee.value || 0) * 100);
+  const { error } = await sb.rpc('admin_set_stop_fee', { p_cents: cents });
+  if (error) return toast('Erro: ' + error.message);
+  document.activeElement?.blur();
+  toast('Taxa de parada salva. Vale para os próximos pedidos.');
+  loadAll();
+});
+
+/* ---------------- calotes e Velo Coin ---------------- */
+const UNPAID_ST = { open: ['Aberto', 't-pending'], disputed: ['Contestado', 't-blocked'], confirmed: ['Confirmado', 't-approved'], rejected: ['Cancelado', 't-muted'] };
+const paxName = (id) => pax.find((p) => p.id === id)?.full_name || 'Passageiro';
+function renderCalotes() {
+  const open = unpaid.filter((u) => u.status === 'open' || u.status === 'disputed');
+  const badge = $('unpaidCount');
+  if (badge) { badge.textContent = open.length; badge.classList.toggle('hidden', !open.length); }
+  const sel = $('coinPayUser');
+  if (sel && document.activeElement !== sel) {
+    const cur = sel.value;
+    sel.innerHTML = pax.map((p) => {
+      const bal = coinBal[p.id] || 0;
+      return `<option value="${esc(p.id)}">${esc(p.full_name || 'Passageiro')}${bal < 0 ? ' · pendência ' + brl(-bal) : ''}</option>`;
+    }).join('') || '<option value="">Nenhum passageiro ainda</option>';
+    if (cur) sel.value = cur;
+  }
+  const kpis = $('unpaidKpis');
+  if (!kpis) return;
+  const k = [
+    ['Calotes abertos', unpaid.filter((u) => u.status === 'open').length],
+    ['Contestados', unpaid.filter((u) => u.status === 'disputed').length],
+    ['Valor em aberto', brl(open.reduce((a, u) => a + u.fare_cents - (u.recovered_cents || 0), 0))],
+    ['Já recuperado', brl(unpaid.reduce((a, u) => a + (u.recovered_cents || 0), 0))],
+  ];
+  kpis.innerHTML = k.map(([l, v]) => `<div class="kpi"><div class="l">${esc(l)}</div><div class="num">${esc(v)}</div></div>`).join('');
+  $('unpaidTable').innerHTML = unpaid.length ? unpaid.map((u) => {
+    const ride = allRides.find((x) => x.id === u.ride_id);
+    const [lb, tg] = UNPAID_ST[u.status] || [u.status, 't-muted'];
+    const decidable = u.status === 'open' || u.status === 'disputed';
+    return `<tr${u.status === 'disputed' ? ' class="hot"' : ''}>
+      <td>${dt(u.created_at)}</td>
+      <td>${person(paxName(u.passenger_id), coinBal[u.passenger_id] < 0 ? 'saldo ' + brl(coinBal[u.passenger_id]) : '')}</td>
+      <td>${esc(driverName(u.driver_id))}</td>
+      <td>${ride ? `${short(ride.origin_address)} <span class="small">→</span> ${short(ride.dest_address)}<div class="small">${payTag(ride.payment_method)}${ride.verification_code ? ' · código ' + esc(ride.verification_code) : ''}</div>` : '<span class="small">corrida fora das últimas 100</span>'}</td>
+      <td><b>${brl(u.fare_cents)}</b></td>
+      <td>${brl(u.covered_cents || 0)}${u.waived_commission_cents ? `<div class="small">comissão dispensada ${brl(u.waived_commission_cents)}</div>` : ''}</td>
+      <td>${u.recovered_cents ? brl(u.recovered_cents) + `<div class="small">${dt(u.recovered_at)}</div>` : '—'}</td>
+      <td><span class="tag ${tg}">${lb}</span>${u.dispute_text ? `<div class="small" style="max-width:260px;white-space:normal">“${esc(u.dispute_text)}”</div>` : ''}${u.admin_note ? `<div class="small">${esc(u.admin_note)}</div>` : ''}</td>
+      <td>${decidable ? `<div class="row-actions"><button class="btn ok" data-unpaid-ok="${esc(u.id)}">Confirmar</button><button class="btn bad" data-unpaid-no="${esc(u.id)}">Cancelar</button></div>` : dt(u.resolved_at)}</td></tr>`;
+  }).join('') : emptyRow(9, 'Nenhum calote registrado. Quando um motorista marcar "Não pagou", aparece aqui.', 'money');
+}
+$('coinPayForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = e.target;
+  const amount = Math.round(Number(f.amount.value || 0) * 100);
+  if (!f.user.value) return toast('Escolha o passageiro.');
+  if (!amount) return toast('Informe o valor.');
+  if (f.kind.value === 'debt_payment' && amount < 0) return toast('Pagamento de pendência é valor positivo.');
+  if (!confirm(`Registrar ${brl(amount)} para ${paxName(f.user.value)}?`)) return;
+  const { error } = await sb.rpc('admin_add_velo_cash', {
+    p_user: f.user.value, p_amount: amount, p_kind: f.kind.value, p_note: f.note.value.trim() || null,
+  });
+  if (error) return toast('Erro: ' + error.message);
+  toast('Registrado no saldo Velo Coin do passageiro.');
+  f.amount.value = ''; f.note.value = '';
+  loadAll();
+});
+
+/* ---------------- segurança: zonas de risco, eventos, áudio ---------------- */
+let riskZones = [];
+async function loadSeguranca() {
+  const [zq, eq, aq] = await Promise.all([
+    sb.from('risk_zones').select('*').order('created_at', { ascending: false }),
+    sb.from('safety_events').select('*').order('created_at', { ascending: false }).limit(50),
+    sb.from('ride_audio').select('*').order('started_at', { ascending: false }).limit(50),
+  ]);
+  riskZones = zq.data || [];
+  $('riskTable').innerHTML = zq.error
+    ? `<tr><td colspan="6" class="small">Rode no Supabase o SQL "Velo 34 - Alerta de velocidade e zonas de risco". (${esc(zq.error.message)})</td></tr>`
+    : riskZones.length ? riskZones.map((z) => `<tr${z.active ? '' : ' style="opacity:.55"'}>
+        <td><b>${esc(z.name)}</b></td>
+        <td><span class="tag ${z.level === 'alto' ? 't-blocked' : 't-pending'}">${z.level === 'alto' ? 'Alto' : 'Atenção'}</span></td>
+        <td>${z.radius_m} m</td>
+        <td><a target="_blank" rel="noopener" href="https://www.openstreetmap.org/?mlat=${z.lat}&mlon=${z.lng}#map=16/${z.lat}/${z.lng}">ver no mapa</a></td>
+        <td>${z.active ? '<span class="tag t-approved">Ativa</span>' : '<span class="tag t-muted">Desativada</span>'}</td>
+        <td><div class="row-actions"><button class="btn" data-zone-edit="${esc(z.id)}">Editar</button>${z.active ? `<button class="btn bad" data-zone-off="${esc(z.id)}">Desativar</button>` : ''}</div></td></tr>`).join('')
+    : emptyRow(6, 'Nenhuma zona de risco cadastrada ainda.', 'shield');
+  const rideCell = (rideId) => {
+    const r = allRides.find((x) => x.id === rideId);
+    return r ? `${esc(r.passenger?.full_name || 'Passageiro')} · ${esc(r.driver?.profile?.full_name || 'sem motorista')}<div class="small">${short(r.origin_address)} → ${short(r.dest_address)}${r.verification_code ? ' · código ' + esc(r.verification_code) : ''}</div>`
+      : '<span class="small">corrida fora das últimas 100</span>';
+  };
+  $('safetyTable').innerHTML = eq.error
+    ? `<tr><td colspan="4" class="small">Eventos indisponíveis. (${esc(eq.error.message)})</td></tr>`
+    : (eq.data || []).length ? eq.data.map((x) => {
+        const d = x.details || {};
+        const detail = x.kind === 'speed'
+          ? (d.speed_kmh ?? d.speed ?? d.kmh ? `${Math.round(d.speed_kmh ?? d.speed ?? d.kmh)} km/h` : '')
+          : (d.zone_name ?? d.name ?? d.zone ?? '');
+        return `<tr><td>${dt(x.created_at)}</td>
+          <td><span class="tag ${x.kind === 'speed' ? 't-pending' : 't-blocked'}">${x.kind === 'speed' ? 'Velocidade' : 'Zona de risco'}</span></td>
+          <td>${rideCell(x.ride_id)}</td><td>${esc(detail || '—')}</td></tr>`;
+      }).join('')
+    : emptyRow(4, 'Nenhum evento de segurança registrado.', 'gauge');
+  $('audioTable').innerHTML = aq.error
+    ? `<tr><td colspan="5" class="small">Registros indisponíveis. (${esc(aq.error.message)})</td></tr>`
+    : (aq.data || []).length ? aq.data.map((x) => {
+        const who = driverName(x.recorded_by) !== '—' ? driverName(x.recorded_by) : paxName(x.recorded_by);
+        const dur = x.duration_seconds ? `${Math.floor(x.duration_seconds / 60)}min ${x.duration_seconds % 60}s` : (x.ended_at ? '—' : 'gravando…');
+        return `<tr><td>${dt(x.started_at)}</td>
+          <td>${esc(who)} <span class="tag t-muted">${x.role === 'driver' ? 'Motorista' : 'Passageiro'}</span></td>
+          <td>${rideCell(x.ride_id)}</td><td>${dur}</td>
+          <td>${x.status === 'apagado' ? '<span class="tag t-muted">Apagada</span>' : '<span class="tag t-approved">Gravada</span>'}</td></tr>`;
+      }).join('')
+    : emptyRow(5, 'Nenhuma gravação de áudio registrada.', 'camera');
+  loadBlockedAndChecklist();
+}
+/* áreas bloqueadas e checklist da moto: leitura via RPCs do SQL Velo 41 (proposto).
+   Sem o SQL, a seção mostra o aviso e o resto do painel segue normal. */
+async function loadBlockedAndChecklist() {
+  const [bq, mq] = await Promise.all([
+    sb.rpc('admin_blocked_areas_overview'),
+    sb.rpc('admin_moto_checks_today'),
+  ]);
+  const needSql = '<p class="small">Para ver aqui, rode no Supabase o SQL <b>Velo 41 - Painel areas bloqueadas e checklist</b> (arquivo entregue junto com este painel). Sem ele, o app funciona normalmente — o painel só não enxerga esses dados.</p>';
+  $('blockedAreasBox').innerHTML = bq.error ? needSql
+    : (bq.data || []).length
+      ? '<h4 style="margin:6px 0">Áreas bloqueadas pelos motoristas</h4><div class="scroll"><table><thead><tr><th>Motorista</th><th>Área</th><th>Raio</th><th>Local</th><th>Desde</th></tr></thead><tbody>'
+        + bq.data.map((a) => `<tr><td>${esc(a.driver_name || 'Motorista')}</td><td><b>${esc(a.name)}</b></td><td>${a.radius_m >= 1000 ? (a.radius_m / 1000).toFixed(1).replace('.', ',') + ' km' : a.radius_m + ' m'}</td>
+            <td><a target="_blank" rel="noopener" href="https://www.openstreetmap.org/?mlat=${a.lat}&mlon=${a.lng}#map=14/${a.lat}/${a.lng}">ver no mapa</a></td><td>${dt(a.created_at)}</td></tr>`).join('')
+        + '</tbody></table></div>'
+      : '<p class="small">Nenhum motorista bloqueou áreas ainda.</p>';
+  $('motoCheckBox').innerHTML = mq.error ? ''
+    : (mq.data || []).length
+      ? '<h4 style="margin:6px 0">Checklist da moto hoje</h4><div class="scroll"><table><thead><tr><th>Motorista</th><th>Situação</th><th>Confirmou às</th></tr></thead><tbody>'
+        + mq.data.map((m) => `<tr><td>${esc(m.driver_name || 'Motorista')}</td>
+            <td>${m.done ? '<span class="tag t-approved">Confirmado</span>' : '<span class="tag t-pending">Ainda não confirmou</span>'}</td>
+            <td>${m.checked_at ? dt(m.checked_at) : '—'}</td></tr>`).join('')
+        + '</tbody></table></div>'
+      : '<p class="small">Nenhum motorista de moto aprovado ainda.</p>';
+}
+$('riskForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = e.target;
+  const { error } = await sb.rpc('admin_set_risk_zone', {
+    p_name: f.name.value.trim(), p_lat: Number(f.lat.value), p_lng: Number(f.lng.value),
+    p_radius_m: Number(f.radius_m.value || 300), p_level: f.level.value, p_id: f.id.value || null,
+  });
+  if (error) return toast('Erro: ' + error.message);
+  toast(f.id.value ? 'Zona atualizada.' : 'Zona criada. Já vale no app.');
+  f.reset(); f.id.value = '';
+  loadSeguranca();
+});
+$('riskForm').addEventListener('reset', (e) => { e.target.id.value = ''; });
+
+/* ações das telas novas */
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.catSave) {
+    const tr = b.closest('tr');
+    const mult = Number(tr.querySelector('[data-mult]').value);
+    const min = Math.round(Number(tr.querySelector('[data-min]').value || 0) * 100);
+    const active = tr.querySelector('[data-active]').checked;
+    if (!(mult >= 0.3 && mult <= 5)) return toast('Multiplicador entre 0,3 e 5.');
+    b.disabled = true;
+    const { error } = await sb.rpc('admin_update_category', {
+      p_code: b.dataset.catSave, p_multiplier: mult, p_min_fare_cents: min, p_active: active,
+    });
+    b.disabled = false;
+    if (error) return toast('Erro: ' + error.message);
+    toast('Categoria salva. Vale para os próximos pedidos.');
+    return loadAll();
+  }
+  if (b.dataset.unpaidOk || b.dataset.unpaidNo) {
+    const ok = Boolean(b.dataset.unpaidOk);
+    const note = prompt(ok
+      ? 'Confirmar a cobrança? O passageiro continua com a pendência até pagar. Observação (opcional):'
+      : 'Cancelar a cobrança? O valor volta para o saldo Velo Coin do passageiro. Motivo:');
+    if (note === null) return;
+    b.disabled = true;
+    const { error } = await sb.rpc('admin_resolve_unpaid', {
+      p_id: b.dataset.unpaidOk || b.dataset.unpaidNo, p_valid: ok, p_note: note.trim() || null,
+    });
+    if (error) { toast('Erro: ' + error.message); b.disabled = false; return; }
+    toast(ok ? 'Cobrança confirmada.' : 'Cobrança cancelada e valor devolvido ao passageiro.');
+    return loadAll();
+  }
+  if (b.dataset.zoneEdit) {
+    const z = riskZones.find((x) => x.id === b.dataset.zoneEdit);
+    if (!z) return;
+    const f = $('riskForm');
+    f.id.value = z.id; f.name.value = z.name; f.lat.value = z.lat; f.lng.value = z.lng;
+    f.radius_m.value = z.radius_m; f.level.value = z.level;
+    return f.scrollIntoView({ behavior: 'smooth' });
+  }
+  if (b.dataset.zoneOff) {
+    if (!confirm('Desativar esta zona de risco? Ela sai do app na hora.')) return;
+    b.disabled = true;
+    const { error } = await sb.rpc('admin_remove_risk_zone', { p_id: b.dataset.zoneOff });
+    if (error) { toast('Erro: ' + error.message); b.disabled = false; return; }
+    toast('Zona desativada.');
+    return loadSeguranca();
+  }
+});
+
 /* ---------------- navegação e interface ---------------- */
 const navLinks = () => document.querySelectorAll('#side nav a[data-view]');
 function go(v) {
@@ -1716,12 +2078,16 @@ function go(v) {
   if (v === 'fotos') loadPhotos();
   if (v === 'acerto') loadDebts(true);
   if (v === 'atendimento') { loadSupport(); supTimer = setInterval(() => { if (!document.hidden) loadSupport(); }, 15000); }
+  if (v === 'seguranca') loadSeguranca();
+  if (v === 'calotes') renderCalotes();
+  if (v === 'tarifa') { renderCategories(); fillStopFee(); }
 }
 navLinks().forEach((a) => { a.title = a.dataset.label; a.addEventListener('click', () => go(a.dataset.view)); });
 $('alertBannerBtn').addEventListener('click', () => go('alertas'));
 $('bell').addEventListener('click', () => go('alertas'));
 $('fStatus').addEventListener('change', renderDrivers);
 $('fBusca').addEventListener('input', renderDrivers);
+$('rideSearch').addEventListener('input', renderRides);
 $('refresh').addEventListener('click', loadAll);
 $('menuBtn').addEventListener('click', () => document.body.classList.add('menu'));
 $('overlay').addEventListener('click', () => document.body.classList.remove('menu'));
