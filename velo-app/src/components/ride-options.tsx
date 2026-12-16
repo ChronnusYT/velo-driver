@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Modal, Pressable, StyleSheet, View } from 'react-native';
 
 import { Icon, Row, T, colors, fonts, radius, type IconName } from './ui';
 import { money, shortAddress } from '@/lib/format';
 import { kmLabel } from '@/lib/trip-draft';
+import { CARD_APP_NOTICE } from '@/lib/payment-card';
 import type { CategoryFare, PaymentMethod } from '@/lib/types';
 
 /**
@@ -312,6 +313,22 @@ export function PaymentBar({
                   </Pressable>
                 );
               })}
+              {/* Pacote 51: cartão cadastrado no app — estrutura pronta,
+                  sem cobrança até haver CNPJ + provedor (payment-card.ts) */}
+              <Pressable
+                onPress={() => Alert.alert('Cartão no app', CARD_APP_NOTICE)}
+                accessibilityRole="button"
+                accessibilityLabel="Cartão no app, em construção"
+                style={({ pressed }) => [styles.payRow, styles.sep, pressed && { backgroundColor: colors.surface }]}>
+                <Icon name="card-outline" size={22} color={colors.muted} />
+                <View style={{ flex: 1 }}>
+                  <T style={{ fontFamily: fonts.semibold, fontSize: 15, color: colors.muted }}>Cartão no app</T>
+                  <T v="caption" style={{ fontSize: 12 }}>
+                    Crédito ou débito automático — em construção (ativa com o CNPJ)
+                  </T>
+                </View>
+                <T v="caption" style={{ fontSize: 11, fontFamily: fonts.bold }}>EM BREVE</T>
+              </Pressable>
             </View>
           </Pressable>
         </Pressable>

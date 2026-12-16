@@ -47,7 +47,7 @@ import { DraggableSheet } from "@/components/draggable-sheet";
 import { CategoryGroups, GradientRequestButton, PaymentBar, RouteCard, type FareRow } from "@/components/ride-options";
 import { glassCircle } from "@/components/liquid-glass";
 import { useSettings } from "@/lib/settings";
-import { clearTripDraft, getRecentPlaces, isWithinServiceArea, kmBetween, kmLabel, MAX_TRIP_KM, setTripDraft, useTripDraft } from "@/lib/trip-draft";
+import { clearTripDraft, getRecentPlaces, isValidBrazilPlace, kmBetween, kmLabel, setTripDraft, useTripDraft } from "@/lib/trip-draft";
 import { shareRide } from "@/lib/share";
 import type { CategoryFare, FareEstimate, NearbyCar, PaymentMethod, Place } from "@/lib/types";
 
@@ -59,9 +59,9 @@ import type { CategoryFare, FareEstimate, NearbyCar, PaymentMethod, Place } from
  *   do Menu — foi essa a reclamação do Riccardo).
  * - Categorias com preço, tempo de chegada e selo "Cashback 2%", nas
  *   categorias REAIS do banco (carro/premium/moto — sem Velo Black).
- * - Trava de 150 km (Pacote 36): destino fora da área não calcula nem
- *   mostra preço — antes, Mossoró → Natal (247 km) aparecia com
- *   R$ 710,53 antes de ser bloqueado.
+ * - Pacote 51: sem teto de distância (Mossoró → Natal/Fortaleza/
+ *   João Pessoa é viagem válida); só coordenada inválida/fora do Brasil
+ *   é barrada.
  */
 /** Categorias que podem ser pedidas mesmo sem motorista por perto no momento. */
 const BASE_CATEGORIES = ["carro", "moto"];
@@ -136,24 +136,18 @@ export default function PassengerHome() {
     origin && destination
       ? `${origin.lat},${origin.lng}>${stopsKey}>${destination.lat},${destination.lng}`
       : "";
-  // Pacote 36 — destino fora da área atendida (mais de 150 km em linha
-  // reta do embarque): não calcula preço, não mostra categoria nem botão
-  // de confirmar. O servidor continua sendo a autoridade final (a rota
-  // pelas ruas pode passar de 150 km mesmo com a linha reta abaixo disso).
-  const outOfArea =
-    origin && destination ? !isWithinServiceArea(origin, destination) : false;
+  const invalidPlace =
+    origin && destination ? !isValidBrazilPlace(origin) || !isValidBrazilPlace(destination) : false;
 
   const estimate =
-    !outOfArea && estimateState && estimateState.key === routeKey
+    !invalidPlace && estimateState && estimateState.key === routeKey
       ? estimateState.value
       : null;
 
   useEffect(() => {
     if (!origin || !destination) return;
-    // Pacote 36: fora da área, não chama o servidor — preço de viagem
-    // impossível não pode aparecer na tela. O preço antigo não é usado
-    // porque estimate/fares derivam null quando outOfArea é true.
-    if (outOfArea) {
+    // Coordenada inválida não chama o servidor.
+    if (invalidPlace) {
       return;
     }
     const key = routeKey;
@@ -180,9 +174,9 @@ export default function PassengerHome() {
         const row = Array.isArray(data) ? data[0] : data;
         if (row) setEstimateState({ key, value: row as FareEstimate });
       });
-  }, [origin, destination, stops, routeKey, outOfArea]);
+  }, [origin, destination, stops, routeKey, invalidPlace]);
 
-  const fares = !outOfArea && faresState && faresState.key === routeKey ? faresState.list : null;
+  const fares = !invalidPlace && faresState && faresState.key === routeKey ? faresState.list : null;
   const chosen = fares?.find((f) => f.category === category) ?? null;
   // Correção A4: estimate_fare é preço de Carro SEM paradas. Ele só pode
   // valer se a categoria escolhida for Carro e não houver parada — senão o
@@ -210,16 +204,23 @@ export default function PassengerHome() {
     };
   }, [destination]);
 
+  // Pacote 51: carros por perto na home E durante a busca (antes sumiam
+  // justamente procurando motorista). Atualiza a cada 30 s, sem polling
+  // curto; erro limpa os marcadores em vez de deixar carro fantasma.
   useEffect(() => {
-    if (!origin || ride) return;
+    if (!origin || (ride && ride.status !== "requested")) return;
+    let alive = true;
     const load = () =>
       supabase.rpc("nearby_drivers", { p_lat: origin.lat, p_lng: origin.lng }).then(({ data, error }) => {
-        if (!error) setCars((data as NearbyCar[]) ?? []);
+        if (alive) setCars(error ? [] : ((data as NearbyCar[]) ?? []));
       });
     load();
     const t = setInterval(load, 30000);
-    return () => clearInterval(t);
-  }, [origin, ride]);
+    return () => {
+      alive = false;
+      clearInterval(t);
+    };
+  }, [origin, ride?.status]);
 
   // Velo 39: cartão na maquininha — quantos motoristas com maquininha estão por perto
   const [cardNearby, setCardNearby] = useState<number | null>(null);
@@ -261,16 +262,22 @@ export default function PassengerHome() {
     plan: RoutePlan;
   } | null>(null);
   useEffect(() => {
-    if (!origin || !destination || ride || outOfArea) return;
+    if (!origin || !destination || ride || invalidPlace) return;
     const key = routeKey;
     let alive = true;
-    fetchRouteVia([origin, ...stops, destination]).then((plan) => {
-      if (alive && plan) setPreview({ key, plan });
-    });
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    const load = () =>
+      fetchRouteVia([origin, ...stops, destination]).then((plan) => {
+        if (!alive) return;
+        if (plan) setPreview({ key, plan });
+        else retry = setTimeout(load, 12000);
+      });
+    load();
     return () => {
       alive = false;
+      if (retry) clearTimeout(retry);
     };
-  }, [origin, destination, ride, stops, routeKey, outOfArea]);
+  }, [origin, destination, ride, stops, routeKey, invalidPlace]);
   const previewPlan = preview && preview.key === routeKey ? preview.plan : null;
 
   // Pacote 50: na busca ("Procurando motorista") ainda não há rota de
@@ -300,12 +307,8 @@ export default function PassengerHome() {
 
   async function chooseOnMap(p: { lat: number; lng: number }) {
     if (ride) return;
-    // Pacote 36: toque longo no mapa fora da área não marca o destino.
-    if (origin && !isWithinServiceArea(origin, p)) {
-      Alert.alert(
-        "Destino fora da área atendida",
-        `A VELO atende viagens de até ${MAX_TRIP_KM} km. Escolha um destino mais perto.`,
-      );
+    if (!isValidBrazilPlace(p)) {
+      Alert.alert("Local inválido", "Esse ponto parece fora do Brasil. Marque um destino no Brasil.");
       return;
     }
     setDestination({ ...p, address: await reverseGeocode(p.lat, p.lng) });
@@ -313,13 +316,8 @@ export default function PassengerHome() {
 
   async function requestRide() {
     if (!origin || !destination) return;
-    // Pacote 36: defesa em profundidade — mesmo que o destino tenha
-    // passado, não pede a corrida fora da área.
-    if (outOfArea) {
-      Alert.alert(
-        "Destino fora da área atendida",
-        `A VELO atende viagens de até ${MAX_TRIP_KM} km. Escolha um destino mais perto.`,
-      );
+    if (invalidPlace) {
+      Alert.alert("Local inválido", "Confira embarque e destino: um dos pontos parece fora do Brasil.");
       return;
     }
     setBusy(true);
@@ -377,6 +375,7 @@ export default function PassengerHome() {
     // Pacote 44: guarda a viagem para restaurar se a busca expirar e o
     // passageiro quiser ajustar categoria/destino sem digitar tudo de novo
     lastTrip.current = { destination, stops, category, payment };
+    if (rideId && previewPlan) setTripPlan({ rideId, plan: previewPlan });
     setDestination(null);
     setStops([]);
     clearTripDraft();
@@ -448,7 +447,16 @@ export default function PassengerHome() {
   // Pacote 44: busca expirada — cancela o pedido e volta para a escolha
   // com destino, paradas e categoria já preenchidos.
   async function cancelAndAdjust() {
-    const trip = lastTrip.current;
+    const trip =
+      lastTrip.current ??
+      (ride
+        ? {
+            destination: { lat: ride.dest_lat, lng: ride.dest_lng, address: ride.dest_address },
+            stops: ride.stops ?? [],
+            category: ride.category ?? "carro",
+            payment: ride.payment_method,
+          }
+        : null);
     await doCancel("Sem motorista no momento");
     if (trip) {
       setDestination(trip.destination);
@@ -498,7 +506,7 @@ export default function PassengerHome() {
     ...f,
     unavailable: f.active && !BASE_CATEGORIES.includes(f.category) && Number(f.drivers_nearby ?? 0) === 0,
   }));
-  const choosing = !!destination && !ride && !finishedRide && !outOfArea;
+  const choosing = !!destination && !ride && !finishedRide && !invalidPlace;
   const canRequest =
     price != null &&
     (chosen != null || fallbackOk) &&
@@ -529,7 +537,7 @@ export default function PassengerHome() {
           destination={mapDest}
           driver={driverPos}
           route={mapRoute}
-          cars={ride ? null : cars}
+          cars={!ride || ride.status === "requested" ? cars : null}
           look={prefs.mapType}
           onLongPress={chooseOnMap}
           stops={ride ? (ride.stops ?? []) : stops}
@@ -630,7 +638,7 @@ export default function PassengerHome() {
           ) : undefined
         }>
         <View style={{ gap: 14 }}>
-          {finishedRide ? (
+          {finishedRide && !ride ? (
             <RateRide
               onBlue
               ride={finishedRide}
@@ -731,15 +739,24 @@ export default function PassengerHome() {
                   </Row>
                   <T v="caption" style={{ fontSize: 14, lineHeight: 20 }}>
                     Estamos no piloto e pode não haver motorista livre agora na
-                    sua região. Seu pedido continua valendo — se um motorista
-                    aceitar, avisamos na hora. Você pode continuar procurando,
-                    ajustar a corrida (outra categoria ou destino) ou cancelar
+                    sua região. Toque em continuar para renovar o pedido por
+                    mais alguns minutos; sem renovação, ele expira sozinho e
+                    não trava sua conta. Você também pode ajustar ou cancelar
                     sem custo.
                   </T>
                   <Button
                     title="Continuar procurando"
                     icon="search-outline"
-                    onPress={() => setSearchExt({ rideId: ride.id, count: searchExtensions + 1 })}
+                    onPress={async () => {
+                      const { error } = await supabase.rpc("renew_ride_request", { p_ride_id: ride.id });
+                      if (error) {
+                        Alert.alert("Não foi possível renovar", errorMessage(error));
+                        refresh();
+                        return;
+                      }
+                      setSearchExt({ rideId: ride.id, count: searchExtensions + 1 });
+                      refresh();
+                    }}
                   />
                   <Row>
                     <Button
@@ -869,10 +886,7 @@ export default function PassengerHome() {
             </>
           ) : destination ? (
             /* ---------------- confirmar corrida ---------------- */
-            outOfArea ? (
-              /* Pacote 36: destino fora da área — NENHUM preço aparece.
-                 Antes, Mossoró → Natal mostrava R$ 710,53 / R$ 1.065,80 e só
-                 depois dizia que não era possível pedir. */
+            invalidPlace ? (
               <>
                 <Row gap={10}>
                   <View style={styles.destSquare} />
@@ -893,12 +907,11 @@ export default function PassengerHome() {
                 <Card style={{ gap: 10, borderColor: colors.warning }}>
                   <Row gap={10}>
                     <Icon name="location-outline" size={22} color={colors.warning} />
-                    <T v="h2" style={{ flex: 1 }}>Destino fora da área atendida</T>
+                    <T v="h2" style={{ flex: 1 }}>Local inválido</T>
                   </Row>
                   <T v="caption" style={{ fontSize: 14, lineHeight: 20 }}>
-                    A VELO atende viagens de até {MAX_TRIP_KM} km. Este destino fica a{" "}
-                    {origin ? kmLabel(kmBetween(origin, destination)) : "mais de 150 km"} do embarque.
-                    Escolha um destino mais perto para ver o preço.
+                    Um dos pontos parece fora do Brasil. Confira o endereço
+                    para ver o preço — viagens entre cidades são atendidas.
                   </T>
                   <Button
                     title="Escolher outro destino"
@@ -963,13 +976,8 @@ export default function PassengerHome() {
                   key={`${r.lat},${r.lng}`}
                   accessibilityRole="button"
                   onPress={() => {
-                    // Pacote 36: destino recente fora da área não é nem
-                    // selecionado — avisa na hora, sem mostrar preço.
-                    if (origin && !isWithinServiceArea(origin, r)) {
-                      Alert.alert(
-                        "Destino fora da área atendida",
-                        `A VELO atende viagens de até ${MAX_TRIP_KM} km. Escolha um destino mais perto.`,
-                      );
+                    if (!isValidBrazilPlace(r)) {
+                      Alert.alert("Local inválido", "Esse destino salvo parece fora do Brasil.");
                       return;
                     }
                     setStops([]);
@@ -997,7 +1005,7 @@ export default function PassengerHome() {
                 </T>
               )}
               <T v="caption" style={{ fontSize: 12, color: colors.darkMuted }}>
-                A VELO atende viagens de até {MAX_TRIP_KM} km.
+                Viagens entre cidades são atendidas quando há motorista por perto.
               </T>
             </>
           )}

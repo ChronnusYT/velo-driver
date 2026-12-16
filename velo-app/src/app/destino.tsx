@@ -9,10 +9,9 @@ import {
   addRecentPlace,
   getRecentPlaces,
   getSavedPlaces,
-  isWithinServiceArea,
+  isValidBrazilPlace,
   kmBetween,
   kmLabel,
-  MAX_TRIP_KM,
   savePlace,
   setTripDraft,
   useTripDraft,
@@ -25,14 +24,8 @@ type Field = 'origin' | 'stop0' | 'stop1' | 'dest';
 const title = (p: Place) => p.address.split(',')[0];
 const subtitle = (p: Place) => p.address.split(',').slice(1, 4).join(',').trim();
 
-/** Aviso único de fora da área (Pacote 36): o destino nem chega a ser
- *  escolhido — sem ele, a tela do passageiro calcularia o preço de uma
- *  viagem que o servidor vai recusar (ex.: Mossoró → Natal, 247 km). */
-function outOfAreaAlert() {
-  Alert.alert(
-    'Destino fora da área atendida',
-    `A VELO atende viagens de até ${MAX_TRIP_KM} km. Escolha um destino mais perto.`,
-  );
+function invalidPlaceAlert() {
+  Alert.alert('Local inválido', 'Esse ponto parece fora do Brasil. Confira o endereço e tente de novo.');
 }
 
 /**
@@ -53,6 +46,8 @@ export default function Destino() {
   });
   const [results, setResults] = useState<Place[]>([]);
   const [searching, setSearching] = useState(false);
+  const [searchFailed, setSearchFailed] = useState(false);
+  const searchSeq = useRef(0);
   const [saveAs, setSaveAs] = useState<'home' | 'work' | null>(null);
   const [saved, setSaved] = useState<SavedPlaces>(() => getSavedPlaces());
   const [recent] = useState<Place[]>(() => getRecentPlaces());
@@ -65,26 +60,30 @@ export default function Destino() {
   useEffect(() => {
     const q = query.trim();
     if (q.length < 3) return;
+    const seq = ++searchSeq.current;
     const t = setTimeout(async () => {
       setSearching(true);
       try {
-        setResults(await searchPlaces(q));
+        const found = await searchPlaces(q, here);
+        if (seq !== searchSeq.current) return;
+        setResults(found);
+        setSearchFailed(false);
       } catch {
+        if (seq !== searchSeq.current) return;
         setResults([]);
+        setSearchFailed(true);
       } finally {
-        setSearching(false);
+        if (seq === searchSeq.current) setSearching(false);
       }
     }, 400);
     return () => clearTimeout(t);
-  }, [query]);
+  }, [query, here]);
 
   function finish(o: Place | null, s: (Place | null)[], d: Place | null) {
     const filled = s.filter((x): x is Place => x != null);
     if (!o || !d || filled.length !== s.length) return false;
-    // defesa em profundidade: mesmo que a escolha tenha passado, não
-    // devolve um destino fora da área para a tela do passageiro.
-    if (!isWithinServiceArea(o, d)) {
-      outOfAreaAlert();
+    if (!isValidBrazilPlace(o) || !isValidBrazilPlace(d)) {
+      invalidPlaceAlert();
       return false;
     }
     addRecentPlace(d);
@@ -103,11 +102,9 @@ export default function Destino() {
       setResults([]);
       return;
     }
-    // Pacote 36: destino (ou parada) fora da área não é nem escolhido —
-    // a tela do passageiro nunca chega a calcular preço para ele.
-    if (here && !isWithinServiceArea(here, p)) {
+    if (!isValidBrazilPlace(p)) {
       setResults([]);
-      outOfAreaAlert();
+      invalidPlaceAlert();
       return;
     }
     setResults([]);
@@ -131,6 +128,14 @@ export default function Destino() {
     if (!f) return;
     setField(f);
     setTimeout(() => inputs.current[f]?.focus(), 50);
+  }
+
+  function openSaveAs(kind: 'home' | 'work') {
+    setSaveAs(kind);
+    setTexts((t) => ({ ...t, dest: '' }));
+    setResults([]);
+    setSearchFailed(false);
+    focus('dest');
   }
 
   function addStop() {
@@ -189,7 +194,8 @@ export default function Destino() {
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top', 'bottom']}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <View style={styles.header}>
-          <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Voltar" style={styles.back}>
+          <Pressable
+            onPress={() => (saveAs ? (setSaveAs(null), setTexts((t) => ({ ...t, dest: '' })), setResults([])) : router.back())} accessibilityRole="button" accessibilityLabel="Voltar" style={styles.back}>
             <Icon name="arrow-back" size={26} color={colors.text} />
           </Pressable>
           <T style={styles.title}>{saveAs ? (saveAs === 'home' ? 'Endereço da sua casa' : 'Endereço do trabalho') : 'Planeje sua próxima viagem'}</T>
@@ -233,7 +239,7 @@ export default function Destino() {
 
         {!saveAs && (
           <T v="caption" style={{ paddingHorizontal: 16, paddingBottom: 8, fontSize: 12 }}>
-            A VELO atende viagens de até {MAX_TRIP_KM} km — destinos mais longe aparecem como fora da área atendida.
+            Busque qualquer cidade do Brasil — por exemplo Natal, Fortaleza ou João Pessoa. Para endereço em outra cidade, inclua a cidade no texto.
           </T>
         )}
 
@@ -242,25 +248,53 @@ export default function Destino() {
             <View style={styles.savedRow}>
               <Pressable
                 style={styles.saved}
-                onPress={() => (saved.home ? choose(saved.home) : (setSaveAs('home'), focus('dest')))}
-                onLongPress={() => (setSaveAs('home'), focus('dest'))}
+                onPress={() => (saved.home ? choose(saved.home) : openSaveAs('home'))}
+                onLongPress={() => openSaveAs('home')}
                 accessibilityRole="button">
                 <Icon name="home-outline" size={24} color={colors.text} />
                 <T v="strong">{saved.home ? 'Casa' : 'Adicionar casa'}</T>
               </Pressable>
               <Pressable
                 style={styles.saved}
-                onPress={() => (saved.work ? choose(saved.work) : (setSaveAs('work'), focus('dest')))}
-                onLongPress={() => (setSaveAs('work'), focus('dest'))}
+                onPress={() => (saved.work ? choose(saved.work) : openSaveAs('work'))}
+                onLongPress={() => openSaveAs('work')}
                 accessibilityRole="button">
                 <Icon name="briefcase-outline" size={24} color={colors.text} />
                 <T v="strong">{saved.work ? 'Trabalho' : 'Adicionar trabalho'}</T>
               </Pressable>
             </View>
           )}
+          {saveAs && showList.length === 0 && query.trim().length < 3 && (
+            <View style={{ paddingHorizontal: 20, paddingVertical: 14, gap: 6 }}>
+              <T v="strong">{saveAs === 'home' ? 'Onde fica sua casa?' : 'Onde fica seu trabalho?'}</T>
+              <T v="caption" style={{ lineHeight: 19 }}>
+                Digite rua, número e cidade — por exemplo “Rua Georgino Avelino, 409, Parnamirim”. Toque num resultado
+                para salvar; depois ele vira atalho nesta tela. Voltar não salva nada.
+              </T>
+            </View>
+          )}
+          {saveAs && showList.length === 0 && here && (
+            <Pressable
+              onPress={() => choose(here)}
+              accessibilityRole="button"
+              style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.surface }]}>
+              <View style={styles.rowIcon}>
+                <Icon name="navigate-outline" size={22} color={colors.text} />
+              </View>
+              <View style={styles.rowText}>
+                <T v="strong" numberOfLines={1}>Usar meu local de embarque atual</T>
+                <T v="caption" numberOfLines={1}>{here.address}</T>
+              </View>
+            </Pressable>
+          )}
           {searching && <ActivityIndicator color={colors.brand} style={{ marginVertical: 12 }} />}
+          {!searching && query.trim().length >= 3 && showList.length === 0 && (
+            <T v="caption" style={{ padding: 20, textAlign: 'center' }}>
+              {searchFailed ? 'A busca falhou agora. Confira a internet e tente de novo.' : 'Nenhum endereço encontrado. Tente incluir a cidade e a UF.'}
+            </T>
+          )}
           {showList.map((p, i) => placeRow(p, 'location-outline', `r${i}`))}
-          {showList.length === 0 && !saveAs && recent.map((p, i) => placeRow(p, 'time-outline', `h${i}`))}
+          {showList.length === 0 && query.trim().length < 3 && recent.map((p, i) => placeRow(p, 'time-outline', `h${i}`))}
           {showList.length === 0 && !saveAs && recent.length === 0 && (
             <T v="caption" style={{ padding: 20, textAlign: 'center' }}>
               Digite o destino. Toque no + para incluir paradas no caminho. Segure Casa ou Trabalho para trocar o endereço salvo.

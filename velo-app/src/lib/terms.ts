@@ -15,7 +15,7 @@ export const TERMS_OF_USE: TermsSection[] = [
   {
     title: '1. Quem somos',
     body: [
-      'A VELO Driver é uma plataforma de tecnologia que conecta passageiros a motoristas parceiros autônomos em Natal/RN. A VELO não presta o serviço de transporte e não emprega os motoristas.',
+      'A VELO Driver é uma plataforma de tecnologia que conecta passageiros a motoristas parceiros autônomos nas cidades onde houver motoristas parceiros disponíveis. A VELO não presta o serviço de transporte e não emprega os motoristas.',
     ],
   },
   {
@@ -49,7 +49,7 @@ export const TERMS_OF_USE: TermsSection[] = [
   {
     title: '6. Acerto semanal',
     body: [
-      'Enquanto o pagamento é feito direto ao motorista (Pix ou dinheiro), toda semana é fechado um acerto: Giro-Back menos comissão menos parcelas do Velo Carry.',
+      'Enquanto o pagamento é feito direto ao motorista (Pix, dinheiro ou cartão na maquininha dele; cartão cadastrado no app está em construção), toda semana é fechado um acerto: Giro-Back menos comissão menos parcelas do Velo Carry.',
       'Saldo positivo é pago pela VELO ao motorista. Saldo negativo é pago pelo motorista à VELO via Pix.',
     ],
   },
