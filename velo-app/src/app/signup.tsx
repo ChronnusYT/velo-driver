@@ -152,12 +152,20 @@ export default function Signup() {
       return;
     }
     if (role === "driver") {
-      // já logado: grava o tipo de cadastro agora (se falhar, o app tenta de novo ao abrir)
-      await supabase.rpc("set_driver_business", {
+      // já logado: grava o tipo de cadastro agora. Correção A9: erro não é
+      // mais ignorado — avisa e a escolha fica nos metadados para o app
+      // reaplicar (PF ou MEI) ao abrir, até chosen=true no banco.
+      const { error: bizError } = await supabase.rpc("set_driver_business", {
         p_type: personType,
         p_cnpj: personType === "mei" ? onlyDigits(cnpj) : null,
         p_name: personType === "mei" ? businessName.trim() : null,
       });
+      if (bizError) {
+        Alert.alert(
+          "Cadastro PF/MEI",
+          "Sua conta foi criada, mas a escolha de Pessoa Física/MEI ainda não foi gravada. Ela será tentada de novo ao abrir o app; confira também no Perfil.",
+        );
+      }
     }
     router.replace("/");
   }

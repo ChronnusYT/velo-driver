@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Modal, StyleSheet, TextInput, View } from 'react-native';
 
 import { Button, Icon, T, colors, fonts, radius } from './ui';
@@ -12,17 +12,36 @@ export function RideCodeModal({
   visible,
   busy,
   error,
+  pausedUntil = null,
   onConfirm,
   onClose,
 }: {
   visible: boolean;
   busy: boolean;
   error: string | null;
+  /** Correção A3: pausa por tentativas (ms desde 1970); botão travado até lá. */
+  pausedUntil?: number | null;
   onConfirm: (code: string) => void;
   onClose: () => void;
 }) {
   const [code, setCode] = useState('');
+  const [now, setNow] = useState(() => Date.now());
   const valid = code.replace(/\D/g, '').length === 4;
+  const paused = pausedUntil != null && pausedUntil > now;
+  const pauseSecs = paused ? Math.ceil((pausedUntil - now) / 1000) : 0;
+
+  // Correção A3: nunca abrir com o PIN da corrida anterior. Limpa ao abrir,
+  // ao fechar (sucesso inclusive) e quando a pausa por tentativas começa.
+  const [prevOpen, setPrevOpen] = useState({ visible, pausedUntil });
+  if (prevOpen.visible !== visible || prevOpen.pausedUntil !== pausedUntil) {
+    setPrevOpen({ visible, pausedUntil });
+    setCode('');
+  }
+  useEffect(() => {
+    if (!paused) return;
+    const t = setInterval(() => setNow(Date.now()), 500);
+    return () => clearInterval(t);
+  }, [paused]);
 
   function close() {
     setCode('');
@@ -51,15 +70,22 @@ export function RideCodeModal({
             placeholder="0000"
             placeholderTextColor="#8A93A0"
             style={styles.input}
+            editable={!paused && !busy}
             autoFocus
             accessibilityLabel="Código de verificação de 4 dígitos"
           />
           {error ? <T style={styles.error}>{error}</T> : null}
           <Button
-            title={busy ? 'Confirmando…' : 'Confirmar embarque'}
+            title={
+              busy
+                ? 'Confirmando…'
+                : paused
+                  ? `Aguarde ${pauseSecs}s para tentar de novo`
+                  : 'Confirmar embarque'
+            }
             icon="checkmark"
-            onPress={() => valid && onConfirm(code)}
-            disabled={!valid || busy}
+            onPress={() => valid && !paused && onConfirm(code)}
+            disabled={!valid || busy || paused}
           />
           <Button title="Voltar" variant="ghost" size="md" onPress={close} />
         </View>
