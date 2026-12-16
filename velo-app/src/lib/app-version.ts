@@ -43,10 +43,12 @@
  *   "Procurando corridas" (sem Solicitações/Preferências aparecendo), radar
  *   novo com pedidos na região, e detalhes da corrida em Minhas corridas
  *   (recibo com taxa descontada, Velo Coin, dinâmica e linha do tempo).
+ *   Pacote 49: cartões de MEI e selfie com "x" para fechar (voltam quando o
+ *   app é aberto de novo).
  */
 import Constants from 'expo-constants';
 
-export const PACOTE = 48;
+export const PACOTE = 49;
 export const VERSAO = Constants.expoConfig?.version ?? '1.0.0';
 
 type UpdatesModule = typeof import('expo-updates');

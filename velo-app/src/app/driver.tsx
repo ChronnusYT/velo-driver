@@ -92,6 +92,27 @@ const nextAction: Record<
  */
 const TAXIMETRO_LIBERADO = GIROBACK_VISIVEL;
 
+/**
+ * Pacote 49 — cartões informativos (MEI e selfie) com "x" para fechar.
+ * Guardado só na memória: some até o app ser fechado; ao abrir a VELO de novo,
+ * o cartão volta. A selfie usa o status na chave: se o status mudar
+ * (ex.: em análise → aprovada), o cartão novo aparece.
+ */
+const dismissedCards = new Set<string>();
+
+function CardClose({ onPress, label }: { onPress: () => void; label: string }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      hitSlop={12}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={{ position: "absolute", top: 6, right: 6, width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(10,31,68,0.08)", zIndex: 2 }}>
+      <Icon name="close" size={16} color={colors.muted} />
+    </Pressable>
+  );
+}
+
 export default function DriverHome() {
   // Velo 37: tipo de cadastro (PF/MEI) escolhido no cadastro é gravado no
   // primeiro acesso, caso o cadastro tenha exigido confirmar o e-mail antes.
@@ -837,6 +858,12 @@ function DriverWork({
   // Pacote 44 — PF/MEI: quem cadastrou antes da escolha obrigatória e ainda
   // não confirmou vê um cartão para confirmar (Perfil, mesma validação).
   const [bizChosen, setBizChosen] = useState<boolean | null>(null);
+  const [, setDismissTick] = useState(0);
+  const dismissCard = useCallback((key: string) => {
+    dismissedCards.add(key);
+    setDismissTick((n) => n + 1);
+  }, []);
+  const selfieCardKey = selfie ? `selfie:${selfie.blocked ? "blocked" : selfie.status ?? "none"}` : "selfie";
   useEffect(() => {
     let alive = true;
     supabase.rpc("my_driver_business").then(({ data, error }) => {
@@ -1474,23 +1501,28 @@ function DriverWork({
               <T v="h2" style={{ color: "#FFFFFF" }}>Você está offline</T>
               <T v="caption" style={{ color: colors.darkMuted }}>Deslize para ficar online e receber corridas.</T>
             </View>
-            {bizChosen === false && (
-              <Pressable onPress={() => router.push("/perfil")} accessibilityRole="button">
-                <Card style={{ flexDirection: "row", gap: 10, alignItems: "center", padding: 12, borderColor: colors.warning }}>
-                  <Icon name="briefcase-outline" size={20} color={colors.warning} />
-                  <T v="caption" style={{ flex: 1 }}>
-                    Confirme como você dirige: Pessoa Física ou MEI. Toque para escolher — leva menos de um minuto.
-                  </T>
-                </Card>
-              </Pressable>
+            {bizChosen === false && !dismissedCards.has("mei") && (
+              <View>
+                <Pressable onPress={() => router.push("/perfil")} accessibilityRole="button">
+                  <Card style={{ flexDirection: "row", gap: 10, alignItems: "center", padding: 12, paddingRight: 36, borderColor: colors.warning }}>
+                    <Icon name="briefcase-outline" size={20} color={colors.warning} />
+                    <T v="caption" style={{ flex: 1 }}>
+                      Confirme como você dirige: Pessoa Física ou MEI. Toque para escolher — leva menos de um minuto.
+                    </T>
+                  </Card>
+                </Pressable>
+                <CardClose onPress={() => dismissCard("mei")} label="Fechar aviso de Pessoa Física ou MEI" />
+              </View>
             )}
-            {selfie && selfie.mode && selfie.mode !== "off" && (
+            {selfie && selfie.mode && selfie.mode !== "off" && !dismissedCards.has(selfieCardKey) && (
               <Card
                 style={{
                   gap: 8,
                   padding: 12,
+                  paddingRight: 36,
                   borderColor: selfie.blocked || selfie.status === "rejected" ? colors.danger : selfie.status === "approved" ? colors.brand : colors.warning,
                 }}>
+                <CardClose onPress={() => dismissCard(selfieCardKey)} label="Fechar aviso da selfie" />
                 <Row gap={10}>
                   <Icon
                     name={selfie.status === "approved" ? "shield-checkmark-outline" : selfie.blocked ? "lock-closed-outline" : "camera-outline"}
