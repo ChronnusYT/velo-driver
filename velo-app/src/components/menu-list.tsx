@@ -44,9 +44,10 @@ export function MenuRow({
     <Pressable
       onPress={onPress}
       disabled={!onPress}
+      hitSlop={4}
       accessibilityRole={onPress ? 'button' : undefined}
       accessibilityLabel={subtitle ? `${title}. ${subtitle}` : title}
-      style={({ pressed }) => [styles.row, !last && styles.sep, pressed && { backgroundColor: colors.surface }]}>
+      style={({ pressed }) => [styles.row, !last && styles.sep, pressed && onPress ? { backgroundColor: colors.surface2 } : null]}>
       <View style={[styles.icon, danger && { backgroundColor: colors.dangerBg }]}>
         <Icon name={icon} size={18} color={danger ? colors.danger : colors.text} />
       </View>
@@ -58,8 +59,14 @@ export function MenuRow({
           </T>
         ) : null}
       </View>
-      {right}
-      {onPress && !danger && <Icon name="chevron-forward" size={18} color={colors.muted} />}
+      {right ? (
+        <View pointerEvents="none">{right}</View>
+      ) : null}
+      {onPress && !danger && (
+        <View pointerEvents="none" style={styles.chevron}>
+          <Icon name="chevron-forward" size={18} color={colors.muted} />
+        </View>
+      )}
     </Pressable>
   );
 }
@@ -144,7 +151,17 @@ export function ChoiceGrid<K extends string>({
 
 const styles = StyleSheet.create({
   box: { backgroundColor: colors.bg, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 10, minHeight: 54 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 12, minHeight: 60 },
+  chevron: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
   sep: { borderBottomWidth: 1, borderBottomColor: colors.border },
   icon: { width: 34, height: 34, borderRadius: 10, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
   title: { fontFamily: fonts.semibold, fontSize: 15, color: colors.text },

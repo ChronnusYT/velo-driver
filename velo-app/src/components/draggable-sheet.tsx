@@ -3,9 +3,10 @@ import { Animated, PanResponder, ScrollView, StyleSheet, View, useWindowDimensio
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { GlassLayer } from './liquid-glass';
-import { T, colors, motion, motionEasing, radius } from './ui';
+import { Icon, T, colors, motion, motionEasing, radius } from './ui';
 
-const HANDLE = 34;
+// Pacote 47: área de toque da alça generosa (48) para recolher/expandir sem esforço.
+const HANDLE = 48;
 
 /**
  * Painel inferior que desliza POR CIMA do mapa (padrão dos apps de mobilidade): arrasta para cima
@@ -27,6 +28,7 @@ export function DraggableSheet({
   full = 0.86,
   onVisibleHeight,
   hint,
+  variant = 'light',
 }: {
   children: ReactNode;
   /** dica curta mostrada só com o painel fechado (ex.: "Puxe para cima para ficar offline") */
@@ -39,6 +41,8 @@ export function DraggableSheet({
   peek?: number;
   /** altura aberta (fração da tela) */
   full?: number;
+  /** 'blue' = vidro azul-marinho da logo (Pacote 47, escolha da categoria) */
+  variant?: 'light' | 'blue';
   onVisibleHeight?: (h: number) => void;
 }) {
   const { height } = useWindowDimensions();
@@ -103,8 +107,11 @@ export function DraggableSheet({
         y.setValue(v);
       },
       onPanResponderRelease: (_: unknown, g: { dy: number; dx: number; vy: number }) => {
+        // toque na alça alterna recolher/expandir (não depende só de arrasto)
         if (Math.abs(g.dy) < 6 && Math.abs(g.dx) < 6) return g0.snap(!g0.expanded);
-        const open = g.vy < -0.3 ? true : g.vy > 0.3 ? false : g0.start + g.dy < g0.travel / 2;
+        // arrasto decidido (>56px) ou rápido manda na direção; senão, para no ponto mais perto
+        const open =
+          g.dy < -56 || g.vy < -0.25 ? true : g.dy > 56 || g.vy > 0.25 ? false : g0.start + g.dy < g0.travel / 2;
         g0.snap(open);
       },
       onPanResponderTerminate: () => g0.snap(g0.expanded),
@@ -132,7 +139,7 @@ export function DraggableSheet({
     <View style={[styles.wrap, { height: sheetH + 40 }]} pointerEvents="box-none">
       <Animated.View style={[styles.sheet, { height: sheetH, transform: [{ translateY: y }] }]}>
         {/* Pacote 39: painel com aparência Liquid Glass */}
-        <GlassLayer style={styles.glassTop} />
+        <GlassLayer style={styles.glassTop} variant={variant} opacity={variant === 'blue' ? 0.92 : 0.86} />
         <View
           {...handlePan.panHandlers}
           style={styles.handleArea}
@@ -142,7 +149,14 @@ export function DraggableSheet({
           onAccessibilityAction={(e) =>
             snap(e.nativeEvent.actionName === 'decrement' ? false : e.nativeEvent.actionName === 'increment' ? true : !expanded)
           }>
-          <View style={styles.handle} />
+          <View style={[styles.handle, variant === 'blue' && { backgroundColor: 'rgba(255,255,255,0.8)' }]} />
+          {travel > 0 && (
+            <Icon
+              name={expanded ? 'chevron-down' : 'chevron-up'}
+              size={16}
+              color={variant === 'blue' ? 'rgba(255,255,255,0.85)' : colors.muted}
+            />
+          )}
         </View>
         <View style={{ flex: 1 }} {...contentPan.panHandlers}>
           <ScrollView
@@ -159,15 +173,17 @@ export function DraggableSheet({
             contentContainerStyle={{ paddingBottom: footerH + bottomPad }}>
             <View style={{ gap: 14 }} onLayout={(e) => setMainH(Math.round(e.nativeEvent.layout.height) + 6)}>
               {children}
-              {more && !expanded && travel > 0 && (
+              {!expanded && travel > 0 && (
                 <View style={styles.moreHint} accessibilityElementsHidden>
-                  {hint ? (
-                    <T v="caption" style={{ fontSize: 12, textAlign: 'center' }}>
-                      {hint}
-                    </T>
-                  ) : (
-                    <View style={styles.moreLine} />
-                  )}
+                  <T
+                    v="caption"
+                    style={{
+                      fontSize: 12,
+                      textAlign: 'center',
+                      color: variant === 'blue' ? 'rgba(255,255,255,0.85)' : undefined,
+                    }}>
+                    {hint ?? 'Puxe para cima ou toque na alça para ver mais'}
+                  </T>
                 </View>
               )}
             </View>
@@ -178,7 +194,7 @@ export function DraggableSheet({
       {footer && (
         <View style={[styles.footer, { paddingBottom: bottomPad }]} onLayout={(e) => setFooterH(Math.round(e.nativeEvent.layout.height) - bottomPad)}>
           {/* rodapé quase opaco: o conteúdo que rola por baixo não atrapalha o botão */}
-          <GlassLayer opacity={0.94} style={{ borderWidth: 0, borderTopWidth: 1 }} />
+          <GlassLayer variant={variant} opacity={0.96} style={{ borderWidth: 0, borderTopWidth: 1 }} />
           {footer}
         </View>
       )}
@@ -200,8 +216,7 @@ const styles = StyleSheet.create({
   glassTop: { borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, borderBottomWidth: 0 },
   footer: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 18, paddingTop: 10, gap: 10, zIndex: 2 },
   // área de arrastar maior que a alça visível (fácil de pegar com o dedo)
-  handleArea: { alignItems: 'center', justifyContent: 'center', height: HANDLE, marginHorizontal: -18 },
+  handleArea: { alignItems: 'center', justifyContent: 'center', gap: 1, height: HANDLE, marginHorizontal: -18 },
   moreHint: { alignItems: 'center', paddingTop: 2 },
-  moreLine: { width: 28, height: 3, borderRadius: 2, backgroundColor: colors.border },
-  handle: { width: 44, height: 5, borderRadius: 3, backgroundColor: colors.border },
+  handle: { width: 56, height: 6, borderRadius: 3, backgroundColor: colors.border },
 });

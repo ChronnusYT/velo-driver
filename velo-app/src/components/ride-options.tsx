@@ -100,7 +100,7 @@ function clock(addMinutes: number) {
 
 export type FareRow = CategoryFare & { unavailable: boolean };
 
-function CategoryRow({ f, on, best, fastest, onPress }: { f: FareRow; on: boolean; best: boolean; fastest: boolean; onPress: () => void }) {
+function CategoryRow({ f, on, best, fastest, onPress, onBlue }: { f: FareRow; on: boolean; best: boolean; fastest: boolean; onPress: () => void; onBlue?: boolean }) {
   const off = !f.active || f.unavailable;
   const eta = f.eta_minutes;
   const sub = !f.active
@@ -117,19 +117,19 @@ function CategoryRow({ f, on, best, fastest, onPress }: { f: FareRow; on: boolea
       accessibilityRole="radio"
       accessibilityState={{ selected: on, disabled: off }}
       accessibilityLabel={`${f.name}, ${money(f.fare_cents)}. ${sub}`}
-      style={({ pressed }) => [styles.catRow, on && styles.catRowOn, off && { opacity: 0.45 }, pressed && { opacity: 0.8 }]}>
-      <View style={[styles.catIcon, on && { backgroundColor: '#0A1F44' }]}>
-        <Icon name={ICON[f.category] ?? 'car-outline'} size={22} color={on ? '#FFFFFF' : '#0A1F44'} />
+      style={({ pressed }) => [styles.catRow, on && (onBlue ? styles.catRowOnBlue : styles.catRowOn), off && { opacity: 0.45 }, pressed && { opacity: 0.8 }]}>
+      <View style={[styles.catIcon, onBlue && styles.catIconBlue, on && { backgroundColor: onBlue ? LOGO_GREEN : '#0A1F44' }]}>
+        <Icon name={ICON[f.category] ?? 'car-outline'} size={22} color={on ? (onBlue ? '#04103A' : '#FFFFFF') : onBlue ? '#FFFFFF' : '#0A1F44'} />
       </View>
       <View style={{ flex: 1, gap: 1 }}>
-        <T style={{ fontFamily: fonts.bold, fontSize: 15 }} numberOfLines={1}>
+        <T style={{ fontFamily: fonts.bold, fontSize: 15, color: onBlue ? '#FFFFFF' : colors.text }} numberOfLines={1}>
           {f.name.replace(/^VELO\s+/i, '')}
         </T>
-        <T v="caption" style={{ fontSize: 12 }} numberOfLines={1}>
+        <T v="caption" style={{ fontSize: 12, color: onBlue ? 'rgba(255,255,255,0.72)' : colors.muted }} numberOfLines={1}>
           {sub}
         </T>
         {!!f.description && f.active && !f.unavailable && (
-          <T v="caption" style={{ fontSize: 11.5, color: '#8A93A6' }} numberOfLines={2}>
+          <T v="caption" style={{ fontSize: 11.5, color: onBlue ? 'rgba(255,255,255,0.55)' : '#8A93A6' }} numberOfLines={2}>
             {f.description}
           </T>
         )}
@@ -153,9 +153,9 @@ function CategoryRow({ f, on, best, fastest, onPress }: { f: FareRow; on: boolea
       <View style={{ alignItems: 'flex-end', gap: 6 }}>
         <Row gap={4}>
           {Number(f.surge_cents ?? 0) > 0 && <Icon name="trending-up" size={13} color={colors.amber} />}
-          <T style={{ fontFamily: fonts.bold, fontSize: 16 }}>{money(f.fare_cents)}</T>
+          <T style={{ fontFamily: fonts.bold, fontSize: 16, color: onBlue ? '#FFFFFF' : colors.text }}>{money(f.fare_cents)}</T>
         </Row>
-        <View style={[styles.check, on && styles.checkOn]}>{on && <Icon name="checkmark" size={15} color="#FFFFFF" />}</View>
+        <View style={[styles.check, onBlue && { borderColor: 'rgba(255,255,255,0.45)' }, on && (onBlue ? styles.checkOnBlue : styles.checkOn)]}>{on && <Icon name="checkmark" size={15} color={onBlue ? '#04103A' : '#FFFFFF'} />}</View>
       </View>
     </Pressable>
   );
@@ -167,10 +167,13 @@ export function CategoryGroups({
   selected,
   onSelect,
   part,
+  onBlue,
 }: {
   fares: FareRow[];
   selected: string;
   onSelect: (code: string) => void;
+  /** true quando a folha é o vidro azul (Pacote 47): textos claros */
+  onBlue?: boolean;
   /** 'top' = só Recomendações (painel fechado); 'rest' = os outros grupos */
   part: 'top' | 'rest' | 'all';
 }) {
@@ -193,7 +196,7 @@ export function CategoryGroups({
     <View style={{ gap: 14 }}>
       {groups.map((g) => (
         <View key={g.title} style={{ gap: 6 }}>
-          <T v="caption" style={styles.groupTitle}>
+          <T v="caption" style={[styles.groupTitle, onBlue && { color: 'rgba(255,255,255,0.65)' }]}>
             {g.title}
           </T>
           {g.rows.map((f) => (
@@ -204,6 +207,7 @@ export function CategoryGroups({
               best={f.category === best}
               fastest={f.category === fastest}
               onPress={() => onSelect(f.category)}
+              onBlue={onBlue}
             />
           ))}
         </View>
@@ -228,8 +232,11 @@ export function PaymentBar({
   onToggleCoins,
   coinOff,
   noCardDriver,
+  onBlue,
 }: {
   payment: PaymentMethod;
+  /** true quando a folha é o vidro azul (Pacote 47): textos claros */
+  onBlue?: boolean;
   onChange: (p: PaymentMethod) => void;
   coinBal: number;
   useCoins: boolean;
@@ -246,13 +253,13 @@ export function PaymentBar({
         accessibilityRole="button"
         accessibilityLabel={`Forma de pagamento: ${p.label}. Toque para trocar`}
         style={({ pressed }) => [styles.payBar, pressed && { opacity: 0.7 }]}>
-        <Icon name={p.icon} size={20} color="#0A1F44" />
-        <T style={{ fontFamily: fonts.semibold, fontSize: 14, flex: 1 }} numberOfLines={1}>
+        <Icon name={p.icon} size={20} color={onBlue ? '#FFFFFF' : '#0A1F44'} />
+        <T style={{ fontFamily: fonts.semibold, fontSize: 14, flex: 1, color: onBlue ? '#FFFFFF' : colors.text }} numberOfLines={1}>
           {p.label}
           {useCoins && coinOff > 0 ? `  +  ${money(coinOff)} em Velo Coin` : ''}
         </T>
         {payment === 'card' && noCardDriver && <Icon name="alert-circle" size={18} color={colors.warning} />}
-        <Icon name="chevron-forward" size={18} color={colors.muted} />
+        <Icon name="chevron-forward" size={18} color={onBlue ? 'rgba(255,255,255,0.7)' : colors.muted} />
       </Pressable>
 
       <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)} statusBarTranslucent>
@@ -321,12 +328,15 @@ export function GradientRequestButton({
   onPress,
   disabled,
   loading,
+  onBlue,
 }: {
   price: string | null;
   label: string;
   onPress: () => void;
   disabled?: boolean;
   loading?: boolean;
+  /** true sobre o vidro azul (Pacote 47): botão verde da logo para destacar */
+  onBlue?: boolean;
 }) {
   const off = disabled || loading;
   return (
@@ -336,13 +346,13 @@ export function GradientRequestButton({
       accessibilityRole="button"
       accessibilityState={{ disabled: !!off, busy: !!loading }}
       accessibilityLabel={`${label}${price ? `, ${price}` : ''}`}
-      style={({ pressed }) => [styles.cta, { backgroundImage: VELO_GRADIENT }, off && { opacity: 0.5 }, pressed && { opacity: 0.88 }]}>
+      style={({ pressed }) => [styles.cta, onBlue ? styles.ctaOnBlue : { backgroundImage: VELO_GRADIENT }, off && { opacity: 0.5 }, pressed && { opacity: 0.88 }]}>
       {loading ? (
-        <T style={styles.ctaLabel}>Pedindo…</T>
+        <T style={[styles.ctaLabel, onBlue && { color: '#04103A' }]}>Pedindo…</T>
       ) : (
         <>
-          {!!price && <T style={styles.ctaPrice}>{price}</T>}
-          <T style={styles.ctaLabel}>{label}</T>
+          {!!price && <T style={[styles.ctaPrice, onBlue && { color: '#04103A' }]}>{price}</T>}
+          <T style={[styles.ctaLabel, onBlue && { color: '#04103A' }]}>{label}</T>
         </>
       )}
     </Pressable>
@@ -367,6 +377,16 @@ const styles = StyleSheet.create({
   groupTitle: { fontSize: 12.5, fontFamily: fonts.semibold, color: '#7A8396', paddingHorizontal: 2, marginBottom: -2 },
   catRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingHorizontal: 10, borderRadius: radius.md, borderWidth: 1.5, borderColor: 'transparent' },
   catRowOn: { backgroundColor: '#EEF3FF', borderColor: '#C9D6F5' },
+  // Pacote 47: linha selecionada sobre o vidro azul
+  catRowOnBlue: { backgroundColor: 'rgba(255,255,255,0.14)', borderColor: 'rgba(0,196,144,0.65)' },
+  catIconBlue: { backgroundColor: 'rgba(255,255,255,0.14)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)' },
+  checkOnBlue: { backgroundColor: LOGO_GREEN, borderColor: LOGO_GREEN },
+  ctaOnBlue: {
+    backgroundColor: LOGO_GREEN,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.45)',
+    boxShadow: '0 6px 18px rgba(0,196,144,0.35), inset 0 1.5px 0 rgba(255,255,255,0.55)',
+  },
   catIcon: { width: 46, height: 46, borderRadius: 23, backgroundColor: '#E6ECFA', alignItems: 'center', justifyContent: 'center' },
   tag: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
   tagTxt: { fontFamily: fonts.bold, fontSize: 11, color: '#04103A' },
