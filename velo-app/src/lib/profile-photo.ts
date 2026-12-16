@@ -46,18 +46,15 @@ export function useMyPhoto(enabled = true) {
 }
 
 /**
- * Escolhe (câmera ou galeria), envia para a pasta privada do usuário e
- * manda para análise. Lança 'CANCELADA' se a pessoa desistir.
+ * Foto de perfil: SÓ câmera frontal, nunca galeria (evita foto de outra
+ * pessoa ou foto antiga). Envia para a pasta privada do usuário e manda
+ * para análise. Lança 'CANCELADA' se a pessoa desistir.
  */
-export async function submitProfilePhoto(uid: string, from: 'camera' | 'library') {
-  const perm =
-    from === 'camera' ? await ImagePicker.requestCameraPermissionsAsync() : await ImagePicker.requestMediaLibraryPermissionsAsync();
-  if (!perm.granted) throw new Error(from === 'camera' ? 'Libere a câmera para tirar a foto.' : 'Libere o acesso às fotos.');
+export async function submitProfilePhoto(uid: string) {
+  const perm = await ImagePicker.requestCameraPermissionsAsync();
+  if (!perm.granted) throw new Error('Libere a câmera para tirar a foto.');
   const opts: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.6, allowsEditing: true, aspect: [1, 1] };
-  const r =
-    from === 'camera'
-      ? await ImagePicker.launchCameraAsync({ ...opts, cameraType: ImagePicker.CameraType.front })
-      : await ImagePicker.launchImageLibraryAsync(opts);
+  const r = await ImagePicker.launchCameraAsync({ ...opts, cameraType: ImagePicker.CameraType.front });
   if (r.canceled || !r.assets?.[0]) throw new Error('CANCELADA');
   const asset = r.assets[0];
   const path = `${uid}/foto-${Date.now()}.jpg`;

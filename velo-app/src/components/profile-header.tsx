@@ -33,11 +33,11 @@ export function ProfileHeader({
 }) {
   const [sending, setSending] = useState(false);
 
-  async function send(from: 'camera' | 'library') {
+  async function send() {
     if (!uid) return;
     setSending(true);
     try {
-      await submitProfilePhoto(uid, from);
+      await submitProfilePhoto(uid);
       onPhotoSent();
       Alert.alert('Foto enviada', 'A equipe VELO vai conferir a foto. Ela aparece no app assim que for aprovada.');
     } catch (e) {
@@ -49,11 +49,14 @@ export function ProfileHeader({
   }
 
   function askPhoto() {
-    Alert.alert('Foto de perfil', 'Rosto de frente, bem iluminado, sem óculos escuros e sem boné. A equipe VELO aprova antes de aparecer.', [
-      { text: 'Tirar foto', onPress: () => send('camera') },
-      { text: 'Escolher da galeria', onPress: () => send('library') },
-      { text: 'Cancelar', style: 'cancel' },
-    ]);
+    Alert.alert(
+      'Foto de perfil',
+      'Tire a foto agora, com a câmera da frente: rosto de frente e bem iluminado. Óculos pode. Não pode balaclava nem rosto coberto, e tem que ser você. A equipe VELO aprova antes de aparecer.',
+      [
+        { text: 'Tirar foto agora', onPress: () => send() },
+        { text: 'Cancelar', style: 'cancel' },
+      ],
+    );
   }
 
   const pending = photo.status === 'pending';

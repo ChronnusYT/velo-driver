@@ -48,6 +48,7 @@ export default function Documentos() {
   }, [load]);
 
   async function pick(type: DocType, fromCamera: boolean) {
+    if (type === 'selfie') fromCamera = true; // selfie/facial: só câmera, sem galeria
     const perm = fromCamera ? await ImagePicker.requestCameraPermissionsAsync() : await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!perm.granted) return Alert.alert('Permissão negada', fromCamera ? 'Libere a câmera para fotografar o documento.' : 'Libere as fotos para escolher o documento.');
     const opts: ImagePicker.ImagePickerOptions = {
@@ -107,6 +108,19 @@ export default function Documentos() {
   }
 
   function choose(type: DocType) {
+    // Selfie/foto de perfil: SÓ câmera frontal, nunca galeria (evita foto
+    // de outra pessoa ou foto antiga). Documentos (CNH/CRLV) podem galeria.
+    if (type === 'selfie') {
+      Alert.alert(
+        'Foto de perfil',
+        'Tire a foto agora, com a câmera da frente. Óculos pode. Não pode balaclava nem rosto coberto, e tem que ser você.',
+        [
+          { text: 'Tirar foto agora', onPress: () => pick(type, true) },
+          { text: 'Cancelar', style: 'cancel' },
+        ],
+      );
+      return;
+    }
     Alert.alert('Enviar documento', 'Como você quer enviar?', [
       { text: 'Tirar foto', onPress: () => pick(type, true) },
       { text: 'Escolher da galeria', onPress: () => pick(type, false) },
