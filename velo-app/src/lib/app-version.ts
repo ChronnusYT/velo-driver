@@ -48,10 +48,14 @@
  *   Pacote 50: trajeto pelas ruas no mapa do passageiro durante a busca
  *   ("Procurando motorista") — antes caía na linha tracejada reta
  *   origem→destino; reaproveita a rota da estimativa.
+ *   Pacote 52: dica da rota real (km/min pelas ruas, com paradas) na
+ *   estimativa e no pedido (estimate_fares_v4/request_ride_v4); o
+ *   servidor valida a dica e precifica. Sem as funções novas no
+ *   servidor, volta sozinho para as atuais (v3/v2/v1).
  */
 import Constants from 'expo-constants';
 
-export const PACOTE = 51;
+export const PACOTE = 52;
 export const VERSAO = Constants.expoConfig?.version ?? '1.0.0';
 
 type UpdatesModule = typeof import('expo-updates');
