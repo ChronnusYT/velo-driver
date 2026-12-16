@@ -733,6 +733,11 @@ where id = (select id from auth.users where email = 'SEU-EMAIL');</pre>
           <div id="blockedAreasBox"></div>
           <div id="motoCheckBox" style="margin-top:14px"></div>
         </section>
+        <section>
+          <h2><svg class="ic"><use href="#i-shield"/></svg>Antifraude — chamadas falsas</h2>
+          <p class="small" style="margin-top:-6px">Sinalizações da trava antifraude (SQL Velo 42): mesmo aparelho dos dois lados, par passageiro+motorista repetido, corrida sem deslocamento real, início/fim longe do ponto e cancelamentos em série. Enquanto a sinalização está aberta, o Velo Coin da corrida fica retido e o crédito no acerto espera. <b>Liberar</b> paga o Coin e volta o crédito; <b>confirmar</b> mantém retido. Sinalização não bloqueia conta sozinha — quem decide é você aqui.</p>
+          <div id="fraudBox"></div>
+        </section>
       </div>
 
       <div id="v-calotes" class="view hidden">
@@ -1971,7 +1976,59 @@ async function loadSeguranca() {
       }).join('')
     : emptyRow(5, 'Nenhuma gravação de áudio registrada.', 'camera');
   loadBlockedAndChecklist();
+  loadFraudFlags();
 }
+/* antifraude (Pacote 44 / SQL Velo 42): lista e revisão das sinalizações.
+   Sem o SQL, a seção mostra o aviso e o resto do painel segue normal. */
+const FRAUD_KIND = {
+  mesmo_aparelho: 'Mesmo aparelho',
+  multi_contas_aparelho: 'Muitas contas no aparelho',
+  par_repetido: 'Par repetido no dia',
+  par_coin: 'Coin do par acima do limite',
+  sem_deslocamento: 'Sem deslocamento real',
+  inicio_longe: 'Início longe do embarque',
+  fim_longe: 'Fim longe do destino',
+  cancelamentos_serie: 'Cancelamentos em série',
+};
+async function loadFraudFlags() {
+  const box = $('fraudBox');
+  if (!box) return;
+  const { data, error } = await sb.rpc('admin_fraud_flags', { p_status: 'open' });
+  if (error) {
+    box.innerHTML = '<p class="small">Para ver aqui, rode no Supabase o SQL <b>Velo 42 - Trava antifraude chamadas falsas</b> (arquivo do Pacote 44). Sem ele, a trava não está ativa.</p>';
+    return;
+  }
+  const rows = data || [];
+  if (!rows.length) {
+    box.innerHTML = '<p class="small">Nenhuma sinalização aberta. A trava está de olho e nada suspeito apareceu.</p>';
+    return;
+  }
+  const detail = (f) => {
+    const d = f.detail || {};
+    const parts = [];
+    if (d.corridas_par_hoje) parts.push(d.corridas_par_hoje + ' corridas do par hoje');
+    if (d.coin_par_hoje_cents) parts.push('Coin do par hoje: ' + brl(d.coin_par_hoje_cents));
+    if (d.meter_km != null) parts.push('rodou ' + Number(d.meter_km).toFixed(1).replace('.', ',') + ' km de ' + Number(d.rota_km || 0).toFixed(1).replace('.', ',') + ' km em ' + (d.minutos ?? '—') + ' min');
+    if (d.distancia_km != null) parts.push(Number(d.distancia_km).toFixed(1).replace('.', ',') + ' km do ponto');
+    if (d.contas) parts.push(d.contas + ' contas no mesmo aparelho');
+    if (d.cancelamentos) parts.push(d.cancelamentos + ' cancelamentos em ' + d.janela_min + ' min');
+    return parts.join(' · ') || '—';
+  };
+  box.innerHTML = '<div class="scroll"><table><thead><tr><th>Quando</th><th>Sinalização</th><th>Passageiro · Motorista</th><th>Corrida</th><th>Coin retido</th><th>Ação</th></tr></thead><tbody>'
+    + rows.map((f) => `<tr>
+        <td>${dt(f.created_at)}</td>
+        <td><span class="tag t-blocked">${esc(FRAUD_KIND[f.kind] || f.kind)}</span><div class="small">${esc(detail(f))}</div></td>
+        <td>${esc(f.passenger_name || '—')}<div class="small">${esc(f.driver_name || 'sem motorista')}</div></td>
+        <td>${f.ride_id ? esc(short(f.origin_address)) + ' → ' + esc(short(f.dest_address)) + '<div class="small">' + brl(f.fare_cents) + (f.verification_code ? ' · código ' + esc(f.verification_code) : '') + '</div>' : '<span class="small">sem corrida</span>'}</td>
+        <td>${f.coin_held_cents ? '<b>' + brl(f.coin_held_cents) + '</b>' : '—'}${f.coin_used_cents ? '<div class="small">usado: ' + brl(f.coin_used_cents) + '</div>' : ''}</td>
+        <td><div class="row-actions">
+          <button class="btn" data-fraud-release="${esc(f.ride_id || '')}" data-fraud-flag="${esc(f.id)}">Liberar</button>
+          <button class="btn bad" data-fraud-confirm="${esc(f.ride_id || '')}" data-fraud-flag="${esc(f.id)}">Confirmar fraude</button>
+        </div></td></tr>`).join('')
+    + '</tbody></table></div>'
+    + '<p class="small">A revisão vale para todas as sinalizações abertas da mesma corrida de uma vez.</p>';
+}
+
 /* áreas bloqueadas e checklist da moto: leitura via RPCs do SQL Velo 41 (proposto).
    Sem o SQL, a seção mostra o aviso e o resto do painel segue normal. */
 async function loadBlockedAndChecklist() {
@@ -2014,6 +2071,23 @@ $('riskForm').addEventListener('reset', (e) => { e.target.id.value = ''; });
 document.addEventListener('click', async (e) => {
   const b = e.target.closest('button');
   if (!b) return;
+  if (b.dataset.fraudRelease !== undefined || b.dataset.fraudConfirm !== undefined) {
+    const confirmFraud = b.dataset.fraudConfirm !== undefined;
+    const rideId = (confirmFraud ? b.dataset.fraudConfirm : b.dataset.fraudRelease) || null;
+    const msg = confirmFraud
+      ? 'Confirmar fraude? O Velo Coin retido não será pago e o crédito no acerto não entra.'
+      : 'Liberar? O Velo Coin retido é pago ao passageiro e o crédito volta ao acerto do motorista.';
+    if (!confirm(msg)) return;
+    b.disabled = true;
+    const { error } = await sb.rpc('admin_review_fraud', {
+      p_ride_id: rideId, p_flag_id: rideId ? null : b.dataset.fraudFlag,
+      p_confirm: confirmFraud, p_note: null,
+    });
+    b.disabled = false;
+    if (error) return toast('Erro: ' + error.message);
+    toast(confirmFraud ? 'Fraude confirmada. Coin retido não será pago.' : 'Liberado. Coin pago e crédito de volta ao acerto.');
+    return loadFraudFlags();
+  }
   if (b.dataset.catSave) {
     const tr = b.closest('tr');
     const mult = Number(tr.querySelector('[data-mult]').value);
