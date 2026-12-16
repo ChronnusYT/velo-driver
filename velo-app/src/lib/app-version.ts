@@ -39,10 +39,14 @@
  *   (sem interruptor), selfie do dia com status ao vivo, escolha PF/MEI
  *   obrigatória no cadastro do motorista e trava antifraude contra
  *   chamadas falsas (aparelho registrado; servidor no SQL Velo 42).
+ *   Pacote 48: painel do motorista no azul da logo e fechado só com o
+ *   "Procurando corridas" (sem Solicitações/Preferências aparecendo), radar
+ *   novo com pedidos na região, e detalhes da corrida em Minhas corridas
+ *   (recibo com taxa descontada, Velo Coin, dinâmica e linha do tempo).
  */
 import Constants from 'expo-constants';
 
-export const PACOTE = 47;
+export const PACOTE = 48;
 export const VERSAO = Constants.expoConfig?.version ?? '1.0.0';
 
 type UpdatesModule = typeof import('expo-updates');

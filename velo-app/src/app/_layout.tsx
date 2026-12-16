@@ -86,6 +86,7 @@ export default function RootLayout() {
           <Stack.Screen name="passenger" options={{ headerShown: false, statusBarStyle: 'dark' }} />
           <Stack.Screen name="driver" options={{ headerShown: false, statusBarStyle: 'dark' }} />
           <Stack.Screen name="history" options={{ title: 'Minhas corridas', headerBackTitle: 'Voltar' }} />
+          <Stack.Screen name="corrida/[id]" options={{ title: 'Detalhes da corrida', headerBackTitle: 'Voltar' }} />
           <Stack.Screen name="ganhos" options={{ title: 'Ganhos e acerto', headerBackTitle: 'Voltar' }} />
           <Stack.Screen name="carry" options={{ title: 'Velo Carry', headerBackTitle: 'Voltar' }} />
           <Stack.Screen name="termos" options={{ title: 'Termos e privacidade', headerBackTitle: 'Voltar' }} />

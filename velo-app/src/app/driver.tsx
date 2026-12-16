@@ -1541,7 +1541,7 @@ function DriverWork({
           <>
             <Row style={{ justifyContent: "space-between" }}>
               <Row gap={12} style={{ flex: 1 }}>
-                <RadarIcon />
+                <RadarIcon count={openRides.length} />
                 <View style={{ flex: 1 }}>
                   <T v="h2" style={{ color: "#FFFFFF" }}>
                     {visibleRides.length ? "Corrida chegando" : "Procurando corridas"}

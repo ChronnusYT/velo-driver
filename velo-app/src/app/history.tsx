@@ -1,6 +1,7 @@
 import { GIROBACK_VISIVEL } from '@/lib/features';
 import { useEffect, useState } from 'react';
-import { FlatList, RefreshControl, View } from 'react-native';
+import { router } from 'expo-router';
+import { FlatList, Pressable, RefreshControl, View } from 'react-native';
 
 import { Badge, Icon, Route, Row, Screen, T, colors, radius } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
@@ -69,15 +70,20 @@ export default function History() {
           )
         }
         renderItem={({ item }) => (
-          <View
-            style={{
+          // Pacote 48: tocar no card abre o detalhe (recibo) da corrida
+          <Pressable
+            onPress={() => router.push({ pathname: '/corrida/[id]', params: { id: item.id } })}
+            accessibilityRole="button"
+            accessibilityLabel={`Corrida de ${dateTime(item.created_at)}, ${statusLabel[item.status]}. Toque para ver os detalhes`}
+            style={({ pressed }) => ({
+              opacity: pressed ? 0.85 : 1,
               backgroundColor: colors.surface,
               borderRadius: radius.lg,
               borderWidth: 1,
               borderColor: colors.border,
               padding: 16,
               gap: 12,
-            }}>
+            })}>
             <Row style={{ justifyContent: 'space-between' }}>
               <Badge label={statusLabel[item.status]} tone={tone[item.status]} />
               <T v="caption">{dateTime(item.created_at)}</T>
@@ -88,11 +94,25 @@ export default function History() {
                 {Number(item.distance_km).toFixed(1)} km · {paymentLabel[item.payment_method]}
                 {GIROBACK_VISIVEL && isDriver(item) && item.giroback_cents > 0 ? `  ·  Giro-Back +${money(item.giroback_cents)}` : ''}
               </T>
-              <T v="money" style={{ fontSize: 20 }}>
-                {money(item.fare_cents)}
-              </T>
+              <View style={{ alignItems: 'flex-end' }}>
+                <T v="money" style={{ fontSize: 20 }}>
+                  {money(
+                    item.status === 'completed'
+                      ? isDriver(item)
+                        ? item.fare_cents - item.commission_cents
+                        : item.fare_cents - Number(item.coin_used_cents ?? 0)
+                      : item.fare_cents,
+                  )}
+                </T>
+                <Row gap={2}>
+                  <T v="caption" style={{ fontSize: 12 }}>
+                    {item.status === 'completed' ? (isDriver(item) ? 'você recebeu' : 'total pago') : 'detalhes'}
+                  </T>
+                  <Icon name="chevron-forward" size={13} color={colors.muted} />
+                </Row>
+              </View>
             </Row>
-          </View>
+          </Pressable>
         )}
       />
     </Screen>

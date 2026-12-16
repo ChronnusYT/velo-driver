@@ -187,7 +187,19 @@ export function DraggableSheet({
                 </View>
               )}
             </View>
-            {more && <View style={{ gap: 12, paddingTop: 18 }}>{more}</View>}
+            {/* Pacote 48: com o painel fechado o "mais" fica invisível (antes aparecia
+                pela metade no espaço da barra de navegação do celular) e surge ao puxar */}
+            {more && (
+              <Animated.View
+                pointerEvents={expanded ? 'auto' : 'none'}
+                style={{
+                  gap: 12,
+                  paddingTop: 18,
+                  opacity: travel > 0 ? y.interpolate({ inputRange: [0, travel * 0.5, travel], outputRange: [1, 0.35, 0], extrapolate: 'clamp' }) : 1,
+                }}>
+                {more}
+              </Animated.View>
+            )}
           </ScrollView>
         </View>
       </Animated.View>
