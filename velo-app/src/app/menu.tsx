@@ -8,6 +8,7 @@ import { ProfileHeader } from '@/components/profile-header';
 import { Badge, Icon, Plate, T, colors, radius } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { docsNeedingAction, type DriverSummary } from '@/lib/driver-summary';
+import { platformTime } from '@/lib/format';
 import { levelInfo } from '@/lib/levels';
 import { useMyPhoto } from '@/lib/profile-photo';
 import { supabase } from '@/lib/supabase';
@@ -51,7 +52,7 @@ export default function DriverMenu() {
   const lv = s?.level ? levelInfo[s.level.level] : null;
   const pendingDocs = docsNeedingAction(s);
   const req = s?.vehicle_request?.status === 'pending' ? s.vehicle_request : null;
-  const since = s ? new Date(s.member_since).toLocaleDateString('pt-BR', { month: 'short', year: 'numeric' }) : '';
+  const tempo = platformTime(s?.member_since);
 
   return (
     <ScrollView
@@ -75,7 +76,7 @@ export default function DriverMenu() {
         stats={[
           { value: s ? String(s.rides_total) : '—', label: 'corridas' },
           { value: s?.completion_30d != null ? `${s.completion_30d}%` : '—', label: 'concluídas (30 dias)' },
-          { value: since || '—', label: 'na VELO desde' },
+          tempo,
         ]}
       />
 

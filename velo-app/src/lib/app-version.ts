@@ -63,10 +63,12 @@
  *   motorista andando com tempo/horário de chegada ao embarque e ao
  *   desembarque, duração + horário na estimativa e selecionar
  *   embarque/destino arrastando o mapa (pino fixo no centro).
+ *   Pacote 56: tempo de plataforma no cartão do menu ("Novo",
+ *   "X meses", "1 ano", "+ X anos"), atualizando sozinho.
  */
 import Constants from 'expo-constants';
 
-export const PACOTE = 55;
+export const PACOTE = 56;
 export const VERSAO = Constants.expoConfig?.version ?? '1.0.0';
 
 type UpdatesModule = typeof import('expo-updates');
