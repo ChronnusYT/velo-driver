@@ -5,7 +5,11 @@ import { supabase } from './supabase';
 import type { Place } from './types';
 
 export async function getCurrentPosition(): Promise<{ lat: number; lng: number }> {
-  const { status } = await Location.requestForegroundPermissionsAsync();
+  // Pacote 60: o pedido de permissão pode ficar preso (outro pedido de
+  // permissão aberto ao mesmo tempo no Android); depois de 8 s lê o status.
+  const { status } = await withTimeout(Location.requestForegroundPermissionsAsync(), 8000, 'PERM_LENTA').catch(
+    () => Location.getForegroundPermissionsAsync(),
+  );
   if (status !== 'granted') {
     throw new Error('Permita o acesso à localização para usar o Velo.');
   }
@@ -94,9 +98,13 @@ export async function searchPlaces(q: string, near?: { lat: number; lng: number 
 
 export async function reverseGeocode(lat: number, lng: number): Promise<string> {
   try {
-    const { data } = await supabase.functions.invoke<{ address: string }>('geocode', {
-      body: { lat, lng },
-    });
+    // Pacote 60: no máximo 8 s. Sem limite, um serviço de endereço lento
+    // segurava o embarque ("obtendo sua localização…" para sempre).
+    const { data } = await withTimeout(
+      supabase.functions.invoke<{ address: string }>('geocode', { body: { lat, lng } }),
+      8000,
+      'ENDERECO_LENTO',
+    );
     return data?.address ?? '';
   } catch {
     return '';
