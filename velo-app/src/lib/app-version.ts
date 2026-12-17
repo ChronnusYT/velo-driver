@@ -65,10 +65,13 @@
  *   embarque/destino arrastando o mapa (pino fixo no centro).
  *   Pacote 56: tempo de plataforma no cartão do menu ("Novo",
  *   "X meses", "1 ano", "+ X anos"), atualizando sozinho.
+ *   Pacote 58: "Confirme o local de embarque" no padrão da 99 (pino fixo
+ *   com balão, sobe ao arrastar, endereço e confirmar) depois do destino;
+ *   saíram os botões "Embarque/Destino no mapa" e o aviso de embarque longe.
  */
 import Constants from 'expo-constants';
 
-export const PACOTE = 57;
+export const PACOTE = 58;
 export const VERSAO = Constants.expoConfig?.version ?? '1.0.0';
 
 type UpdatesModule = typeof import('expo-updates');
