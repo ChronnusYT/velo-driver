@@ -1066,13 +1066,12 @@ function DriverWork({
     const r = visibleRides[0];
     if (!r || announced.current === r.id || !settings.announceOffers) return;
     announced.current = r.id;
-    // Pacote 51: a voz anuncia primeiro quanto o MOTORISTA recebe
-    // (fare - comissão; dinâmica já está no fare e o Velo Coin volta
-    // como crédito no acerto, então não reduz o ganho). O total do
-    // passageiro vai só como complemento curto.
+    // Pacote 61: a voz fala só quanto o MOTORISTA recebe (fare - comissão;
+    // dinâmica já está no fare e o Velo Coin volta como crédito no acerto).
+    // O valor que o passageiro paga NÃO é falado.
     const net = r.commission_cents != null ? Number(r.fare_cents) - Number(r.commission_cents) : Number(r.fare_cents);
     speak(
-      `Nova corrida ${r.category_name ?? "VELO Carro"}. Você recebe ${spokenMoney(net)}. Corrida de ${spokenMoney(Number(r.fare_cents))}. Embarque a ${Number(r.pickup_km).toFixed(1).replace(".", ",")} quilômetros.`,
+      `Nova corrida ${r.category_name ?? "VELO Carro"}. Você recebe ${spokenMoney(net)}. Embarque a ${Number(r.pickup_km).toFixed(1).replace(".", ",")} quilômetros.`,
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [offerId, settings.announceOffers]);

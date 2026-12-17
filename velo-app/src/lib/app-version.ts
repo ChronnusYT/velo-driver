@@ -75,10 +75,15 @@
  *   depois, com limite de 8 s); permissão de localização com limite;
  *   registro de falha: se um erro fechar o app, a mensagem aparece na
  *   próxima abertura.
+ *   Pacote 61: busca no padrão Uber/99 ("Procurando motorista" + barra de
+ *   progresso + Cancelar; sem "Continuar procurando"/"Pedir outra
+ *   corrida"); sem motorista em 3 min: "Tentar de novo" ou "Alterar
+ *   corrida". Voz da chamada do motorista não fala mais o valor que o
+ *   passageiro paga (só quanto o motorista recebe).
  */
 import Constants from 'expo-constants';
 
-export const PACOTE = 60;
+export const PACOTE = 61;
 export const VERSAO = Constants.expoConfig?.version ?? '1.0.0';
 
 type UpdatesModule = typeof import('expo-updates');

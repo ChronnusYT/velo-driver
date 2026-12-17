@@ -3,7 +3,9 @@ import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  Animated,
   AppState,
+  Easing,
   KeyboardAvoidingView,
   Pressable,
   StyleSheet,
@@ -191,7 +193,7 @@ export default function PassengerHome() {
           refresh();
           Alert.alert(
             "Confira sua corrida atual",
-            "Não foi possível liberar o pedido anterior agora. Se um motorista aceitou, sua corrida está logo abaixo; senão, toque em \u201CPedir outra corrida\u201D na tela de busca.",
+            "Não foi possível liberar o pedido anterior agora. Se um motorista aceitou, sua corrida está logo abaixo; senão, cancele o pedido na tela de busca.",
           );
           return;
         }
@@ -693,7 +695,7 @@ export default function PassengerHome() {
     // procurando motorista: cancela direto, sem motivo
     if (ride.status === "requested") {
       return Alert.alert("Parar de procurar?", "Seu pedido será cancelado.", [
-        { text: "Continuar procurando", style: "cancel" },
+        { text: "Voltar", style: "cancel" },
         { text: "Cancelar pedido", style: "destructive", onPress: () => doCancel("Desistiu antes do aceite") },
       ]);
     }
@@ -731,26 +733,6 @@ export default function PassengerHome() {
     setCancelOpen(false);
     refresh();
     return true;
-  }
-  // Pacote 53: "Pedir outra corrida" na busca — cancela o pedido
-  // anterior (sem confirmação travante: o botão já diz o que faz) e
-  // abre o planejamento de outra viagem na hora.
-  async function requestAnotherRide() {
-    if (!ride || ride.status !== "requested") return;
-    const ok = await tryCancel(ride.id, "Desistiu antes do aceite");
-    if (!ok) {
-      refresh();
-      Alert.alert(
-        "Confira sua corrida atual",
-        "Não foi possível liberar o pedido anterior agora. Se um motorista aceitou, sua corrida está logo abaixo, com o botão de cancelar.",
-      );
-      return;
-    }
-    setDestination(null);
-    setStops([]);
-    clearTripDraft();
-    await refresh();
-    openPlanner();
   }
   // Pacote 53: continuar procurando renova o pedido (renew_ride_request
   // do Pacote 51) — vale na busca normal e na busca expirada.
@@ -1106,98 +1088,35 @@ export default function PassengerHome() {
                 </Row>
               )}
 
+              {/* Pacote 61: busca no padrão Uber/99 — título, barra de
+                  progresso e o tempo; cancelar fica no botão de baixo */}
               {ride.status === "requested" && !searchTimedOut && (
-                <Card style={{ gap: 12 }}>
-                  <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-                    <ActivityIndicator color={colors.brand} />
-                    <View style={{ flex: 1, gap: 2 }}>
-                      <T v="caption">
-                        Avisando os motoristas mais próximos. O parceiro VELO
-                        confere a rota antes de aceitar.
-                      </T>
-                      <T v="caption" style={{ fontSize: 12 }}>
-                        Procurando há {searchClock}
-                        {searchElapsedS >= 60 ? " · ampliando a busca na sua região" : ""}
-                      </T>
-                    </View>
-                  </View>
-                  {/* Pacote 53 (sem trava): se algo deu errado, fechar e
-                      reabrir o app cai aqui — continuar, pedir outra ou
-                      cancelar, tudo visível e sem erro seco */}
-                  <T v="caption" style={{ fontSize: 13, lineHeight: 18 }}>
-                    Deu algum problema? Você pode pedir outra corrida:
-                    este pedido é cancelado e você planeja de novo, sem trava.
+                <View style={styles.searchBox}>
+                  <T v="h2" style={{ color: "#FFFFFF" }}>Procurando motorista</T>
+                  <SearchProgress />
+                  <T style={{ fontSize: 13, color: "rgba(255,255,255,0.8)" }}>
+                    {searchElapsedS >= 60
+                      ? `Ampliando a busca na sua região · ${searchClock}`
+                      : `Avisando os motoristas mais próximos · ${searchClock}`}
                   </T>
-                  <Button
-                    title="Continuar procurando"
-                    icon="search-outline"
-                    onPress={keepSearching}
-                  />
-                  <Row>
-                    <Button
-                      title="Pedir outra corrida"
-                      variant="secondary"
-                      size="md"
-                      style={{ flex: 1 }}
-                      loading={cancelBusy}
-                      onPress={requestAnotherRide}
-                    />
-                    <Button
-                      title="Cancelar pedido"
-                      variant="ghost"
-                      size="md"
-                      style={{ flex: 1 }}
-                      loading={cancelBusy}
-                      onPress={() => doCancel("Desistiu antes do aceite")}
-                    />
-                  </Row>
-                </Card>
+                </View>
               )}
 
               {ride.status === "requested" && searchTimedOut && (
-                <Card style={{ gap: 10, borderColor: colors.warning }}>
-                  <Row gap={10}>
-                    <Icon name="time-outline" size={22} color={colors.warning} />
-                    <T v="h2" style={{ flex: 1 }}>Nenhum motorista aceitou ainda</T>
-                  </Row>
-                  <T v="caption" style={{ fontSize: 14, lineHeight: 20 }}>
-                    Estamos no piloto e pode não haver motorista livre agora na
-                    sua região. Toque em continuar para renovar o pedido por
-                    mais alguns minutos; sem renovação, ele expira sozinho e
-                    não trava sua conta. Você também pode ajustar ou cancelar
-                    sem custo.
+                <View style={styles.searchBox}>
+                  <T v="h2" style={{ color: "#FFFFFF" }}>Nenhum motorista disponível agora</T>
+                  <T style={{ fontSize: 14, lineHeight: 20, color: "rgba(255,255,255,0.85)" }}>
+                    Os motoristas por perto estão ocupados. Tente de novo em instantes.
                   </T>
+                  <Button title="Tentar de novo" icon="refresh" onPress={keepSearching} />
                   <Button
-                    title="Continuar procurando"
-                    icon="search-outline"
-                    onPress={keepSearching}
-                  />
-                  <Row>
-                    <Button
-                      title="Ajustar corrida"
-                      variant="secondary"
-                      size="md"
-                      style={{ flex: 1 }}
-                      loading={cancelBusy}
-                      onPress={cancelAndAdjust}
-                    />
-                    <Button
-                      title="Pedir outra corrida"
-                      variant="secondary"
-                      size="md"
-                      style={{ flex: 1 }}
-                      loading={cancelBusy}
-                      onPress={requestAnotherRide}
-                    />
-                  </Row>
-                  <Button
-                    title="Cancelar pedido"
-                    variant="ghost"
+                    title="Alterar corrida"
+                    variant="secondary"
                     size="md"
                     loading={cancelBusy}
-                    onPress={() => doCancel("Sem motorista no momento")}
+                    onPress={cancelAndAdjust}
                   />
-                </Card>
+                </View>
               )}
 
               {ride.driver && (
@@ -1505,6 +1424,7 @@ export default function PassengerHome() {
 
 const styles = StyleSheet.create({
   centerBtn: { position: "absolute", right: 16, width: 50, height: 50, borderRadius: 25, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", elevation: 5, shadowColor: "#06103A", shadowOpacity: 0.25, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } },
+  searchBox: { gap: 12, paddingVertical: 4 },
   pickupRow: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44, paddingHorizontal: 12, borderRadius: 12, backgroundColor: "rgba(255,255,255,0.08)", borderWidth: 1, borderColor: "rgba(255,255,255,0.14)" },
   coinNote: { backgroundColor: colors.brandBg, borderRadius: 12, padding: 10, alignItems: "flex-start" },
   topBar: {
@@ -1601,4 +1521,38 @@ function distKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }
     Math.sin(((b.lat - a.lat) * r) / 2) ** 2 +
     Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(((b.lng - a.lng) * r) / 2) ** 2;
   return 12742 * Math.asin(Math.sqrt(h));
+}
+
+/** Pacote 61: barra de progresso indeterminada da busca (padrão Uber/99). */
+function SearchProgress() {
+  const [x] = useState(() => new Animated.Value(0));
+  const [w, setW] = useState(0);
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.timing(x, { toValue: 1, duration: 1400, easing: Easing.inOut(Easing.cubic), useNativeDriver: true }),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [x]);
+  const seg = Math.max(60, w * 0.35);
+  return (
+    <View
+      onLayout={(e) => setW(Math.round(e.nativeEvent.layout.width))}
+      style={{ height: 4, borderRadius: 2, overflow: "hidden", backgroundColor: "rgba(255,255,255,0.18)" }}
+      accessibilityRole="progressbar"
+      accessibilityLabel="Procurando motorista"
+    >
+      {w > 0 && (
+        <Animated.View
+          style={{
+            width: seg,
+            height: 4,
+            borderRadius: 2,
+            backgroundColor: "#17D386",
+            transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [-seg, w] }) }],
+          }}
+        />
+      )}
+    </View>
+  );
 }
