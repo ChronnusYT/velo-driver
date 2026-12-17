@@ -68,10 +68,13 @@
  *   Pacote 58: "Confirme o local de embarque" no padrão da 99 (pino fixo
  *   com balão, sobe ao arrastar, endereço e confirmar) depois do destino;
  *   saíram os botões "Embarque/Destino no mapa" e o aviso de embarque longe.
+ *   Pacote 59: erro do preço aparece na tela com "Tentar de novo" (antes o
+ *   spinner de "Escolha a categoria" girava para sempre); com destino
+ *   escolhido o GPS não troca mais o embarque confirmado.
  */
 import Constants from 'expo-constants';
 
-export const PACOTE = 58;
+export const PACOTE = 59;
 export const VERSAO = Constants.expoConfig?.version ?? '1.0.0';
 
 type UpdatesModule = typeof import('expo-updates');
