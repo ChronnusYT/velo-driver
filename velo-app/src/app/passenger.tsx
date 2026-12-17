@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  AppState,
   KeyboardAvoidingView,
   Pressable,
   StyleSheet,
@@ -20,7 +21,6 @@ import { RideCodeCard } from "@/components/ride-code-card";
 import { RateRide } from "@/components/rate-ride";
 import { RideMap } from "@/components/ride-map";
 import {
-  Badge,
   Button,
   Card,
   Icon,
@@ -64,6 +64,16 @@ import type { CategoryFare, FareEstimate, NearbyCar, PaymentMethod, Place } from
  *   é barrada.
  * - Pacote 52: estimativa e pedido levam a dica da rota real (km/min
  *   pelas ruas, com paradas) para o servidor validar e precificar.
+ * - Pacote 53: sem trava de pedido anterior. Busca retomada mostra
+ *   continuar procurando (renova), "Pedir outra corrida" (cancela o
+ *   pedido anterior e libera planejar outra) e cancelar bem visível;
+ *   corrida com motorista retoma direto nela (avaliação pendente não
+ *   esconde), cancelar em todos os estados e nada de erro seco
+ *   "já tem uma corrida em andamento". Carros por perto andando no
+ *   mapa e tempo/horário de chegada no embarque, no destino e na
+ *   estimativa. O servidor (Velo 55) substitui o pedido sem
+ *   motorista ao pedir de novo; corrida aceita continua bloqueando
+ *   lá e aqui vira tela da corrida ativa, não erro seco.
  */
 /** Categorias que podem ser pedidas mesmo sem motorista por perto no momento. */
 const BASE_CATEGORIES = ["carro", "moto"];
@@ -109,16 +119,51 @@ export default function PassengerHome() {
       .catch((e) => Alert.alert("Localização", errorMessage(e)));
   }, []);
 
-  // volta da tela "Planeje sua viagem": aplica embarque, paradas e destino escolhidos
+  // volta da tela "Planeje sua viagem": aplica embarque, paradas e destino escolhidos.
+  // Pacote 53 (sem trava): se ainda havia um pedido só procurando
+  // motorista, planejar outra viagem cancela o pedido anterior sem
+  // bloquear; se já há motorista a caminho/em viagem, a viagem nova
+  // não entra e o passageiro volta para a corrida ativa com a
+  // explicação — nunca o erro seco de "corrida em andamento".
+  const handledDraft = useRef(0);
   useEffect(() => {
-    if (!draft.destination) return;
-    const t = setTimeout(() => {
-      if (draft.origin) setOrigin(draft.origin);
-      setStops(draft.stops);
-      setDestination(draft.destination);
+    if (!draft.destination || handledDraft.current === draft.version) return;
+    handledDraft.current = draft.version;
+    const planned = draft;
+    let alive = true;
+    (async () => {
+      if (ride?.status === "requested") {
+        const ok = await tryCancel(ride.id, "Desistiu antes do aceite");
+        if (!alive) return;
+        if (!ok) {
+          refresh();
+          Alert.alert(
+            "Confira sua corrida atual",
+            "Não foi possível liberar o pedido anterior agora. Se um motorista aceitou, sua corrida está logo abaixo; senão, toque em \u201CPedir outra corrida\u201D na tela de busca.",
+          );
+          return;
+        }
+        refresh();
+      } else if (ride) {
+        clearTripDraft();
+        Alert.alert(
+          "Você já tem um motorista a caminho",
+          "Termine ou cancele a corrida atual para pedir outra. Ela está logo abaixo, com o botão de cancelar.",
+        );
+        return;
+      }
+      if (!alive) return;
+      if (planned.origin) setOrigin(planned.origin);
+      setStops(planned.stops);
+      setDestination(planned.destination);
       setRecent(getRecentPlaces());
-    }, 0);
-    return () => clearTimeout(t);
+    })();
+    return () => {
+      alive = false;
+    };
+    // ride entra pela leitura do momento em que a viagem volta do
+    // planejamento; handledDraft impede reaplicar a mesma viagem
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draft.version, draft.destination, draft.origin, draft.stops]);
 
   function changeDestination() {
@@ -242,17 +287,30 @@ export default function PassengerHome() {
   // justamente procurando motorista). Atualiza a cada 30 s, sem polling
   // curto; erro limpa os marcadores em vez de deixar carro fantasma.
   useEffect(() => {
-    if (!origin || (ride && ride.status !== "requested")) return;
+    if (!origin || (ride && ride.status !== "requested")) {
+      // corrida aceita/em viagem: limpa os carros livres para não
+      // sobrar carro fantasma quando a corrida terminar
+      setCars((c) => (c.length ? [] : c));
+      return;
+    }
     let alive = true;
     const load = () =>
       supabase.rpc("nearby_drivers", { p_lat: origin.lat, p_lng: origin.lng }).then(({ data, error }) => {
+        // erro ou lista vazia limpa na hora (sem carro fantasma);
+        // entre atualizações o mapa interpola o movimento (Pacote 53)
         if (alive) setCars(error ? [] : ((data as NearbyCar[]) ?? []));
       });
     load();
     const t = setInterval(load, 30000);
+    // voltou para o app: posição velha não fica na tela esperando o
+    // próximo ciclo de 30 s
+    const app = AppState.addEventListener("change", (st) => {
+      if (st === "active") load();
+    });
     return () => {
       alive = false;
       clearInterval(t);
+      app.remove();
     };
   }, [origin, ride?.status]);
 
@@ -336,18 +394,53 @@ export default function PassengerHome() {
     previewPlan ?? (tripPlan && ride && tripPlan.rideId === ride.id ? tripPlan.plan : null);
 
   async function chooseOnMap(p: { lat: number; lng: number }) {
-    if (ride) return;
     if (!isValidBrazilPlace(p)) {
       Alert.alert("Local inválido", "Esse ponto parece fora do Brasil. Marque um destino no Brasil.");
+      return;
+    }
+    // Pacote 53 (sem trava): marcar outro destino com pedido só
+    // procurando motorista cancela o pedido anterior e segue; com
+    // motorista a caminho/em viagem, explica e mostra a corrida
+    // ativa (que já está na tela), sem erro seco.
+    if (ride?.status === "requested") {
+      const ok = await tryCancel(ride.id, "Desistiu antes do aceite");
+      refresh();
+      if (!ok) {
+        Alert.alert(
+          "Confira sua corrida atual",
+          "Não foi possível liberar o pedido anterior agora. Se um motorista aceitou, sua corrida está logo abaixo.",
+        );
+        return;
+      }
+    } else if (ride) {
+      Alert.alert(
+        "Você já tem um motorista a caminho",
+        "Termine ou cancele a corrida atual para pedir outra. Ela está logo abaixo, com o botão de cancelar.",
+      );
       return;
     }
     setDestination({ ...p, address: await reverseGeocode(p.lat, p.lng) });
   }
 
-  async function requestRide() {
+  async function requestRide(alreadyRetried = false) {
     if (!origin || !destination) return;
     if (invalidPlace) {
       Alert.alert("Local inválido", "Confira embarque e destino: um dos pontos parece fora do Brasil.");
+      return;
+    }
+    // Pacote 53 (sem trava): com motorista a caminho/em viagem não
+    // pede outra — explica e leva para a corrida ativa. Com pedido
+    // só procurando motorista, pede direto: o servidor (Velo 55)
+    // cancela o anterior e cria o novo, sem erro para o usuário.
+    if (ride && ride.status !== "requested") {
+      setDestination(null);
+      setStops([]);
+      clearTripDraft();
+      refresh();
+      Alert.alert(
+        "Você já tem um motorista a caminho",
+        "Termine ou cancele a corrida atual para pedir outra. Ela está logo abaixo, com o botão de cancelar.",
+      );
       return;
     }
     setBusy(true);
@@ -389,6 +482,30 @@ export default function PassengerHome() {
       ({ data: created, error } = await supabase.rpc("request_ride", base));
     }
     setBusy(false);
+    // Pacote 53: "já tem uma corrida em andamento" nunca aparece seco.
+    // Se a corrida ativa é só um pedido sem motorista (servidor ainda
+    // sem o Velo 55), cancela o anterior e repete o pedido uma vez;
+    // se há motorista, recarrega e mostra a corrida ativa explicando.
+    if (error && /já tem uma corrida|corrida em andamento/i.test(error.message)) {
+      const { data: active } = await supabase.rpc("get_active_ride");
+      const activeRide = active as { id?: string; status?: string } | null;
+      if (activeRide?.status === "requested" && activeRide.id && !alreadyRetried) {
+        const ok = await tryCancel(activeRide.id, "Desistiu antes do aceite");
+        if (ok) return requestRide(true);
+      }
+      setDestination(null);
+      setStops([]);
+      clearTripDraft();
+      refresh();
+      return Alert.alert(
+        activeRide?.status === "requested"
+          ? "Você já tem um pedido procurando motorista"
+          : "Você já tem um motorista a caminho",
+        activeRide?.status === "requested"
+          ? "Ele está logo abaixo: continue procurando, peça outra corrida ou cancele o pedido — sem trava."
+          : "Termine ou cancele a corrida atual para pedir outra. Ela está logo abaixo, com o botão de cancelar.",
+      );
+    }
     if (error && /pendência/i.test(error.message))
       return Alert.alert("Corrida pendente", errorMessage(error), [
         { text: "Agora não", style: "cancel" },
@@ -473,18 +590,75 @@ export default function PassengerHome() {
         { text: "Cancelar pedido", style: "destructive", onPress: () => doCancel("Desistiu antes do aceite") },
       ]);
     }
+    // aceita, a caminho ou em viagem: folha de motivos (Pacote 53:
+    // cancelar visível em todos os estados, inclusive em viagem)
     setCancelOpen(true);
   }
-  async function doCancel(reason: string) {
-    if (!ride) return;
+  /** Cancela pela RPC existente; devolve se deu certo (sem alerta). */
+  async function tryCancel(rideId: string, reason: string): Promise<boolean> {
     setCancelBusy(true);
-    let { error } = await supabase.rpc("cancel_ride_v2", { p_ride_id: ride.id, p_reason: reason });
+    let { error } = await supabase.rpc("cancel_ride_v2", { p_ride_id: rideId, p_reason: reason });
     if (error && /cancel_ride_v2|PGRST202/i.test(error.message)) {
-      ({ error } = await supabase.rpc("cancel_ride", { p_ride_id: ride.id, p_reason: reason }));
+      ({ error } = await supabase.rpc("cancel_ride", { p_ride_id: rideId, p_reason: reason }));
     }
     setCancelBusy(false);
-    if (error) return Alert.alert("Não foi possível cancelar", errorMessage(error));
+    return !error;
+  }
+  async function doCancel(reason: string): Promise<boolean> {
+    if (!ride) return false;
+    const ok = await tryCancel(ride.id, reason);
+    if (!ok) {
+      // em viagem o servidor ainda não aceita cancelar pelo app:
+      // explica o caminho em vez de só mostrar o erro do banco
+      if (ride.status === "in_progress") {
+        Alert.alert(
+          "Corrida em andamento",
+          "Para encerrar agora, peça ao motorista para parar num local seguro. Se algo estiver errado, use o botão de emergência no topo da tela ou fale pelo chat.",
+        );
+      } else {
+        Alert.alert("Não foi possível cancelar", "Confira sua conexão e tente de novo. Sua corrida continua logo abaixo.");
+      }
+      refresh();
+      return false;
+    }
     setCancelOpen(false);
+    refresh();
+    return true;
+  }
+  // Pacote 53: "Pedir outra corrida" na busca — cancela o pedido
+  // anterior (sem confirmação travante: o botão já diz o que faz) e
+  // abre o planejamento de outra viagem na hora.
+  async function requestAnotherRide() {
+    if (!ride || ride.status !== "requested") return;
+    const ok = await tryCancel(ride.id, "Desistiu antes do aceite");
+    if (!ok) {
+      refresh();
+      Alert.alert(
+        "Confira sua corrida atual",
+        "Não foi possível liberar o pedido anterior agora. Se um motorista aceitou, sua corrida está logo abaixo, com o botão de cancelar.",
+      );
+      return;
+    }
+    setDestination(null);
+    setStops([]);
+    clearTripDraft();
+    await refresh();
+    openPlanner();
+  }
+  // Pacote 53: continuar procurando renova o pedido (renew_ride_request
+  // do Pacote 51) — vale na busca normal e na busca expirada.
+  async function keepSearching() {
+    if (!ride || ride.status !== "requested") return;
+    const { error } = await supabase.rpc("renew_ride_request", { p_ride_id: ride.id });
+    if (error) {
+      Alert.alert(
+        "Não foi possível renovar",
+        "Confira sua corrida atual logo abaixo: se um motorista aceitou, ela já mudou; senão, peça outra corrida ou cancele o pedido.",
+      );
+      refresh();
+      return;
+    }
+    setSearchExt({ rideId: ride.id, count: searchExtensions + 1 });
     refresh();
   }
   // Pacote 44: busca expirada — cancela o pedido e volta para a escolha
@@ -500,8 +674,8 @@ export default function PassengerHome() {
             payment: ride.payment_method,
           }
         : null);
-    await doCancel("Sem motorista no momento");
-    if (trip) {
+    const ok = await doCancel("Sem motorista no momento");
+    if (ok && trip) {
       setDestination(trip.destination);
       setStops(trip.stops);
       setCategory(trip.category);
@@ -527,7 +701,7 @@ export default function PassengerHome() {
     ride?.driver?.lat != null && ride.driver.lng != null
       ? { lat: ride.driver.lat, lng: ride.driver.lng }
       : null;
-  const { plan: ridePlan } = useNavigation(rideTarget, liveDriver, false);
+  const { plan: ridePlan, nav: rideNav } = useNavigation(rideTarget, liveDriver, false);
   // Pacote 50: buscando motorista, mostra o trajeto da viagem pelas ruas;
   // aceita/em viagem, a rota de navegação do motorista (como antes).
   const mapRoute = ride
@@ -558,16 +732,55 @@ export default function PassengerHome() {
     !(chosen != null && !chosen.active) &&
     !(chosen != null && !BASE_CATEGORIES.includes(chosen.category) && Number(chosen.drivers_nearby ?? 0) === 0);
 
-  // Pacote 40: tempo do motorista até o embarque (ou até o destino em viagem)
+  // Pacote 53: tempo RESTANTE até o embarque (aceita/a caminho) ou
+  // até o desembarque (em viagem), com horário previsto. Antes o
+  // texto usava a duração TOTAL da rota buscada uma vez e nunca
+  // descontava o trecho já percorrido. Agora usa a distância
+  // restante da navegação (rideNav.remaining, atualizada a cada
+  // posição do motorista) proporcional à duração da rota; sem rota,
+  // distância em linha reta x 1,3 a 25 km/h. Sem polling novo: a
+  // posição chega pelo canal driver_pos (~10 s) e o relógio abaixo
+  // só redesenha o horário a cada 30 s.
+  const [, setClockTick] = useState(0);
+  useEffect(() => {
+    if (!ride && !destination) return;
+    const t = setInterval(() => setClockTick((n) => n + 1), 30000);
+    return () => clearInterval(t);
+  }, [ride?.id, ride?.status, destination]);
+  const clockAt = (min: number) =>
+    new Date(Date.now() + min * 60000).toLocaleTimeString("pt-BR", {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
   const driverEta = (() => {
-    if (!ride?.driver || !["accepted", "arriving", "in_progress"].includes(ride.status)) return null;
+    if (!ride || !["accepted", "arriving", "in_progress"].includes(ride.status)) return null;
     const target = ride.status === "in_progress" ? { lat: ride.dest_lat, lng: ride.dest_lng } : { lat: ride.origin_lat, lng: ride.origin_lng };
-    let min: number | null = ridePlan && ridePlan.duration_s > 0 ? Math.ceil(ridePlan.duration_s / 60) : null;
-    if (min == null && driverPos) min = Math.max(1, Math.ceil(((distKm(driverPos, target) * 1.3) / 25) * 60));
-    if (ride.status === "in_progress") return min != null ? `Chegada ao destino em ~${min} min` : null;
-    if (driverPos && distKm(driverPos, target) < 0.08) return "O motorista chegou ao local de embarque";
-    return min != null ? `Motorista chega em ~${min} min` : "Motorista a caminho";
+    const arrivedPickup =
+      ride.status !== "in_progress" && driverPos != null && distKm(driverPos, target) < 0.08;
+    if (arrivedPickup) return "O motorista chegou ao local de embarque";
+    let min: number | null = null;
+    if (ridePlan && rideNav && ridePlan.distance_m > 0 && ridePlan.duration_s > 0) {
+      const remainingS = (rideNav.remaining / ridePlan.distance_m) * ridePlan.duration_s;
+      min = Math.max(1, Math.ceil(remainingS / 60));
+    } else if (driverPos) {
+      min = Math.max(1, Math.ceil(((distKm(driverPos, target) * 1.3) / 25) * 60));
+    }
+    if (min == null) {
+      return ride.status === "in_progress"
+        ? "Corrida em andamento"
+        : "Motorista a caminho do embarque";
+    }
+    return ride.status === "in_progress"
+      ? `Chega em ${min} min · ${clockAt(min)}`
+      : `Motorista a ${min} min do embarque · chega ${clockAt(min)}`;
   })();
+  // Pacote 53: duração + horário de chegada na estimativa/escolha
+  const estimateMinutes =
+    chosen?.est_minutes ?? estimate?.est_minutes ?? routeMin ?? null;
+  const estimateArrival =
+    estimateMinutes != null && estimateMinutes > 0
+      ? `${estimateMinutes} min de viagem · chega ${clockAt(estimateMinutes)}`
+      : null;
 
   return (
     <KeyboardAvoidingView
@@ -681,6 +894,8 @@ export default function PassengerHome() {
           ) : undefined
         }>
         <View style={{ gap: 14 }}>
+          {/* Pacote 53: corrida ativa tem precedência sobre a avaliação
+              pendente — ela nunca esconde a corrida nem o cancelar */}
           {finishedRide && !ride ? (
             <RateRide
               onBlue
@@ -694,35 +909,50 @@ export default function PassengerHome() {
               <View style={{ gap: 10 }}>
                 <Row style={{ justifyContent: "space-between" }}>
                   <T v="h2" style={{ flex: 1, color: "#FFFFFF" }}>{statusLabel[ride.status]}</T>
-                  {["requested", "accepted", "arriving"].includes(ride.status) ? (
-                    <Pressable
-                      onPress={cancelRide}
-                      accessibilityRole="button"
-                      accessibilityLabel="Cancelar corrida"
-                      hitSlop={8}
-                      style={styles.cancelChip}
-                    >
-                      <Icon name="close-circle-outline" size={16} color={colors.danger} />
-                      <T style={{ color: colors.danger, fontFamily: fonts.semibold, fontSize: 13 }}>Cancelar</T>
-                    </Pressable>
-                  ) : (
-                    <Badge
-                      label={paymentLabel[ride.payment_method]}
-                      tone="brand"
-                      icon="wallet-outline"
-                    />
-                  )}
+                  {/* Pacote 53: cancelar visível em TODOS os estados
+                      (busca, aceita, a caminho e em viagem) */}
+                  <Pressable
+                    onPress={cancelRide}
+                    accessibilityRole="button"
+                    accessibilityLabel="Cancelar corrida"
+                    hitSlop={8}
+                    style={styles.cancelChip}
+                  >
+                    <Icon name="close-circle-outline" size={16} color={colors.danger} />
+                    <T style={{ color: colors.danger, fontFamily: fonts.semibold, fontSize: 13 }}>Cancelar</T>
+                  </Pressable>
                 </Row>
                 <CancelSheet
                   visible={cancelOpen}
                   title="Por que você quer cancelar?"
-                  warning={ride.status === "arriving" ? "O motorista já está no local de embarque." : "O motorista será avisado na hora."}
+                  warning={
+                    ride.status === "arriving"
+                      ? "O motorista já está no local de embarque."
+                      : ride.status === "in_progress"
+                        ? "Você já está em viagem. O motorista será avisado na hora."
+                        : "O motorista será avisado na hora."
+                  }
                   reasons={PASSENGER_REASONS}
                   busy={cancelBusy}
                   onClose={() => setCancelOpen(false)}
                   onConfirm={doCancel}
                 />
                 <RideSteps status={ride.status} />
+                {/* Pacote 53: tempo + horário de chegada em destaque no
+                    topo da folha (antes ficava dentro do cartão do
+                    motorista, fácil de ficar escondido ao recolher) */}
+                {driverEta && (
+                  <Row gap={8} style={styles.etaBar}>
+                    <Icon
+                      name={ride.status === "in_progress" ? "flag-outline" : "car-sport-outline"}
+                      size={18}
+                      color={colors.ctaText}
+                    />
+                    <T style={{ flex: 1, fontFamily: fonts.bold, fontSize: 15, color: colors.ctaText }}>
+                      {driverEta}
+                    </T>
+                  </Row>
+                )}
               </View>
 
               {ride.verification_code && ["accepted", "arriving"].includes(ride.status) && (
@@ -753,24 +983,50 @@ export default function PassengerHome() {
               )}
 
               {ride.status === "requested" && !searchTimedOut && (
-                <Card
-                  style={{
-                    flexDirection: "row",
-                    alignItems: "center",
-                    gap: 12,
-                  }}
-                >
-                  <ActivityIndicator color={colors.brand} />
-                  <View style={{ flex: 1, gap: 2 }}>
-                    <T v="caption">
-                      Avisando os motoristas mais próximos. O parceiro VELO
-                      confere a rota antes de aceitar.
-                    </T>
-                    <T v="caption" style={{ fontSize: 12 }}>
-                      Procurando há {searchClock}
-                      {searchElapsedS >= 60 ? " · ampliando a busca na sua região" : ""}
-                    </T>
+                <Card style={{ gap: 12 }}>
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+                    <ActivityIndicator color={colors.brand} />
+                    <View style={{ flex: 1, gap: 2 }}>
+                      <T v="caption">
+                        Avisando os motoristas mais próximos. O parceiro VELO
+                        confere a rota antes de aceitar.
+                      </T>
+                      <T v="caption" style={{ fontSize: 12 }}>
+                        Procurando há {searchClock}
+                        {searchElapsedS >= 60 ? " · ampliando a busca na sua região" : ""}
+                      </T>
+                    </View>
                   </View>
+                  {/* Pacote 53 (sem trava): se algo deu errado, fechar e
+                      reabrir o app cai aqui — continuar, pedir outra ou
+                      cancelar, tudo visível e sem erro seco */}
+                  <T v="caption" style={{ fontSize: 13, lineHeight: 18 }}>
+                    Deu algum problema? Você pode pedir outra corrida:
+                    este pedido é cancelado e você planeja de novo, sem trava.
+                  </T>
+                  <Button
+                    title="Continuar procurando"
+                    icon="search-outline"
+                    onPress={keepSearching}
+                  />
+                  <Row>
+                    <Button
+                      title="Pedir outra corrida"
+                      variant="secondary"
+                      size="md"
+                      style={{ flex: 1 }}
+                      loading={cancelBusy}
+                      onPress={requestAnotherRide}
+                    />
+                    <Button
+                      title="Cancelar pedido"
+                      variant="ghost"
+                      size="md"
+                      style={{ flex: 1 }}
+                      loading={cancelBusy}
+                      onPress={() => doCancel("Desistiu antes do aceite")}
+                    />
+                  </Row>
                 </Card>
               )}
 
@@ -790,16 +1046,7 @@ export default function PassengerHome() {
                   <Button
                     title="Continuar procurando"
                     icon="search-outline"
-                    onPress={async () => {
-                      const { error } = await supabase.rpc("renew_ride_request", { p_ride_id: ride.id });
-                      if (error) {
-                        Alert.alert("Não foi possível renovar", errorMessage(error));
-                        refresh();
-                        return;
-                      }
-                      setSearchExt({ rideId: ride.id, count: searchExtensions + 1 });
-                      refresh();
-                    }}
+                    onPress={keepSearching}
                   />
                   <Row>
                     <Button
@@ -811,26 +1058,26 @@ export default function PassengerHome() {
                       onPress={cancelAndAdjust}
                     />
                     <Button
-                      title="Cancelar pedido"
-                      variant="ghost"
+                      title="Pedir outra corrida"
+                      variant="secondary"
                       size="md"
                       style={{ flex: 1 }}
                       loading={cancelBusy}
-                      onPress={() => doCancel("Sem motorista no momento")}
+                      onPress={requestAnotherRide}
                     />
                   </Row>
+                  <Button
+                    title="Cancelar pedido"
+                    variant="ghost"
+                    size="md"
+                    loading={cancelBusy}
+                    onPress={() => doCancel("Sem motorista no momento")}
+                  />
                 </Card>
               )}
 
               {ride.driver && (
                 <Card style={{ gap: 12 }}>
-                  {/* Pacote 40: tempo de chegada em destaque */}
-                  {driverEta && (
-                    <Row gap={8} style={styles.etaBar}>
-                      <Icon name={ride.status === "in_progress" ? "flag-outline" : "car-sport-outline"} size={18} color={colors.ctaText} />
-                      <T style={{ flex: 1, fontFamily: fonts.bold, fontSize: 15, color: colors.ctaText }}>{driverEta}</T>
-                    </Row>
-                  )}
                   <Row gap={12}>
                     <PhotoAvatar name={ride.driver.name} path={ride.driver.photo_path} size={56} />
                     <View style={{ flex: 1, gap: 2 }}>
@@ -911,21 +1158,21 @@ export default function PassengerHome() {
                   to={shortAddress(ride.dest_address)}
                 />
                 <Row style={{ justifyContent: "space-between" }}>
-                  <T v="caption">~{ride.est_minutes} min</T>
+                  <T v="caption">
+                    ~{ride.est_minutes} min · {paymentLabel[ride.payment_method]}
+                  </T>
                   <T v="money" style={{ fontSize: 22 }}>
                     {money(ride.fare_cents)}
                   </T>
                 </Row>
               </Card>
 
-              {["requested", "accepted", "arriving"].includes(ride.status) && (
-                <Button
-                  title="Cancelar corrida"
-                  variant="ghost"
-                  size="md"
-                  onPress={cancelRide}
-                />
-              )}
+              <Button
+                title={ride.status === "requested" ? "Cancelar pedido" : "Cancelar corrida"}
+                variant="ghost"
+                size="md"
+                onPress={cancelRide}
+              />
             </>
           ) : destination ? (
             /* ---------------- confirmar corrida ---------------- */
@@ -970,6 +1217,15 @@ export default function PassengerHome() {
               <T v="caption" style={{ textAlign: "center", fontSize: 13, marginTop: -4, color: "rgba(255,255,255,0.75)" }}>
                 Escolha a categoria
               </T>
+              {/* Pacote 53: duração da viagem + horário de chegada */}
+              {estimateArrival && (
+                <Row gap={6} style={{ justifyContent: "center" }}>
+                  <Icon name="time-outline" size={16} color="#00C490" />
+                  <T style={{ fontFamily: fonts.semibold, fontSize: 14, color: "#FFFFFF" }}>
+                    {estimateArrival}
+                  </T>
+                </Row>
+              )}
               {fareRows.length ? (
                 <CategoryGroups fares={fareRows} selected={category} onSelect={setCategory} part="top" onBlue />
               ) : (

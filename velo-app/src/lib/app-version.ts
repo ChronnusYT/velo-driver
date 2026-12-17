@@ -52,10 +52,21 @@
  *   estimativa e no pedido (estimate_fares_v4/request_ride_v4); o
  *   servidor valida a dica e precifica. Sem as funções novas no
  *   servidor, volta sozinho para as atuais (v3/v2/v1).
+ *   Pacote 53: sem trava de pedido anterior — busca retomada mostra
+ *   continuar procurando (renova), "Pedir outra corrida" (cancela o
+ *   pedido anterior e libera planejar outra) e cancelar bem visível;
+ *   corrida com motorista retoma direto nela, com cancelar em todos
+ *   os estados e sem o erro seco "já tem uma corrida em andamento"
+ *   (o servidor, Velo 55, substitui o pedido sem motorista). Carros
+ *   por perto grandes e andando no mapa (interpolação entre as
+ *   atualizações de 30 s), na home, na escolha e na busca; carro do
+ *   motorista andando com tempo/horário de chegada ao embarque e ao
+ *   desembarque, duração + horário na estimativa e selecionar
+ *   embarque/destino arrastando o mapa (pino fixo no centro).
  */
 import Constants from 'expo-constants';
 
-export const PACOTE = 52;
+export const PACOTE = 53;
 export const VERSAO = Constants.expoConfig?.version ?? '1.0.0';
 
 type UpdatesModule = typeof import('expo-updates');
