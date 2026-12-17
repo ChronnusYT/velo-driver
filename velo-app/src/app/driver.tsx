@@ -459,6 +459,8 @@ function DriverWork({
   const [heat, setHeat] = useState<HeatCell[]>([]);
   const [surge, setSurge] = useState<SurgeZone[]>([]);
   const [follow, setFollow] = useState(true);
+  // Pacote 57: botão centralizar (mira) em todos os estados
+  const [centerSignal, setCenterSignal] = useState(0);
   const lastSent = useRef(0);
   // corridas que o motorista deixou passar: voltam 1 vez após 45 s e depois ficam no radar
   const [ignored, setIgnored] = useState<Record<string, { at: number; times: number }>>({});
@@ -1150,6 +1152,8 @@ function DriverWork({
           requests={driver.is_online && !ride ? openRides.map((r) => ({ lat: r.origin_lat, lng: r.origin_lng })) : null}
           topInset={ride ? 120 : 0}
           bottomInset={sheetVisible + 16}
+          centerSignal={centerSignal}
+          centerPoint={position}
         />
 
         {ride && !finishedRide && (
@@ -1235,6 +1239,16 @@ function DriverWork({
             </Row>
           </SafeAreaView>
         )}
+        {/* Pacote 57: centralizar na posição do motorista; em
+            corrida também retoma o acompanhamento (follow) */}
+        <Pressable
+          onPress={() => { if (ride) setFollow(true); setCenterSignal((n) => n + 1); }}
+          accessibilityRole="button"
+          accessibilityLabel="Centralizar mapa na minha localização"
+          style={[styles.centerBtn, { bottom: sheetVisible + 16 }]}
+        >
+          <Icon name="locate" size={24} color={colors.brand} />
+        </Pressable>
       </View>
 
       <MotoChecklist visible={motoOpen} busy={motoBusy} onConfirm={confirmMotoChecklist} onClose={() => setMotoOpen(false)} />
@@ -1898,6 +1912,7 @@ function GiroBackMeter({
 }
 
 const styles = StyleSheet.create({
+  centerBtn: { position: "absolute", right: 16, width: 50, height: 50, borderRadius: 25, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", elevation: 5, shadowColor: "#06103A", shadowOpacity: 0.25, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } },
   navTop: {
     position: "absolute",
     top: 0,
