@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { RideMap } from '@/components/ride-map';
 import { Button, Icon, T, colors, fonts } from '@/components/ui';
-import { reverseGeocode, searchPlaces } from '@/lib/geo';
+import { getCurrentPosition, reverseGeocode, searchPlaces } from '@/lib/geo';
 import {
   addRecentPlace,
   getRecentPlaces,
@@ -65,7 +65,29 @@ export default function Destino() {
   const pickerTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const query = texts[field];
-  const here = origin ?? draft.origin;
+  // Pacote 55: posição real do aparelho. A distância dos recentes e
+  // o viés da busca seguem onde o usuário ESTÁ, não um embarque
+  // antigo de outra cidade que tenha ficado no rascunho.
+  const [myPos, setMyPos] = useState<Place | null>(null);
+  useEffect(() => {
+    let alive = true;
+    getCurrentPosition()
+      .then(async (pos) => {
+        const place = { ...pos, address: await reverseGeocode(pos.lat, pos.lng) };
+        if (alive) setMyPos(place);
+      })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, []);
+  const here = myPos ?? origin ?? draft.origin;
+  const originFarKm = origin && myPos ? kmBetween(origin, myPos) : 0;
+  const originFar = !!origin && !!myPos && originFarKm > 50;
+  function useMyLocation() {
+    if (!myPos) return;
+    setOrigin(myPos);
+    setTexts((t) => ({ ...t, origin: title(myPos) }));
+    if (!finish(myPos, stops, dest)) focus('dest');
+  }
 
   // busca com espera de 400 ms
   useEffect(() => {
@@ -310,6 +332,14 @@ export default function Destino() {
           <T v="caption" style={{ paddingHorizontal: 16, paddingBottom: 8, fontSize: 12 }}>
             Busque qualquer cidade do Brasil — por exemplo Natal, Fortaleza ou João Pessoa. Para endereço em outra cidade, inclua a cidade no texto.
           </T>
+        )}
+        {!saveAs && originFar && (
+          <Pressable onPress={useMyLocation} accessibilityRole="button" accessibilityLabel="Usar minha localização atual como embarque" style={{ marginHorizontal: 16, marginBottom: 8, backgroundColor: colors.warningBg, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Icon name="navigate" size={18} color={colors.warning} />
+            <T style={{ flex: 1, fontSize: 13 }}>
+              O embarque está a {kmLabel(originFarKm)} de você. Toque para usar sua localização atual.
+            </T>
+          </Pressable>
         )}
 
         {/* Pacote 53: selecionar o ponto arrastando o mapa, sem digitar */}

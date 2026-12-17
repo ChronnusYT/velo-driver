@@ -45,17 +45,20 @@ export function RouteCard({
         <Icon name="chevron-back" size={22} color={colors.text} />
       </Pressable>
       <View style={{ flex: 1, gap: 6 }}>
-        <Row gap={8}>
-          <View style={styles.dotFrom} />
-          <T numberOfLines={1} style={styles.routeTxt}>
-            {shortAddress(from)}
-          </T>
-        </Row>
+        <Pressable onPress={onEdit} accessibilityRole="button" accessibilityLabel="Editar local de embarque" hitSlop={6}>
+          <Row gap={8}>
+            <View style={styles.dotFrom} />
+            <T numberOfLines={1} style={styles.routeTxt}>
+              {shortAddress(from)}
+            </T>
+          </Row>
+        </Pressable>
         {stops > 0 && (
           <T v="caption" style={{ fontSize: 11, marginLeft: 16, marginVertical: -3 }}>
             + {stops} {stops === 1 ? 'parada' : 'paradas'}
           </T>
         )}
+        <Pressable onPress={onEdit} accessibilityRole="button" accessibilityLabel="Editar destino" hitSlop={6}>
         <Row gap={8}>
           <View style={styles.dotTo} />
           <T numberOfLines={1} style={styles.routeTxt}>
@@ -67,6 +70,7 @@ export function RouteCard({
             </T>
           )}
         </Row>
+        </Pressable>
       </View>
       <Pressable onPress={onEdit} hitSlop={10} accessibilityRole="button" accessibilityLabel="Editar a viagem: destino e paradas" style={styles.routeIconBtn}>
         <Icon name="create-outline" size={20} color={colors.text} />

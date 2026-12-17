@@ -66,7 +66,7 @@
  */
 import Constants from 'expo-constants';
 
-export const PACOTE = 54;
+export const PACOTE = 55;
 export const VERSAO = Constants.expoConfig?.version ?? '1.0.0';
 
 type UpdatesModule = typeof import('expo-updates');
