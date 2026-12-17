@@ -89,6 +89,13 @@ export default function PassengerHome() {
   );
 
   const [origin, setOrigin] = useState<Place | null>(null);
+  // Pacote 55: posição real do aparelho, separada do embarque. O
+  // embarque padrão SEGUE o GPS; só para de seguir quando o usuário
+  // escolhe outro embarque de propósito no planejamento. Antes o
+  // embarque era lido uma única vez ao abrir e um ponto antigo (ex.:
+  // outra cidade, vindo do planejamento) ficava preso para sempre.
+  const [myPos, setMyPos] = useState<Place | null>(null);
+  const originManual = useRef(false);
   // altura visível da barra de baixo (o mapa centraliza acima dela)
   const [sheetVisible, setSheetVisible] = useState(260);
   const [destination, setDestination] = useState<Place | null>(null);
@@ -111,14 +118,42 @@ export default function PassengerHome() {
   const [cars, setCars] = useState<NearbyCar[]>([]);
   const [busy, setBusy] = useState(false);
 
-  // posição atual = embarque
+  // posição atual = embarque (Pacote 55: atualiza ao abrir e ao
+  // voltar para o app; embarque escolhido à mão não é sobrescrito,
+  // mas gera aviso se estiver longe — ver originFar abaixo)
   useEffect(() => {
-    getCurrentPosition()
-      .then(async (p) =>
-        setOrigin({ ...p, address: await reverseGeocode(p.lat, p.lng) }),
-      )
-      .catch((e) => Alert.alert("Localização", errorMessage(e)));
+    let alive = true;
+    const refreshPos = () => {
+      getCurrentPosition()
+        .then(async (pos) => {
+          const place = { ...pos, address: await reverseGeocode(pos.lat, pos.lng) };
+          if (!alive) return;
+          setMyPos(place);
+          if (!originManual.current) setOrigin(place);
+        })
+        .catch((e) => {
+          if (alive) Alert.alert("Localização", errorMessage(e));
+        });
+    };
+    refreshPos();
+    const app = AppState.addEventListener("change", (st) => {
+      if (st === "active") refreshPos();
+    });
+    return () => {
+      alive = false;
+      app.remove();
+    };
   }, []);
+
+  // embarque longe da posição real sem ser o padrão do GPS: avisa e
+  // oferece voltar para a localização atual em um toque
+  const originFarKm = origin && myPos ? kmBetween(origin, myPos) : 0;
+  const originFar = !!origin && !!myPos && originFarKm > 50;
+  function useMyLocation() {
+    if (!myPos) return;
+    originManual.current = false;
+    setOrigin(myPos);
+  }
 
   // volta da tela "Planeje sua viagem": aplica embarque, paradas e destino escolhidos.
   // Pacote 53 (sem trava): se ainda havia um pedido só procurando
@@ -154,7 +189,12 @@ export default function PassengerHome() {
         return;
       }
       if (!alive) return;
-      if (planned.origin) setOrigin(planned.origin);
+      if (planned.origin) {
+        // embarque vindo do planejamento é escolha do usuário, mas
+        // se for igual à posição atual volta a seguir o GPS
+        originManual.current = !(myPos && kmBetween(planned.origin, myPos) < 0.5);
+        setOrigin(planned.origin);
+      }
       setStops(planned.stops);
       setDestination(planned.destination);
       setRecent(getRecentPlaces());
@@ -1219,6 +1259,23 @@ export default function PassengerHome() {
             /* Pacote 41: escolha da corrida — categorias em grupos; pagamento e
                botão ficam no rodapé fixo do painel (footer) */
             <>
+              <Row gap={8} style={{ justifyContent: "space-between" }}>
+                <Pressable onPress={changeDestination} accessibilityRole="button" accessibilityLabel="Voltar e trocar o destino" hitSlop={8} style={{ flexDirection: "row", alignItems: "center", gap: 4, minHeight: 36 }}>
+                  <Icon name="chevron-back" size={20} color="#FFFFFF" />
+                  <T v="strong" style={{ fontSize: 14, color: "#FFFFFF" }}>Trocar destino</T>
+                </Pressable>
+                <Pressable onPress={() => { if (origin) setTripDraft({ origin, stops, destination }); router.push("/destino"); }} accessibilityRole="button" accessibilityLabel="Editar embarque e destino" hitSlop={8} style={{ flexDirection: "row", alignItems: "center", gap: 4, minHeight: 36 }}>
+                  <Icon name="create-outline" size={18} color="#FFFFFF" />
+                  <T v="strong" style={{ fontSize: 14, color: "#FFFFFF" }}>Editar viagem</T>
+                </Pressable>
+              </Row>
+              {originFar && (
+                <Pressable onPress={useMyLocation} accessibilityRole="button" accessibilityLabel="Usar minha localização atual como embarque" style={{ backgroundColor: "rgba(245,165,36,0.18)", borderWidth: 1, borderColor: "rgba(245,165,36,0.4)", borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10 }}>
+                  <T style={{ fontSize: 13, color: "#FFD28A" }}>
+                    O embarque está a {kmLabel(originFarKm)} de você. Toque para usar sua localização atual.
+                  </T>
+                </Pressable>
+              )}
               <T v="caption" style={{ textAlign: "center", fontSize: 13, marginTop: -4, color: "rgba(255,255,255,0.75)" }}>
                 Escolha a categoria
               </T>
@@ -1270,11 +1327,24 @@ export default function PassengerHome() {
               </Pressable>
               <Row gap={8}>
                 <View style={[styles.originDot]} />
-                <T v="caption" numberOfLines={1} style={{ flex: 1, color: colors.darkMuted }}>
-                  Embarque:{" "}
-                  {origin ? shortAddress(origin.address) : "obtendo sua localização…"}
-                </T>
+                <Pressable onPress={openPlanner} accessibilityRole="button" accessibilityLabel="Trocar local de embarque" style={{ flex: 1, minHeight: 36, justifyContent: "center" }}>
+                  <T v="caption" numberOfLines={1} style={{ color: colors.darkMuted }}>
+                    Embarque:{" "}
+                    {origin ? shortAddress(origin.address) : "obtendo sua localização…"}
+                  </T>
+                </Pressable>
+                {myPos && originFar && (
+                  <Pressable onPress={useMyLocation} accessibilityRole="button" accessibilityLabel="Usar minha localização atual como embarque" hitSlop={8} style={{ flexDirection: "row", alignItems: "center", gap: 4, minHeight: 36 }}>
+                    <Icon name="navigate" size={18} color="#FFD28A" />
+                    <T v="strong" style={{ fontSize: 13, color: "#FFD28A" }}>Usar minha localização</T>
+                  </Pressable>
+                )}
               </Row>
+              {originFar && (
+                <T v="caption" style={{ fontSize: 12, color: "#FFD28A" }}>
+                  Esse embarque está a {kmLabel(originFarKm)} de você — confira antes de pedir.
+                </T>
+              )}
               {recent.slice(0, 3).map((r) => (
                 <Pressable
                   key={`${r.lat},${r.lng}`}
@@ -1297,7 +1367,7 @@ export default function PassengerHome() {
                       {r.address.split(",")[0]}
                     </T>
                     <T v="caption" numberOfLines={1} style={{ color: colors.darkMuted }}>
-                      {origin ? `${kmLabel(kmBetween(origin, r))} · ` : ""}
+                      {(myPos ?? origin) ? `${kmLabel(kmBetween((myPos ?? origin)!, r))} · ` : ""}
                       {r.address.split(",").slice(1, 3).join(",").trim()}
                     </T>
                   </View>
