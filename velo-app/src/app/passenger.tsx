@@ -62,6 +62,8 @@ import type { CategoryFare, FareEstimate, NearbyCar, PaymentMethod, Place } from
  * - Pacote 51: sem teto de distância (Mossoró → Natal/Fortaleza/
  *   João Pessoa é viagem válida); só coordenada inválida/fora do Brasil
  *   é barrada.
+ * - Pacote 52: estimativa e pedido levam a dica da rota real (km/min
+ *   pelas ruas, com paradas) para o servidor validar e precificar.
  */
 /** Categorias que podem ser pedidas mesmo sem motorista por perto no momento. */
 const BASE_CATEGORIES = ["carro", "moto"];
@@ -144,6 +146,24 @@ export default function PassengerHome() {
       ? estimateState.value
       : null;
 
+  // rota real pelas ruas na tela de confirmação (o efeito que busca a
+  // rota fica mais abaixo; o estado mora aqui para a estimativa usar)
+  const [preview, setPreview] = useState<{
+    key: string;
+    plan: RoutePlan;
+  } | null>(null);
+  const previewPlan = preview && preview.key === routeKey ? preview.plan : null;
+  // Pacote 52: dica da rota real (com paradas) para estimativa e pedido.
+  // É só uma dica: quem valida e precifica é o servidor. Sem rota ainda,
+  // vai null e o servidor estima como antes. Arredondado (1 casa no km,
+  // minuto inteiro) para não re-estimar à toa a cada ajuste da rota.
+  const routeKm =
+    previewPlan && previewPlan.distance_m > 0
+      ? Math.round((previewPlan.distance_m / 1000) * 10) / 10
+      : null;
+  const routeMin =
+    previewPlan && previewPlan.duration_s > 0 ? Math.round(previewPlan.duration_s / 60) : null;
+
   useEffect(() => {
     if (!origin || !destination) return;
     // Coordenada inválida não chama o servidor.
@@ -151,18 +171,26 @@ export default function PassengerHome() {
       return;
     }
     const key = routeKey;
+    let alive = true;
     const args = {
       p_origin_lat: origin.lat,
       p_origin_lng: origin.lng,
       p_dest_lat: destination.lat,
       p_dest_lng: destination.lng,
     };
-    // v3 (Velo 23) soma as paradas; sem ela, v2 (dinâmica) e depois v1
-    supabase.rpc("estimate_fares_v3", { ...args, p_stops: stops }).then(async ({ data, error }) => {
-      if (error && !stops.length) ({ data, error } = await supabase.rpc("estimate_fares_v2", args));
-      if (error && !stops.length) ({ data, error } = await supabase.rpc("estimate_fares", args));
-      if (!error && Array.isArray(data) && data.length) setFaresState({ key, list: data as CategoryFare[] });
-    });
+    // v4 (Pacote 52) recebe a dica da rota (km/min, podem ser null) e o
+    // servidor valida e precifica. Só se a v4 não existir no servidor
+    // cai para a cadeia atual: v3 (paradas), v2 (dinâmica) e v1.
+    supabase
+      .rpc("estimate_fares_v4", { ...args, p_stops: stops, p_route_km: routeKm, p_route_minutes: routeMin })
+      .then(async ({ data, error }) => {
+        if (error && (error.code === "PGRST202" || /estimate_fares_v4|PGRST202|function/i.test(error.message))) {
+          ({ data, error } = await supabase.rpc("estimate_fares_v3", { ...args, p_stops: stops }));
+        }
+        if (error && !stops.length) ({ data, error } = await supabase.rpc("estimate_fares_v2", args));
+        if (error && !stops.length) ({ data, error } = await supabase.rpc("estimate_fares", args));
+        if (alive && !error && Array.isArray(data) && data.length) setFaresState({ key, list: data as CategoryFare[] });
+      });
     supabase
       .rpc("estimate_fare", {
         p_origin_lat: origin.lat,
@@ -172,9 +200,15 @@ export default function PassengerHome() {
       })
       .then(({ data }) => {
         const row = Array.isArray(data) ? data[0] : data;
-        if (row) setEstimateState({ key, value: row as FareEstimate });
+        if (alive && row) setEstimateState({ key, value: row as FareEstimate });
       });
-  }, [origin, destination, stops, routeKey, invalidPlace]);
+    return () => {
+      alive = false;
+    };
+    // routeKm/routeMin nas dependências: quando a rota real chega (ou
+    // muda de verdade), re-estima já com a dica; a guarda routeKey
+    // continua valendo para não mostrar preço de outra rota.
+  }, [origin, destination, stops, routeKey, invalidPlace, routeKm, routeMin]);
 
   const fares = !invalidPlace && faresState && faresState.key === routeKey ? faresState.list : null;
   const chosen = fares?.find((f) => f.category === category) ?? null;
@@ -256,11 +290,8 @@ export default function PassengerHome() {
     return Math.max(1, Math.round(((km * 1.3) / 25) * 60));
   })();
 
-  // rota real pelas ruas na tela de confirmação
-  const [preview, setPreview] = useState<{
-    key: string;
-    plan: RoutePlan;
-  } | null>(null);
+  // busca a rota real pelas ruas (estado preview/previewPlan definidos
+  // junto da estimativa, mais acima)
   useEffect(() => {
     if (!origin || !destination || ride || invalidPlace) return;
     const key = routeKey;
@@ -278,7 +309,6 @@ export default function PassengerHome() {
       if (retry) clearTimeout(retry);
     };
   }, [origin, destination, ride, stops, routeKey, invalidPlace]);
-  const previewPlan = preview && preview.key === routeKey ? preview.plan : null;
 
   // Pacote 50: na busca ("Procurando motorista") ainda não há rota de
   // navegação (sem motorista), então o mapa caía na linha tracejada reta
@@ -336,7 +366,20 @@ export default function PassengerHome() {
       p_dest_address: destination.address,
       p_payment_method: payment,
     };
-    let { data: created, error } = await supabase.rpc("request_ride_v3", { ...base, p_category: category, p_stops: stops });
+    // Pacote 52: v4 recebe a mesma dica da rota da estimativa (km/min,
+    // podem ser null); o servidor valida a dica e precifica. Só cai para
+    // a v3 se a v4 não existir no servidor — erro de negócio (ex.:
+    // corrida em andamento) NÃO repete o pedido por outra função.
+    let { data: created, error } = await supabase.rpc("request_ride_v4", {
+      ...base,
+      p_category: category,
+      p_stops: stops,
+      p_route_km: routeKm,
+      p_route_minutes: routeMin,
+    });
+    if (error && (error.code === "PGRST202" || /request_ride_v4|PGRST202|function/i.test(error.message))) {
+      ({ data: created, error } = await supabase.rpc("request_ride_v3", { ...base, p_category: category, p_stops: stops }));
+    }
     // servidor sem o Velo 23 (paradas): pede pela v2, só se não houver parada
     if (error && /request_ride_v3|PGRST202|function/i.test(error.message) && !stops.length) {
       ({ data: created, error } = await supabase.rpc("request_ride_v2", { ...base, p_category: category }));

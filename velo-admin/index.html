@@ -771,6 +771,18 @@ where id = (select id from auth.users where email = 'SEU-EMAIL');</pre>
             <label>Taxa por parada (R$)<input name="stop_fee" type="number" min="0" max="20" step="0.01"></label>
             <div class="form-actions"><button class="btn primary" type="submit">Salvar taxa de parada</button></div>
           </form>
+          <h3 style="margin:22px 0 6px">Viagem longa (cenário C)</h3>
+          <p class="small" style="margin-top:0">Em corridas longas, só os km e os minutos que passarem dos limites abaixo são cobrados pelas taxas de viagem longa; até o limite vale a tarifa normal. Acima da distância de dinâmica limitada, a dinâmica não passa do teto de viagem longa. Vale para os próximos pedidos.</p>
+          <form id="longForm" class="form">
+            <label>Distância a partir de (km)<input name="long_distance_km" type="number" min="0" max="1000" step="1" placeholder="Ex.: 100"></label>
+            <label>Por km acima (R$/km)<input name="long_per_km_cents" type="number" min="0" step="0.01" data-money placeholder="Ex.: 1.50"></label>
+            <label>Duração a partir de (min)<input name="long_duration_min" type="number" min="0" max="1440" step="1" placeholder="Ex.: 90"></label>
+            <label>Por minuto acima (R$/min)<input name="long_per_min_cents" type="number" min="0" step="0.01" data-money placeholder="Ex.: 0.20"></label>
+            <label>Dinâmica limitada acima de (km)<input name="long_dynamic_km" type="number" min="0" max="1000" step="1" placeholder="Ex.: 50"></label>
+            <label>Teto da dinâmica em viagem longa (x)<input name="long_dynamic_cap" type="number" min="1" max="3" step="0.05" placeholder="Ex.: 1.15"></label>
+            <div class="form-actions"><button class="btn primary" type="submit">Salvar viagem longa</button></div>
+          </form>
+          <div class="dyn-preview" id="longPreview"><span class="small">Exemplo Mossoró → Parnamirim (268,1 km · 241 min · Carro): —</span></div>
           <h3 style="margin:22px 0 6px">Velo Coin (pontos do passageiro)</h3>
           <p class="small" style="margin-top:0">1 Velo Coin = R$ 0,01. Cada corrida concluída rende pontos; o passageiro usa os pontos para pagar parte das próximas corridas. O motorista recebe o valor dos pontos no acerto semanal.</p>
           <form id="coinForm" class="form">
@@ -1007,7 +1019,7 @@ async function loadAll() {
   (dd?.data || []).forEach((x) => { (docsByDriver[x.driver_id] ||= []).push(x); });
   notifyNewAlerts();
   renderKpis(); renderPending(); renderAlerts(); renderDrivers(); renderRides(); renderPax();
-  renderStatements(); renderPartners(); renderPlans(); renderSubs(); renderFare(); renderCalotes(); fillStopFee();
+  renderStatements(); renderPartners(); renderPlans(); renderSubs(); renderFare(); renderCalotes(); fillStopFee(); fillLongFare();
   loadSurge();
   loadSelfies();
   loadSupport();
@@ -1955,6 +1967,75 @@ $('stopForm').addEventListener('submit', async (e) => {
   loadAll();
 });
 
+/* ---------------- viagem longa, cenário C (SQL Velo 54) ---------------- */
+function fillLongFare() {
+  const f = $('longForm');
+  if (!f) return;
+  /* mesma guarda do fillStopFee: nao sobrescreve o que esta sendo digitado.
+     Sem as colunas no banco (SQL Velo 54 ainda nao rodado) os campos ficam
+     como estao (vazios ao abrir) e o painel nao quebra. */
+  if (fare && document.activeElement?.form !== f) {
+    for (const el of f.elements) {
+      if (!el.name || fare[el.name] === undefined || fare[el.name] === null) continue;
+      el.value = el.hasAttribute('data-money') ? (fare[el.name] / 100).toFixed(2) : Number(fare[el.name]);
+    }
+  }
+  renderLongPreview();
+}
+function renderLongPreview() {
+  const box = $('longPreview');
+  const f = $('longForm');
+  if (!box || !f) return;
+  const km = 268.1, min = 241; /* exemplo Mossoro -> Parnamirim */
+  const typed = (form, name) => { const el = form ? E(form, name) : null; return el && el.value !== '' ? Number(el.value) : NaN; };
+  /* bandeirada/por km/por minuto: o digitado no fareForm, senao o salvo em fare (centavos) */
+  const fareCents = (name) => { const v = typed($('fareForm'), name); return Number.isFinite(v) ? v * 100 : (fare && fare[name] !== undefined && fare[name] !== null ? Number(fare[name]) : NaN); };
+  const base = fareCents('base_fare_cents'), perKm = fareCents('per_km_cents'), perMin = fareCents('per_min_cents');
+  const dKm = typed(f, 'long_distance_km'), longPerKm = typed(f, 'long_per_km_cents');
+  const dMin = typed(f, 'long_duration_min'), longPerMin = typed(f, 'long_per_min_cents');
+  const dynKm = typed(f, 'long_dynamic_km'), dynCap = typed(f, 'long_dynamic_cap');
+  const nf = (v, d = 1) => v.toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
+  if (![base, perKm, perMin, dKm, longPerKm, dMin, longPerMin].every((v) => Number.isFinite(v) && v >= 0)) {
+    box.innerHTML = '<span class="small">Exemplo Mossoró → Parnamirim (268,1 km · 241 min · Carro): — preencha a tarifa e os campos de viagem longa para ver a prévia.</span>';
+    return;
+  }
+  const kmNormal = Math.min(km, dKm), kmLong = km - kmNormal;
+  const minNormal = Math.min(min, dMin), minLong = min - minNormal;
+  const total = Math.round(base + kmNormal * perKm + kmLong * longPerKm * 100 + minNormal * perMin + minLong * longPerMin * 100);
+  let dynTxt = '';
+  if (Number.isFinite(dynKm) && Number.isFinite(dynCap) && dynKm >= 0 && dynCap >= 1) {
+    dynTxt = km > dynKm
+      ? `<br>Se a dinâmica bater no teto de viagem longa de ${nf(dynCap, 2)}x (acima de ${nf(dynKm)} km): passageiro <b>${brl(Math.round(total * dynCap))}</b> · motorista (85%) <b>${brl(Math.round(total * dynCap * 0.85))}</b>.`
+      : `<br>Neste exemplo a distância não passa de ${nf(dynKm)} km, então o teto de viagem longa de ${nf(dynCap, 2)}x não se aplica.`;
+  }
+  box.innerHTML = `<div><div class="small">Exemplo Mossoró → Parnamirim · passageiro</div><div class="mult">${brl(total)}</div></div>
+    <div class="small" style="flex:1;min-width:220px">268,1 km · 241 min · Carro, sem paradas e sem dinâmica · motorista recebe 85%: <b>${brl(Math.round(total * 0.85))}</b><br>
+    Conta: bandeirada ${brl(Math.round(base))} + ${nf(kmNormal)} km × ${brl(Math.round(perKm))} + ${nf(kmLong)} km × ${brl(Math.round(longPerKm * 100))} + ${nf(minNormal, 0)} min × ${brl(Math.round(perMin))} + ${nf(minLong, 0)} min × ${brl(Math.round(longPerMin * 100))}.${dynTxt}</div>`;
+}
+$('longForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const p = {};
+  for (const el of e.target.elements) {
+    if (!el.name) continue;
+    if (el.value === '' || !Number.isFinite(Number(el.value))) return toast('Preencha os 6 campos da viagem longa antes de salvar.');
+    p[el.name] = el.hasAttribute('data-money') ? Math.round(Number(el.value) * 100) : Number(el.value);
+  }
+  if (Object.values(p).some((v) => v < 0) || p.long_dynamic_cap < 1) return toast('Confira a viagem longa: nenhum valor pode ser negativo e o teto da dinâmica precisa ser de pelo menos 1,00x.');
+  if (!confirm('Salvar a tarifa de viagem longa (cenário C)? Vale para os próximos pedidos.')) return;
+  const { error } = await sb.rpc('admin_set_long_fare', { p });
+  if (error) {
+    const missing = /admin_set_long_fare|PGRST202|schema cache|Could not find the function/i.test(`${error.code || ''} ${error.message || ''}`);
+    return toast(missing
+      ? 'Erro: a função admin_set_long_fare ainda não existe no Supabase. Rode o SQL Velo 54 (viagem longa) e tente de novo. (' + error.message + ')'
+      : 'Erro: ' + error.message);
+  }
+  document.activeElement?.blur();
+  toast('Tarifa de viagem longa salva. Vale para os próximos pedidos.');
+  loadAll();
+});
+$('longForm').addEventListener('input', renderLongPreview);
+$('fareForm').addEventListener('input', renderLongPreview);
+
 /* ---------------- calotes e Velo Coin ---------------- */
 const UNPAID_ST = { open: ['Aberto', 't-pending'], disputed: ['Contestado', 't-blocked'], confirmed: ['Confirmado', 't-approved'], rejected: ['Cancelado', 't-muted'] };
 const paxName = (id) => pax.find((p) => p.id === id)?.full_name || 'Passageiro';
@@ -2239,7 +2320,7 @@ function go(v) {
   if (v === 'atendimento') { loadSupport(); supTimer = setInterval(() => { if (!document.hidden) loadSupport(); }, 15000); }
   if (v === 'seguranca') loadSeguranca();
   if (v === 'calotes') renderCalotes();
-  if (v === 'tarifa') { renderCategories(); fillStopFee(); }
+  if (v === 'tarifa') { renderCategories(); fillStopFee(); fillLongFare(); }
 }
 navLinks().forEach((a) => { a.title = a.dataset.label; a.addEventListener('click', () => go(a.dataset.view)); });
 $('alertBannerBtn').addEventListener('click', () => go('alertas'));
