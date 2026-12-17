@@ -841,6 +841,28 @@ where id = (select id from auth.users where email = 'SEU-EMAIL');</pre>
           <div class="kpis" id="unpaidKpis" style="margin-bottom:16px"></div>
           <div class="scroll"><table><thead><tr><th>Quando</th><th>Passageiro</th><th>Motorista</th><th>Corrida</th><th>Valor</th><th>Coberto pelo Coin</th><th>Recuperado</th><th>Situação</th><th>Ação</th></tr></thead><tbody id="unpaidTable"></tbody></table></div>
         </section>
+
+        <section>
+          <h2><svg class="ic"><use href="#i-shield"/></svg>Anti-calote e benefícios (Pacote 54)</h2>
+          <p class="small" style="margin-top:-6px">Passageiro bem avaliado vira <b>Passageiro Ouro</b> e ganha Velo Coin bônus bancado pela margem da VELO (o motorista recebe 85% do valor cheio sempre). Baixa avaliação ou calote perde a regalia e volta ao preço normal — nunca preço punitivo. Viagem longa de passageiro sem histórico, e reincidência em calote, só com garantia em Pix antecipado ao motorista, abatida no final. <b>Contas de teste são isentas</b> de tudo isso. Cartão com teste de saldo (pré-autorização) ativa com o CNPJ.</p>
+          <div id="anticaloteWarn"></div>
+          <form id="anticaloteForm" class="form">
+            <label>Nota mínima p/ Ouro<input name="benefit_min_rating" type="number" min="1" max="5" step="0.1" placeholder="Ex.: 4.8"></label>
+            <label>Avaliações mínimas p/ Ouro<input name="benefit_min_rated" type="number" min="0" step="1" placeholder="Ex.: 5"></label>
+            <label>Bônus Ouro (% da corrida)<input name="benefit_bonus_pct" type="number" min="0" max="20" step="0.5" placeholder="Ex.: 3"></label>
+            <label>Teto do bônus/mês (R$)<input name="benefit_monthly_cap_cents" type="number" min="0" step="0.01" data-money placeholder="Ex.: 20.00"></label>
+            <label>Viagem longa a partir de (km)<input name="guarantee_long_km" type="number" min="1" step="1" placeholder="Ex.: 50"></label>
+            <label>Garantia (% do valor)<input name="guarantee_pct" type="number" min="0" max="100" step="1" placeholder="Ex.: 30"></label>
+            <label>Nota mínima p/ pagar no fim<input name="guarantee_min_rating" type="number" min="1" max="5" step="0.1" placeholder="Ex.: 4.5"></label>
+            <label>Corridas mínimas p/ pagar no fim<input name="guarantee_min_rides" type="number" min="0" step="1" placeholder="Ex.: 5"></label>
+            <label>Calotes p/ garantia sempre<input name="guarantee_unpaid_strikes" type="number" min="1" step="1" placeholder="Ex.: 2"></label>
+            <div class="form-actions"><button class="btn primary" type="submit">Salvar regras</button></div>
+          </form>
+          <h3 style="margin:22px 0 6px">Usuários por nível</h3>
+          <div class="scroll"><table><thead><tr><th>Usuário</th><th>Nível</th><th>Nota</th><th>Corridas</th><th>Calotes (180 dias)</th><th>Bônus</th><th>Conta de teste</th></tr></thead><tbody id="benefitTable"></tbody></table></div>
+          <h3 style="margin:22px 0 6px">Garantias de viagem longa</h3>
+          <div class="scroll"><table><thead><tr><th>Quando</th><th>Passageiro</th><th>Motorista</th><th>Km</th><th>Corrida</th><th>Garantia</th><th>Situação</th></tr></thead><tbody id="guaranteeTable"></tbody></table></div>
+        </section>
         <section>
           <h2><svg class="ic"><use href="#i-wallet"/></svg>Registrar pagamento de pendência</h2>
           <p class="small" style="margin-top:-6px">Use quando o passageiro pagar a pendência por Pix para a VELO, ou para um ajuste manual de saldo. O valor entra no saldo Velo Coin dele e libera novas corridas quando a pendência zerar.</p>
@@ -1041,7 +1063,7 @@ async function loadAll() {
   (dd?.data || []).forEach((x) => { (docsByDriver[x.driver_id] ||= []).push(x); });
   notifyNewAlerts();
   renderKpis(); renderPending(); renderAlerts(); renderDrivers(); renderRides(); renderPax();
-  renderStatements(); renderPartners(); renderPlans(); renderSubs(); renderFare(); renderCalotes(); fillStopFee(); fillLongFare();
+  renderStatements(); renderPartners(); renderPlans(); renderSubs(); renderFare(); renderCalotes(); fillStopFee(); fillLongFare(); fillAnticalote();
   loadSurge();
   loadSelfies();
   loadSupport();
@@ -1968,6 +1990,7 @@ function renderSetupWarn() {
   if (sql39Missing) missing.push('Velo 39 - Cartao na maquininha e dados do motorista');
   if (sql40State === 'missing') missing.push('Velo 40 - Areas bloqueadas, checklist da moto e selfie');
   if (fare && fare.long_distance_km === undefined) missing.push('Velo 54 - Tarifa de viagem longa (cenário C)');
+  if (fare && fare.benefit_min_rating === undefined) missing.push('Velo 56 - Anti-calote, benefícios e garantia em viagem longa');
   if (fare && fare.long_distance_km !== undefined && allRides.length && allRides[0].requested_at === undefined) missing.push('Velo 53 - Sem teto de km, expiração do pedido e renovação');
   $('setupWarn').classList.toggle('hidden', !missing.length);
   if (missing.length) {
@@ -2131,6 +2154,68 @@ $('coinPayForm').addEventListener('submit', async (e) => {
   f.amount.value = ''; f.note.value = '';
   loadAll();
 });
+
+
+/* ---------------- anti-calote e benefícios (Pacote 54 / Velo 56) ---------------- */
+function fillAnticalote() {
+  const f = $('anticaloteForm');
+  if (!f || !fare || document.activeElement?.form === f) return;
+  for (const el of f.elements) {
+    if (!el.name || fare[el.name] === undefined || fare[el.name] === null) continue;
+    el.value = el.hasAttribute('data-money') ? (fare[el.name] / 100).toFixed(2) : fare[el.name];
+  }
+  const w = $('anticaloteWarn');
+  if (w) w.innerHTML = fare.benefit_min_rating === undefined
+    ? '<p class="small"><b>Rode no Supabase o SQL "Velo 56 - Anti-calote, benefícios e garantia em viagem longa"</b> para ativar benefícios, garantia e contas de teste isentas.</p>' : '';
+}
+$('anticaloteForm')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = e.target; const p = {};
+  for (const el of f.elements) {
+    if (!el.name || el.value === '') continue;
+    p[el.name] = el.hasAttribute('data-money') ? Math.round(Number(el.value) * 100) : Number(el.value);
+  }
+  if (!confirm('Salvar as regras anti-calote e de benefícios?')) return;
+  const { error } = await sb.rpc('admin_set_anticalote_rules', { p });
+  if (error) return toast(/PGRST202|schema cache|Could not find the function/.test(error.message)
+    ? 'Rode no Supabase o SQL "Velo 56 - Anti-calote, benefícios e garantia em viagem longa".'
+    : 'Erro: ' + error.message);
+  toast('Regras anti-calote salvas.');
+  document.activeElement?.blur();
+  loadAll();
+});
+const BENEFIT_LEVEL = { ouro: 'Passageiro Ouro', padrao: 'Padrão', restrito: 'Regalia pausada', teste: 'Teste (isento)' };
+const GUARANTEE_ST = { pendente: 'Aguardando Pix', passageiro_pagou: 'Passageiro marcou pago', confirmada: 'Confirmada', devolucao_pendente: 'Devolução pendente', devolvida: 'Devolvida' };
+async function loadBenefits() {
+  const bt = $('benefitTable'); const gt = $('guaranteeTable');
+  if (!bt || !gt) return;
+  const [bq, gq] = await Promise.all([sb.rpc('admin_user_benefits'), sb.rpc('admin_guarantees')]);
+  bt.innerHTML = bq.error
+    ? emptyRow(7, 'Rode no Supabase o SQL "Velo 56 - Anti-calote, benefícios e garantia em viagem longa".', 'shield')
+    : (bq.data?.length ? bq.data.map((u) => `<tr>
+        <td><b>${esc(u.name || '—')}</b><div class="small">${esc(u.phone || '')} · ${esc(u.role || '')}</div></td>
+        <td>${esc(BENEFIT_LEVEL[u.level] || u.level || '—')}</td>
+        <td>${u.rating_avg ? Number(u.rating_avg).toFixed(1) + ' (' + (u.rating_count || 0) + ')' : '—'}</td>
+        <td>${u.completed_rides || 0}</td><td>${u.unpaid_recent || 0}</td>
+        <td>${Number(u.bonus_pct || 0) ? '+' + Number(u.bonus_pct) + '%' : '—'}</td>
+        <td><button class="btn" type="button" data-test-user="${esc(u.user_id)}" data-test-val="${u.is_test ? '0' : '1'}">${u.is_test ? 'É teste — desmarcar' : 'Marcar teste'}</button></td></tr>`).join('')
+      : emptyRow(7, 'Nenhum usuário ainda.', 'shield'));
+  bt.querySelectorAll('[data-test-user]').forEach((btn) => btn.addEventListener('click', async () => {
+    const { error } = await sb.rpc('admin_set_user_test', { p_user: btn.dataset.testUser, p_test: btn.dataset.testVal === '1' });
+    if (error) return toast('Erro: ' + error.message);
+    toast(btn.dataset.testVal === '1' ? 'Conta marcada como teste (isenta do anti-calote).' : 'Conta desmarcada de teste.');
+    loadBenefits();
+  }));
+  gt.innerHTML = gq.error
+    ? emptyRow(7, 'Rode no Supabase o SQL "Velo 56 - Anti-calote, benefícios e garantia em viagem longa".', 'shield')
+    : (gq.data?.length ? gq.data.map((g) => `<tr>
+        <td>${esc(new Date(g.created_at).toLocaleString('pt-BR'))}</td>
+        <td>${esc(g.passenger_name || '—')}</td><td>${esc(g.driver_name || '—')}</td>
+        <td>${g.distance_km ? Number(g.distance_km).toFixed(0) : '—'}</td>
+        <td>${brl(g.fare_cents)}</td><td>${brl(g.guarantee_cents)}</td>
+        <td>${esc(GUARANTEE_ST[g.guarantee_status] || g.guarantee_status || '—')} · corrida ${esc(g.ride_status || '')}</td></tr>`).join('')
+      : emptyRow(7, 'Nenhuma garantia registrada ainda.', 'shield'));
+}
 
 /* ---------------- segurança: zonas de risco, eventos, áudio ---------------- */
 let riskZones = [];
@@ -2357,7 +2442,7 @@ function go(v) {
   if (v === 'acerto') loadDebts(true);
   if (v === 'atendimento') { loadSupport(); supTimer = setInterval(() => { if (!document.hidden) loadSupport(); }, 15000); }
   if (v === 'seguranca') loadSeguranca();
-  if (v === 'calotes') renderCalotes();
+  if (v === 'calotes') { renderCalotes(); fillAnticalote(); loadBenefits(); }
   if (v === 'tarifa') { renderCategories(); fillStopFee(); fillLongFare(); }
 }
 navLinks().forEach((a) => { a.title = a.dataset.label; a.addEventListener('click', () => go(a.dataset.view)); });
