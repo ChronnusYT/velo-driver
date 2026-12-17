@@ -141,12 +141,21 @@ export default function PassengerHome() {
     const refreshPos = () => {
       getCurrentPosition()
         .then(async (pos) => {
-          const place = { ...pos, address: await reverseGeocode(pos.lat, pos.lng) };
           if (!alive) return;
-          setMyPos(place);
+          // Pacote 60: a posição vale na hora (embarque e mapa); o endereço
+          // chega depois. Antes tudo esperava o endereço e, se o serviço
+          // demorasse, o embarque nunca era definido.
+          const bare = { ...pos, address: "" };
+          setMyPos(bare);
           // Pacote 59: com destino escolhido o embarque fica fixo (foi
-          // confirmado no mapa); o GPS só move o embarque na tela inicial
-          if (!originManual.current && !destinationRef.current) setOrigin(place);
+          // confirmado no mapa); o GPS só move o embarque na tela inicial.
+          // Pacote 60: exceto se ainda não há embarque nenhum.
+          setOrigin((prev) => (!prev || (!originManual.current && !destinationRef.current) ? bare : prev));
+          const address = await reverseGeocode(pos.lat, pos.lng);
+          if (!alive) return;
+          const place = { ...pos, address };
+          setMyPos(place);
+          setOrigin((prev) => (prev && prev.lat === pos.lat && prev.lng === pos.lng ? place : prev));
         })
         .catch((e) => {
           if (alive) Alert.alert("Localização", errorMessage(e));
@@ -1368,6 +1377,10 @@ export default function PassengerHome() {
               )}
               {fareRows.length ? (
                 <CategoryGroups fares={fareRows} selected={category} onSelect={setCategory} part="top" onBlue />
+              ) : !origin ? (
+                <T style={{ fontSize: 14, color: "rgba(255,255,255,0.85)", textAlign: "center", paddingVertical: 6 }}>
+                  Aguardando sua localização para calcular o preço… Confira se o GPS está ligado.
+                </T>
               ) : faresError && faresError.key === routeKey ? (
                 <View style={{ gap: 8, alignItems: "center", paddingVertical: 6 }}>
                   <T style={{ fontSize: 14, color: "#FFD28A", textAlign: "center" }}>

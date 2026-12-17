@@ -71,10 +71,14 @@
  *   Pacote 59: erro do preço aparece na tela com "Tentar de novo" (antes o
  *   spinner de "Escolha a categoria" girava para sempre); com destino
  *   escolhido o GPS não troca mais o embarque confirmado.
+ *   Pacote 60: embarque definido assim que o GPS responde (endereço chega
+ *   depois, com limite de 8 s); permissão de localização com limite;
+ *   registro de falha: se um erro fechar o app, a mensagem aparece na
+ *   próxima abertura.
  */
 import Constants from 'expo-constants';
 
-export const PACOTE = 59;
+export const PACOTE = 60;
 export const VERSAO = Constants.expoConfig?.version ?? '1.0.0';
 
 type UpdatesModule = typeof import('expo-updates');

@@ -15,11 +15,14 @@ import { ErrorBoundary } from '@/components/error-boundary';
 import { UpdateBanner } from '@/components/update-banner';
 import { AuthProvider } from '@/lib/auth';
 import { checkForUpdateAndNotify } from '@/lib/update-notify';
+import { installCrashLog, showLastCrash } from '@/lib/crash-log';
 // registra a tarefa de localização e o tratamento de notificações ao abrir o app
 import '@/lib/background-location';
 import '@/lib/notifications';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
+// Pacote 60: grava o erro que fechar o app e mostra na próxima abertura
+installCrashLog();
 
 export default function RootLayout() {
   const [loaded, error] = useFonts({
@@ -32,6 +35,11 @@ export default function RootLayout() {
   useEffect(() => {
     if (loaded || error) SplashScreen.hideAsync().catch(() => {});
   }, [loaded, error]);
+
+  useEffect(() => {
+    const t = setTimeout(showLastCrash, 1500);
+    return () => clearTimeout(t);
+  }, []);
 
   // Atualização SÓ manual (Configurações > Buscar atualização).
   // Antes eram 3 coisas atualizando ao mesmo tempo e o app fechava em loop:
