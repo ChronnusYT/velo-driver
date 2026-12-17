@@ -316,6 +316,8 @@ export function RideMap({
   stops,
   pickerCenter,
   onCenterChange,
+  centerSignal = 0,
+  centerPoint,
 }: {
   origin?: Point;
   destination?: Point;
@@ -351,6 +353,10 @@ export function RideMap({
   pickerCenter?: Point;
   /** centro do mapa quando ele para de se mover (soltou o arrasto) */
   onCenterChange?: (p: { lat: number; lng: number }) => void;
+  /** Pacote 57: botão centralizar — cada toque sobe o sinal e a
+   *  câmera volta para centerPoint (ou motorista/embarque) */
+  centerSignal?: number;
+  centerPoint?: Point;
 }) {
   const camera = useRef<CameraRef>(null);
   const [ready, setReady] = useState(false);
@@ -420,6 +426,22 @@ export function RideMap({
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, follow, m?.[0], m?.[1], heading]);
+
+  // Pacote 57: centralizar a pedido (botão de mira)
+  useEffect(() => {
+    if (!ready || !centerSignal) return;
+    const target = toLngLat(centerPoint) ?? m ?? o;
+    if (!target) return;
+    camera.current?.easeTo({
+      center: target,
+      zoom: follow ? 17 : 15,
+      pitch: follow ? 45 : 0,
+      bearing: follow && heading != null && heading >= 0 ? heading : 0,
+      padding: { top: topInset, bottom: bottomInset },
+      duration: 600,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [centerSignal]);
 
   // enquadra embarque, destino, motorista e rota
   useEffect(() => {
