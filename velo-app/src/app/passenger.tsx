@@ -102,6 +102,10 @@ export default function PassengerHome() {
   const [destination, setDestination] = useState<Place | null>(null);
   // paradas no caminho (até 2), vindas da tela "Planeje sua viagem" (Velo 23)
   const [stops, setStops] = useState<Place[]>([]);
+  const destinationRef = useRef<Place | null>(null);
+  useEffect(() => {
+    destinationRef.current = destination;
+  }, [destination]);
   const draft = useTripDraft();
   const [recent, setRecent] = useState<Place[]>(() => getRecentPlaces());
   const [estimateState, setEstimateState] = useState<{
@@ -116,6 +120,10 @@ export default function PassengerHome() {
   const [useCoins, setUseCoins] = useState(true);
   const [category, setCategory] = useState("carro");
   const [faresState, setFaresState] = useState<{ key: string; list: CategoryFare[] } | null>(null);
+  // Pacote 59: erro da estimativa aparece na tela (antes o spinner girava
+  // para sempre) com "Tentar de novo"; fareRetry refaz a chamada.
+  const [faresError, setFaresError] = useState<{ key: string; msg: string } | null>(null);
+  const [fareRetry, setFareRetry] = useState(0);
   const [cars, setCars] = useState<NearbyCar[]>([]);
   const [busy, setBusy] = useState(false);
   // Pacote 58: etapa "Confirme o local de embarque" (padrão 99):
@@ -136,7 +144,9 @@ export default function PassengerHome() {
           const place = { ...pos, address: await reverseGeocode(pos.lat, pos.lng) };
           if (!alive) return;
           setMyPos(place);
-          if (!originManual.current) setOrigin(place);
+          // Pacote 59: com destino escolhido o embarque fica fixo (foi
+          // confirmado no mapa); o GPS só move o embarque na tela inicial
+          if (!originManual.current && !destinationRef.current) setOrigin(place);
         })
         .catch((e) => {
           if (alive) Alert.alert("Localização", errorMessage(e));
@@ -296,6 +306,10 @@ export default function PassengerHome() {
     // v4 (Pacote 52) recebe a dica da rota (km/min, podem ser null) e o
     // servidor valida e precifica. Só se a v4 não existir no servidor
     // cai para a cadeia atual: v3 (paradas), v2 (dinâmica) e v1.
+    // Pacote 59: sem resposta em 20 s vira erro visível (com "Tentar de novo")
+    const slow = setTimeout(() => {
+      if (alive) setFaresError({ key, msg: "O servidor demorou para responder." });
+    }, 20000);
     supabase
       .rpc("estimate_fares_v4", { ...args, p_stops: stops, p_route_km: routeKm, p_route_minutes: routeMin })
       .then(async ({ data, error }) => {
@@ -304,7 +318,20 @@ export default function PassengerHome() {
         }
         if (error && !stops.length) ({ data, error } = await supabase.rpc("estimate_fares_v2", args));
         if (error && !stops.length) ({ data, error } = await supabase.rpc("estimate_fares", args));
-        if (alive && !error && Array.isArray(data) && data.length) setFaresState({ key, list: data as CategoryFare[] });
+        clearTimeout(slow);
+        if (!alive) return;
+        if (!error && Array.isArray(data) && data.length) {
+          setFaresState({ key, list: data as CategoryFare[] });
+          setFaresError(null);
+        } else {
+          setFaresError({
+            key,
+            msg: error ? `${error.message}${error.code ? ` (${error.code})` : ""}` : "Nenhuma categoria disponível para esse trajeto.",
+          });
+        }
+      }, (e: unknown) => {
+        clearTimeout(slow);
+        if (alive) setFaresError({ key, msg: errorMessage(e) });
       });
     supabase
       .rpc("estimate_fare", {
@@ -319,11 +346,12 @@ export default function PassengerHome() {
       });
     return () => {
       alive = false;
+      clearTimeout(slow);
     };
     // routeKm/routeMin nas dependências: quando a rota real chega (ou
     // muda de verdade), re-estima já com a dica; a guarda routeKey
     // continua valendo para não mostrar preço de outra rota.
-  }, [origin, destination, stops, routeKey, invalidPlace, routeKm, routeMin]);
+  }, [origin, destination, stops, routeKey, invalidPlace, routeKm, routeMin, fareRetry]);
 
   const fares = !invalidPlace && faresState && faresState.key === routeKey ? faresState.list : null;
   const chosen = fares?.find((f) => f.category === category) ?? null;
@@ -1340,6 +1368,27 @@ export default function PassengerHome() {
               )}
               {fareRows.length ? (
                 <CategoryGroups fares={fareRows} selected={category} onSelect={setCategory} part="top" onBlue />
+              ) : faresError && faresError.key === routeKey ? (
+                <View style={{ gap: 8, alignItems: "center", paddingVertical: 6 }}>
+                  <T style={{ fontSize: 14, color: "#FFD28A", textAlign: "center" }}>
+                    Não foi possível calcular o preço agora.
+                  </T>
+                  <T style={{ fontSize: 12, color: "rgba(255,255,255,0.75)", textAlign: "center" }}>
+                    {faresError.msg}
+                  </T>
+                  <Pressable
+                    onPress={() => {
+                      setFaresError(null);
+                      setFareRetry((n) => n + 1);
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel="Tentar calcular o preço de novo"
+                    style={({ pressed }) => [styles.pickupRow, { justifyContent: "center", paddingHorizontal: 18 }, pressed && { opacity: 0.85 }]}
+                  >
+                    <Icon name="refresh" size={18} color="#FFFFFF" />
+                    <T v="strong" style={{ fontSize: 14, color: "#FFFFFF" }}>Tentar de novo</T>
+                  </Pressable>
+                </View>
               ) : (
                 <ActivityIndicator color="#00C490" />
               )}
