@@ -318,6 +318,7 @@ export function RideMap({
   onCenterChange,
   centerSignal = 0,
   centerPoint,
+  onCenterMoveStart,
 }: {
   origin?: Point;
   destination?: Point;
@@ -357,6 +358,8 @@ export function RideMap({
    *  câmera volta para centerPoint (ou motorista/embarque) */
   centerSignal?: number;
   centerPoint?: Point;
+  /** Pacote 58: o dedo começou a arrastar o mapa no modo selecionar (o pino sobe) */
+  onCenterMoveStart?: () => void;
 }) {
   const camera = useRef<CameraRef>(null);
   const [ready, setReady] = useState(false);
@@ -432,6 +435,11 @@ export function RideMap({
     if (!ready || !centerSignal) return;
     const target = toLngLat(centerPoint) ?? m ?? o;
     if (!target) return;
+    if (pickerCenter) {
+      // Pacote 58: no seletor de embarque, volta para a posição e mantém o zoom de rua
+      camera.current?.easeTo({ center: target, zoom: 17, duration: 500 });
+      return;
+    }
     camera.current?.easeTo({
       center: target,
       zoom: follow ? 17 : 15,
@@ -547,6 +555,9 @@ export function RideMap({
         const [lng, lat] = e.nativeEvent.lngLat;
         onLongPress?.({ lat, lng });
       }}
+      onRegionWillChange={(e) => {
+        if (pickerCenter && e.nativeEvent.userInteraction) onCenterMoveStart?.();
+      }}
       onRegionDidChange={(e) => {
         // só interessa no modo selecionar no mapa: avisa o centro
         // quando o mapa para (soltou o arrasto / fim da inércia)
@@ -558,7 +569,7 @@ export function RideMap({
         ref={camera}
         initialViewState={
           pickerCenter
-            ? { center: [pickerCenter.lng, pickerCenter.lat], zoom: 16 }
+            ? { center: [pickerCenter.lng, pickerCenter.lat], zoom: 17 }
             : { center: o ?? NATAL, zoom: 13 }
         }
       />

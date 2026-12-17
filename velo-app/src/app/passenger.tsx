@@ -21,6 +21,7 @@ import { RideCodeCard } from "@/components/ride-code-card";
 import { RateRide } from "@/components/rate-ride";
 import { BenefitBadge, GuaranteeCard } from "@/components/benefit-guarantee";
 import { RideMap } from "@/components/ride-map";
+import { PickupConfirm } from "@/components/pickup-confirm";
 import {
   Button,
   Card,
@@ -117,22 +118,16 @@ export default function PassengerHome() {
   const [faresState, setFaresState] = useState<{ key: string; list: CategoryFare[] } | null>(null);
   const [cars, setCars] = useState<NearbyCar[]>([]);
   const [busy, setBusy] = useState(false);
-  // Pacote 57: selecionar embarque/destino no mapa mora na HOME
-  // (entrada visível antes de solicitar), tela cheia com pino fixo
-  // no centro. Saiu da tela de digitar endereço, onde ficou ruim.
-  const [picker, setPicker] = useState<{
-    field: "origin" | "dest";
-    center: { lat: number; lng: number };
-    address: string;
-    loading: boolean;
-  } | null>(null);
-  const pickerSeq = useRef(0);
-  const pickerTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Pacote 58: etapa "Confirme o local de embarque" (padrão 99):
+  // abre sozinha depois de escolher o destino, antes das categorias.
+  // pickupOk guarda a viagem (embarque+destino) já confirmada.
+  const [pickupOk, setPickupOk] = useState<string | null>(null);
+  const [pickupEdit, setPickupEdit] = useState(false);
   const [centerSignal, setCenterSignal] = useState(0);
 
   // posição atual = embarque (Pacote 55: atualiza ao abrir e ao
   // voltar para o app; embarque escolhido à mão não é sobrescrito,
-  // mas gera aviso se estiver longe — ver originFar abaixo)
+  // e é confirmado na etapa "Confirme o local de embarque" (Pacote 58))
   useEffect(() => {
     let alive = true;
     const refreshPos = () => {
@@ -156,16 +151,6 @@ export default function PassengerHome() {
       app.remove();
     };
   }, []);
-
-  // embarque longe da posição real sem ser o padrão do GPS: avisa e
-  // oferece voltar para a localização atual em um toque
-  const originFarKm = origin && myPos ? kmBetween(origin, myPos) : 0;
-  const originFar = !!origin && !!myPos && originFarKm > 50;
-  function useMyLocation() {
-    if (!myPos) return;
-    originManual.current = false;
-    setOrigin(myPos);
-  }
 
   // volta da tela "Planeje sua viagem": aplica embarque, paradas e destino escolhidos.
   // Pacote 53 (sem trava): se ainda havia um pedido só procurando
@@ -230,63 +215,36 @@ export default function PassengerHome() {
     router.push("/destino");
   }
 
-  // Pacote 57: abre o seletor centrado na posição atual (embarque)
-  // ou no destino já escolhido; arrastar move o ponto por baixo do
-  // pino, endereço atualiza ao soltar, voltar não muda nada.
-  function openPicker(field: "origin" | "dest") {
-    const start = field === "origin" ? (myPos ?? origin) : (destination ?? myPos ?? origin);
-    if (!start) {
-      Alert.alert("Localização", "Ainda obtendo sua localização. Tente de novo em instantes.");
-      return;
-    }
-    const center = { lat: start.lat, lng: start.lng };
-    setPicker({ field, center, address: start.address ?? "", loading: !start.address });
-    lookupPickerAddress(center);
-  }
-  function lookupPickerAddress(center: { lat: number; lng: number }) {
-    const seq = ++pickerSeq.current;
-    if (pickerTimer.current) clearTimeout(pickerTimer.current);
-    pickerTimer.current = setTimeout(async () => {
-      const address = await reverseGeocode(center.lat, center.lng);
-      if (seq !== pickerSeq.current) return;
-      setPicker((pk) =>
-        pk && pk.center.lat === center.lat && pk.center.lng === center.lng
-          ? { ...pk, address, loading: false }
-          : pk,
-      );
-    }, 350);
-  }
-  function onPickerCenter(center: { lat: number; lng: number }) {
-    setPicker((pk) => (pk ? { ...pk, center, loading: true } : pk));
-    lookupPickerAddress(center);
-  }
-  function closePicker() {
-    pickerSeq.current += 1;
-    if (pickerTimer.current) clearTimeout(pickerTimer.current);
-    setPicker(null);
-  }
-  function confirmPicker() {
-    if (!picker) return;
-    const place: Place = {
-      lat: picker.center.lat,
-      lng: picker.center.lng,
-      address:
-        picker.address ||
-        `Ponto no mapa (${picker.center.lat.toFixed(5)}, ${picker.center.lng.toFixed(5)})`,
-    };
+  // Pacote 58: chave da viagem; trocar destino (ou embarque por fora)
+  // pede a confirmação do embarque de novo.
+  const tripKey =
+    origin && destination
+      ? `${destination.lat.toFixed(5)},${destination.lng.toFixed(5)}`
+      : null;
+  const pickupStep = !ride && !!tripKey && !!origin && (pickupOk !== tripKey || pickupEdit);
+  function confirmPickup(place: Place) {
     if (!isValidBrazilPlace(place)) {
       Alert.alert("Local inválido", "Esse ponto parece fora do Brasil. Arraste o mapa e tente de novo.");
       return;
     }
-    const field = picker.field;
-    closePicker();
-    if (field === "origin") {
-      originManual.current = !(myPos && kmBetween(place, myPos) < 0.5);
-      setOrigin(place);
-    } else {
-      setStops([]);
-      setDestination(place);
+    originManual.current = !(myPos && kmBetween(place, myPos) < 0.05);
+    setOrigin(place);
+    setPickupOk(tripKey);
+    setPickupEdit(false);
+  }
+  function pickupBack() {
+    // veio do "Alterar" nas categorias: só fecha; senão volta para a busca
+    if (pickupEdit && pickupOk === tripKey) {
+      setPickupEdit(false);
+      return;
     }
+    setPickupEdit(false);
+    changeDestination();
+  }
+  function pickupSearch() {
+    setPickupEdit(false);
+    if (origin) setTripDraft({ origin, stops, destination });
+    router.push("/destino");
   }
 
   // estimativa de preço (só vale para a origem/destino atuais)
@@ -973,7 +931,7 @@ export default function PassengerHome() {
         </SafeAreaView>
         )}
         {/* Pacote 57: centralizar na minha posição */}
-        {!picker && (
+        {!pickupStep && (
           <Pressable
             onPress={() => setCenterSignal((n) => n + 1)}
             accessibilityRole="button"
@@ -1353,11 +1311,19 @@ export default function PassengerHome() {
                   <T v="strong" style={{ fontSize: 14, color: "#FFFFFF" }}>Editar viagem</T>
                 </Pressable>
               </Row>
-              {originFar && (
-                <Pressable onPress={useMyLocation} accessibilityRole="button" accessibilityLabel="Usar minha localização atual como embarque" style={{ backgroundColor: "rgba(245,165,36,0.18)", borderWidth: 1, borderColor: "rgba(245,165,36,0.4)", borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10 }}>
-                  <T style={{ fontSize: 13, color: "#FFD28A" }}>
-                    O embarque está a {kmLabel(originFarKm)} de você. Toque para usar sua localização atual.
+              {/* Pacote 58: embarque confirmado, com atalho para ajustar no mapa */}
+              {origin && (
+                <Pressable
+                  onPress={() => setPickupEdit(true)}
+                  accessibilityRole="button"
+                  accessibilityLabel="Alterar local de embarque"
+                  style={({ pressed }) => [styles.pickupRow, pressed && { opacity: 0.85 }]}
+                >
+                  <View style={styles.originDot} />
+                  <T numberOfLines={1} style={{ flex: 1, fontSize: 14, color: "#FFFFFF" }}>
+                    Embarque: {shortAddress(origin.address)}
                   </T>
+                  <T v="strong" style={{ fontSize: 13, color: "#00C490" }}>Alterar</T>
                 </Pressable>
               )}
               <T v="caption" style={{ textAlign: "center", fontSize: 13, marginTop: -4, color: "rgba(255,255,255,0.75)" }}>
@@ -1411,32 +1377,11 @@ export default function PassengerHome() {
               </Pressable>
               <Row gap={8}>
                 <View style={[styles.originDot]} />
-                <Pressable onPress={() => openPicker("origin")} accessibilityRole="button" accessibilityLabel="Selecionar local de embarque no mapa" style={{ flex: 1, minHeight: 36, justifyContent: "center" }}>
+                <Pressable onPress={openPlanner} accessibilityRole="button" accessibilityLabel="Trocar local de embarque" style={{ flex: 1, minHeight: 36, justifyContent: "center" }}>
                   <T v="caption" numberOfLines={1} style={{ color: colors.darkMuted }}>
                     Embarque:{" "}
                     {origin ? shortAddress(origin.address) : "obtendo sua localização…"}
                   </T>
-                </Pressable>
-                {myPos && originFar && (
-                  <Pressable onPress={useMyLocation} accessibilityRole="button" accessibilityLabel="Usar minha localização atual como embarque" hitSlop={8} style={{ flexDirection: "row", alignItems: "center", gap: 4, minHeight: 36 }}>
-                    <Icon name="navigate" size={18} color="#FFD28A" />
-                    <T v="strong" style={{ fontSize: 13, color: "#FFD28A" }}>Usar minha localização</T>
-                  </Pressable>
-                )}
-              </Row>
-              {originFar && (
-                <T v="caption" style={{ fontSize: 12, color: "#FFD28A" }}>
-                  Esse embarque está a {kmLabel(originFarKm)} de você — confira antes de pedir.
-                </T>
-              )}
-              <Row gap={10}>
-                <Pressable onPress={() => openPicker("origin")} accessibilityRole="button" accessibilityLabel="Selecionar embarque no mapa" style={({ pressed }) => [styles.mapPickBtn, pressed && { opacity: 0.85 }]}>
-                  <Icon name="map-outline" size={20} color="#FFFFFF" />
-                  <T v="strong" style={{ fontSize: 14, color: "#FFFFFF" }}>Embarque no mapa</T>
-                </Pressable>
-                <Pressable onPress={() => openPicker("dest")} accessibilityRole="button" accessibilityLabel="Selecionar destino no mapa" style={({ pressed }) => [styles.mapPickBtnGhost, pressed && { opacity: 0.85 }]}>
-                  <Icon name="flag-outline" size={20} color="#FFFFFF" />
-                  <T v="strong" style={{ fontSize: 14, color: "#FFFFFF" }}>Destino no mapa</T>
                 </Pressable>
               </Row>
               {recent.slice(0, 3).map((r) => (
@@ -1480,44 +1425,17 @@ export default function PassengerHome() {
         </View>
       </DraggableSheet>
 
-      {/* Pacote 57: seletor em tela cheia, pino fixo no centro;
-          a folha não cobre pino nem botão de confirmar */}
-      {picker && (
-        <View style={styles.pickerOverlay}>
-          <RideMap key={`picker-${picker.field}`} pickerCenter={picker.center} onCenterChange={onPickerCenter} look={prefs.mapType} />
-          <View pointerEvents="none" style={styles.pickerPinWrap}>
-            <View style={styles.pickerPin}>
-              <Icon name={picker.field === "origin" ? "navigate" : "flag"} size={22} color="#FFFFFF" />
-            </View>
-            <View style={styles.pickerPinTip} />
-            <View style={styles.pickerPinShadow} />
-          </View>
-          <SafeAreaView edges={["top"]} style={styles.pickerTop} pointerEvents="box-none">
-            <Pressable onPress={closePicker} accessibilityRole="button" accessibilityLabel="Voltar sem mudar o local" style={styles.pickerBack}>
-              <Icon name="arrow-back" size={24} color={colors.text} />
-            </Pressable>
-            <View style={styles.pickerTitle}>
-              <T v="strong" numberOfLines={1}>{picker.field === "origin" ? "Onde você embarca?" : "Para onde você vai?"}</T>
-              <T v="caption" numberOfLines={1}>Arraste o mapa até o pino ficar no local</T>
-            </View>
-          </SafeAreaView>
-          <SafeAreaView edges={["bottom"]} style={styles.pickerBottom}>
-            <View style={styles.pickerCard}>
-              <Row gap={10}>
-                <Icon name="location" size={22} color={colors.brand} />
-                <View style={{ flex: 1 }}>
-                  {picker.loading ? (
-                    <Row gap={8}><ActivityIndicator color={colors.brand} /><T v="strong">Buscando endereço…</T></Row>
-                  ) : (
-                    <T v="strong" numberOfLines={2}>{picker.address || "Ponto no mapa"}</T>
-                  )}
-                </View>
-              </Row>
-              <Button title={picker.field === "origin" ? "Confirmar embarque" : "Confirmar destino"} icon="checkmark" onPress={confirmPicker} />
-              <Button title="Voltar" variant="ghost" size="md" onPress={closePicker} />
-            </View>
-          </SafeAreaView>
-        </View>
+      {/* Pacote 58: "Confirme o local de embarque" depois do destino */}
+      {pickupStep && origin && (
+        <PickupConfirm
+          key={`pickup-${tripKey}-${origin.lat.toFixed(5)},${origin.lng.toFixed(5)}-${pickupEdit ? 1 : 0}`}
+          start={origin}
+          myPos={myPos}
+          look={prefs.mapType}
+          onConfirm={confirmPickup}
+          onBack={pickupBack}
+          onSearch={pickupSearch}
+        />
       )}
     </KeyboardAvoidingView>
   );
@@ -1525,18 +1443,7 @@ export default function PassengerHome() {
 
 const styles = StyleSheet.create({
   centerBtn: { position: "absolute", right: 16, width: 50, height: 50, borderRadius: 25, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", elevation: 5, shadowColor: "#06103A", shadowOpacity: 0.25, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } },
-  mapPickBtn: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 48, borderRadius: 999, backgroundColor: colors.brand, paddingHorizontal: 12 },
-  mapPickBtnGhost: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 48, borderRadius: 999, borderWidth: 1.5, borderColor: "rgba(255,255,255,0.65)", paddingHorizontal: 12 },
-  pickerOverlay: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: colors.bg },
-  pickerPinWrap: { position: "absolute", top: "50%", left: "50%", width: 56, height: 57, marginLeft: -28, marginTop: -57, alignItems: "center" },
-  pickerPin: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.brand, borderWidth: 3, borderColor: "#FFFFFF", alignItems: "center", justifyContent: "center", elevation: 6 },
-  pickerPinTip: { width: 14, height: 14, marginTop: -8, backgroundColor: colors.brand, transform: [{ rotate: "45deg" }], borderRightWidth: 3, borderBottomWidth: 3, borderColor: "#FFFFFF" },
-  pickerPinShadow: { position: "absolute", bottom: -5, width: 18, height: 6, borderRadius: 3, backgroundColor: "rgba(6,16,58,0.35)" },
-  pickerTop: { position: "absolute", top: 0, left: 0, right: 0, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 12, paddingTop: 6 },
-  pickerBack: { width: 46, height: 46, borderRadius: 23, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center", elevation: 4 },
-  pickerTitle: { flex: 1, backgroundColor: colors.surface, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 8, elevation: 4 },
-  pickerBottom: { position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: 16, paddingBottom: 12 },
-  pickerCard: { backgroundColor: colors.surface, borderRadius: 20, padding: 16, gap: 12, elevation: 6 },
+  pickupRow: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44, paddingHorizontal: 12, borderRadius: 12, backgroundColor: "rgba(255,255,255,0.08)", borderWidth: 1, borderColor: "rgba(255,255,255,0.14)" },
   coinNote: { backgroundColor: colors.brandBg, borderRadius: 12, padding: 10, alignItems: "flex-start" },
   topBar: {
     position: "absolute",
