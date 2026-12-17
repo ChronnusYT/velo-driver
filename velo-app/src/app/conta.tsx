@@ -7,7 +7,7 @@ import { MenuRow, MenuSection } from '@/components/menu-list';
 import { ProfileHeader } from '@/components/profile-header';
 import { Badge, Segmented, T, colors } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
-import { coinsLabel, maskEmail } from '@/lib/format';
+import { coinsLabel, maskEmail, platformTime } from '@/lib/format';
 import { useMyPhoto } from '@/lib/profile-photo';
 import { updateSettings, useSettings } from '@/lib/settings';
 import { supabase } from '@/lib/supabase';
@@ -54,7 +54,7 @@ export default function PassengerMenu() {
     }, [load]),
   );
 
-  const since = stats.since ? new Date(stats.since).toLocaleDateString('pt-BR', { month: 'short', year: 'numeric' }) : '—';
+  const tempo = platformTime(stats.since);
 
   return (
     <ScrollView style={{ backgroundColor: colors.surface }} contentContainerStyle={{ padding: 16, gap: 18, paddingBottom: 40 }}>
@@ -68,7 +68,7 @@ export default function PassengerMenu() {
         stats={[
           { value: String(stats.rides), label: 'corridas' },
           { value: stats.rating != null ? `★ ${stats.rating.toFixed(2).replace('.', ',')}` : '★ —', label: 'sua nota' },
-          { value: since, label: 'na VELO desde' },
+          tempo,
         ]}
       />
 

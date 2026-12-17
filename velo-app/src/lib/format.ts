@@ -129,3 +129,22 @@ const CATEGORY_NAME: Record<string, string> = {
 export function categoryLabel(code: string | null | undefined): string {
   return CATEGORY_NAME[code ?? 'carro'] ?? 'VELO';
 }
+
+/**
+ * Tempo de plataforma a partir da data de cadastro, atualizando sozinho
+ * conforme o tempo passa (Pacote 56, pedido do dono): menos de 1 mês =
+ * "Novo / na VELO"; meses completos = "X meses / de VELO"; 1 ano =
+ * "1 ano / de VELO"; 2 anos ou mais = "+ X anos / de VELO".
+ */
+export function platformTime(dateStr: string | null | undefined): { value: string; label: string } {
+  if (!dateStr) return { value: '—', label: 'de VELO' };
+  const start = new Date(dateStr);
+  if (Number.isNaN(start.getTime())) return { value: '—', label: 'de VELO' };
+  const now = new Date();
+  let months = (now.getFullYear() - start.getFullYear()) * 12 + (now.getMonth() - start.getMonth());
+  if (now.getDate() < start.getDate()) months -= 1;
+  if (months < 1) return { value: 'Novo', label: 'na VELO' };
+  if (months < 12) return { value: months === 1 ? '1 mês' : `${months} meses`, label: 'de VELO' };
+  const years = Math.floor(months / 12);
+  return { value: years === 1 ? '1 ano' : `+ ${years} anos`, label: 'de VELO' };
+}
