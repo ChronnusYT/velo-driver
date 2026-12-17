@@ -19,6 +19,7 @@ import { RideAudioRecorder } from "@/components/ride-audio-recorder";
 import { ErrorBoundary } from "@/components/error-boundary";
 import { RideCodeCard } from "@/components/ride-code-card";
 import { RateRide } from "@/components/rate-ride";
+import { BenefitBadge, GuaranteeCard } from "@/components/benefit-guarantee";
 import { RideMap } from "@/components/ride-map";
 import {
   Button,
@@ -970,7 +971,11 @@ export default function PassengerHome() {
                 </Row>
               )}
 
-              {ride.payment_method === "pix" && ["arriving", "in_progress"].includes(ride.status) && ride.driver && (
+              <BenefitBadge />
+              {["accepted", "arriving", "in_progress"].includes(ride.status) && (
+                <GuaranteeCard rideId={ride.id} role="passenger" rideStatus={ride.status} />
+              )}
+              {ride.payment_method === "pix" && ["accepted", "arriving", "in_progress"].includes(ride.status) && ride.driver && (
                 <PixPayCard pix={ride.driver.pix} amountCents={ride.fare_cents - Number(ride.coin_used_cents ?? 0)} driverName={ride.driver.name} />
               )}
               {ride.payment_method === "card" && ["arriving", "in_progress"].includes(ride.status) && (

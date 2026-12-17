@@ -20,6 +20,7 @@ import { NavBanner } from "@/components/nav-banner";
 import { OfferCard } from "@/components/offer-card";
 import { PanicButton } from "@/components/panic-button";
 import { RateRide } from "@/components/rate-ride";
+import { GuaranteeCard } from "@/components/benefit-guarantee";
 import { RideMap } from "@/components/ride-map";
 import {
   Avatar,
@@ -1336,6 +1337,7 @@ function DriverWork({
         ) : ride ? (
           /* ---------------- corrida em andamento ---------------- */
           <>
+            <GuaranteeCard rideId={ride.id} role="driver" rideStatus={ride.status} />
             <View style={{ gap: 10 }}>
               {/* Pacote 40: título e Cancelar na mesma linha; tempo e forma de pagamento logo abaixo */}
               <Row style={{ justifyContent: "space-between", alignItems: "center" }}>
