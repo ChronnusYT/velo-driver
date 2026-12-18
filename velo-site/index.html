@@ -1,0 +1,820 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="description" content="Velo Driver — app de mobilidade em piloto no Rio Grande do Norte. Código de embarque, foto aprovada, selfie diária, preço antes de pedir e Pix direto para o motorista. Comissão de 15%: o motorista fica com 85%.">
+<link rel="icon" href="data:,">
+<title>Velo Driver — mobilidade com segurança no RN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy:#081733; --navy2:#0a1f44; --navy3:#10295a;
+  --mint:#00cd95; --green:#007f5b; --green-soft:#e6f7f1;
+  --coral:#ff5c39; --ink:#111418; --muted:#4c5a6a; --line:#dbe4ee;
+  --bg:#f4f7fb; --card:#ffffff; --amber:#fff4e0; --amber-ink:#7a5200;
+  --radius:20px; --shadow:0 18px 45px rgba(8,23,51,.13);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg);line-height:1.55;-webkit-font-smoothing:antialiased;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+img{max-width:100%;display:block}
+a{color:inherit}
+.wrap{width:min(1180px,100% - 40px);margin-inline:auto}
+h1,h2,h3{line-height:1.12;letter-spacing:-.02em;margin:0}
+h2{font-size:clamp(1.75rem,4vw,2.6rem);font-weight:800;color:var(--navy)}
+h3{font-size:1.13rem;font-weight:750;color:var(--navy)}
+p{margin:0}
+.lead{font-size:clamp(1.02rem,2vw,1.2rem);color:var(--muted);max-width:44rem}
+section{padding:clamp(56px,8vw,96px) 0}
+.sec-head{display:grid;gap:14px;margin-bottom:38px}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:.8rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--green)}
+.eyebrow::before{content:"";width:26px;height:3px;border-radius:2px;background:var(--mint)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:52px;padding:13px 24px;border-radius:14px;font-weight:800;font-size:1rem;text-decoration:none;border:2px solid transparent;cursor:pointer;transition:transform .15s ease,background .15s ease}
+.btn:active{transform:scale(.98)}
+.btn-mint{background:var(--mint);color:#04241a}
+.btn-mint:hover{background:#1fe0aa}
+.btn-ghost{background:rgba(255,255,255,.08);color:#fff;border-color:rgba(255,255,255,.45)}
+.btn-ghost:hover{background:rgba(255,255,255,.18)}
+.btn-navy{background:var(--navy2);color:#fff}
+.btn-navy:hover{background:var(--navy3)}
+.btn-outline{background:#fff;color:var(--navy);border-color:var(--line)}
+:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
+
+/* nav */
+header.nav{position:sticky;top:0;z-index:50;background:rgba(8,23,51,.94);backdrop-filter:blur(10px);color:#fff}
+.nav-in{display:flex;align-items:center;gap:26px;min-height:66px}
+.logo{font-weight:900;font-size:1.45rem;letter-spacing:.02em;text-decoration:none;display:flex;align-items:baseline;gap:7px;padding:8px 0}
+.logo b{color:var(--mint);font-weight:900}
+.logo span{font-size:.72rem;font-weight:700;letter-spacing:.22em;color:#b9cbe4}
+.nav-links{display:flex;gap:4px;margin-left:auto}
+.nav-links a{text-decoration:none;font-weight:600;font-size:.95rem;color:#d7e3f4;padding:10px 13px;border-radius:10px;min-height:44px;display:inline-flex;align-items:center}
+.nav-links a:hover{background:rgba(255,255,255,.1);color:#fff}
+.nav-actions{display:flex;align-items:center;gap:10px;margin-left:8px}
+.nav-cta{background:var(--mint);color:#04241a;font-weight:800;text-decoration:none;padding:11px 18px;border-radius:12px;min-height:46px;display:inline-flex;align-items:center;white-space:nowrap}
+.nav-cta:hover{background:#1fe0aa}
+.nav-panel{color:#fff;font-weight:800;text-decoration:none;padding:10px 16px;border-radius:12px;min-height:46px;display:inline-flex;align-items:center;gap:8px;white-space:nowrap;border:1.5px solid rgba(255,255,255,.5);background:rgba(255,255,255,.06)}
+.nav-panel:hover{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.8)}
+.nav-panel svg{flex:none}
+@media(max-width:900px){.nav-links{display:none}.nav-actions{margin-left:auto}}
+@media(max-width:600px){.nav-cta{display:none}.nav-panel{padding:10px 14px;font-size:.94rem}.logo span{display:none}}
+
+/* hero */
+.hero{position:relative;background:var(--navy);color:#fff;overflow:hidden}
+.hero-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:72% center}
+.hero-shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(8,23,51,.97) 0%,rgba(8,23,51,.9) 38%,rgba(8,23,51,.25) 68%,rgba(8,23,51,0) 100%)}
+.hero-in{position:relative;padding:clamp(56px,9vw,110px) 0 clamp(48px,7vw,84px);max-width:1180px}
+.hero-copy{max-width:620px;display:grid;gap:22px}
+.pilot-pill{display:inline-flex;align-items:center;gap:9px;background:rgba(0,205,149,.16);border:1px solid rgba(0,205,149,.55);color:#8ff2d2;font-weight:700;font-size:.88rem;padding:8px 15px;border-radius:999px;width:fit-content}
+.pilot-pill i{width:9px;height:9px;border-radius:50%;background:var(--mint);flex:none;box-shadow:0 0 0 4px rgba(0,205,149,.25)}
+.hero h1{font-size:clamp(2.3rem,6vw,4rem);font-weight:900}
+.hero h1 em{font-style:normal;color:var(--mint)}
+.hero-sub{font-size:clamp(1.05rem,2.2vw,1.28rem);color:#d7e3f4;max-width:34rem}
+.hero-ctas{display:flex;flex-wrap:wrap;gap:13px}
+.trust-chips{display:flex;flex-wrap:wrap;gap:9px;list-style:none;margin:4px 0 0;padding:0}
+.trust-chips li{display:inline-flex;align-items:center;gap:7px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);padding:8px 13px;border-radius:999px;font-size:.88rem;font-weight:650}
+.trust-chips svg{flex:none}
+@media(max-width:760px){
+  .hero-bg{object-position:78% center;opacity:.55}
+  .hero-shade{background:linear-gradient(180deg,rgba(8,23,51,.96) 0%,rgba(8,23,51,.88) 62%,rgba(8,23,51,.75) 100%)}
+  .hero-ctas .btn{flex:1 1 100%}
+}
+
+/* numbers */
+.numbers{background:var(--navy2);color:#fff;border-top:1px solid rgba(255,255,255,.12)}
+.numbers-grid{display:grid;grid-template-columns:repeat(5,1fr);}
+.num{padding:30px 22px;border-left:1px solid rgba(255,255,255,.12)}
+.num:first-child{border-left:none}
+.num strong{display:block;font-size:clamp(1.7rem,3.4vw,2.4rem);font-weight:900;color:var(--mint);letter-spacing:-.02em}
+.num span{color:#c4d4ea;font-size:.94rem;font-weight:550}
+@media(max-width:900px){.numbers-grid{grid-template-columns:repeat(2,1fr)}.num{border-top:1px solid rgba(255,255,255,.12)}.num:nth-child(odd){border-left:none}.num:last-child{grid-column:1/-1}}
+
+/* audience tabs */
+.tabs{display:inline-flex;background:#e3ebf5;border-radius:16px;padding:5px;gap:5px;max-width:100%}
+.tabs button{border:none;background:transparent;font:inherit;font-weight:800;font-size:1rem;color:var(--muted);padding:13px 26px;border-radius:12px;cursor:pointer;min-height:52px}
+.tabs button[aria-selected="true"]{background:var(--navy2);color:#fff;box-shadow:0 8px 20px rgba(8,23,51,.25)}
+.panel{display:none;margin-top:36px}
+.panel.active{display:grid;grid-template-columns:1.15fr .85fr;gap:clamp(28px,5vw,64px);align-items:center}
+@media(max-width:900px){.panel.active{grid-template-columns:1fr}}
+.steps{list-style:none;margin:26px 0 0;padding:0;display:grid;gap:0}
+.steps li{display:grid;grid-template-columns:46px 1fr;gap:16px;padding:18px 0;border-top:1px solid var(--line)}
+.steps li:last-child{border-bottom:1px solid var(--line)}
+.step-n{width:42px;height:42px;border-radius:50%;background:var(--green-soft);color:var(--green);font-weight:900;display:grid;place-items:center;font-size:1.05rem}
+.steps h3{margin-bottom:4px}
+.steps p{color:var(--muted)}
+
+/* phone mock */
+.phone{width:min(350px,100%);margin-inline:auto;background:var(--navy);border-radius:42px;padding:12px;box-shadow:var(--shadow)}
+.phone-screen{background:#f7fafc;border-radius:32px;overflow:hidden}
+.phone-map{height:170px;background:linear-gradient(150deg,#dcebf5,#eef6f1);position:relative}
+.phone-map svg{position:absolute;inset:0;width:100%;height:100%}
+.phone-body{padding:20px;display:grid;gap:15px}
+.ride-card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px;display:grid;gap:12px}
+.driver-row{display:flex;align-items:center;gap:13px}
+.avatar{width:54px;height:54px;border-radius:50%;background:linear-gradient(140deg,var(--mint),var(--green));color:#fff;font-weight:900;display:grid;place-items:center;font-size:1.1rem;flex:none;position:relative}
+.avatar::after{content:"✓";position:absolute;right:-3px;bottom:-3px;width:20px;height:20px;border-radius:50%;background:var(--navy2);color:var(--mint);font-size:.68rem;display:grid;place-items:center;border:2px solid #fff}
+.driver-row strong{display:block;color:var(--navy)}
+.driver-row small{color:var(--muted);font-weight:600}
+.plate{margin-left:auto;text-align:right}
+.plate b{display:block;background:var(--navy2);color:#fff;border-radius:8px;padding:5px 10px;letter-spacing:.08em;font-size:.92rem}
+.plate small{color:var(--muted);font-size:.72rem;font-weight:700}
+.code-box{background:var(--green-soft);border:1.5px dashed var(--mint);border-radius:14px;padding:13px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.code-box small{display:block;color:var(--green);font-weight:800;font-size:.78rem;text-transform:uppercase;letter-spacing:.08em}
+.code-box strong{font-size:1.7rem;letter-spacing:.28em;color:var(--navy)}
+.price-row{display:flex;justify-content:space-between;align-items:center;font-weight:700;color:var(--navy)}
+.price-row strong{font-size:1.35rem}
+.price-row small{display:block;color:var(--muted);font-weight:600}
+.phone-note{text-align:center;color:#8fa6c4;font-size:.8rem;padding:12px 16px 4px}
+.earn-row{display:flex;justify-content:space-between;gap:10px}
+.earn-row div{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;flex:1;text-align:center}
+.earn-row strong{display:block;color:var(--green);font-size:1.15rem}
+.earn-row small{color:var(--muted);font-weight:700;font-size:.75rem}
+
+/* safety */
+.safety{background:var(--navy);color:#fff;position:relative;overflow:hidden}
+.safety::before{content:"";position:absolute;inset:0;background:radial-gradient(720px 420px at 88% -10%,rgba(0,205,149,.22),transparent 65%),radial-gradient(560px 380px at -10% 110%,rgba(0,127,91,.28),transparent 65%)}
+.safety .wrap{position:relative}
+.safety h2{color:#fff}
+.safety .lead{color:#c4d4ea}
+.shield-row{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+@media(max-width:900px){.shield-row{grid-template-columns:1fr}}
+.shield{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16);border-radius:var(--radius);padding:28px;display:grid;gap:12px;align-content:start}
+.shield .ic{width:54px;height:54px;border-radius:16px;background:rgba(0,205,149,.18);display:grid;place-items:center}
+.shield h3{color:#fff;font-size:1.22rem}
+.shield p{color:#c4d4ea}
+.shield ul{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:10px}
+.shield li{display:flex;gap:10px;color:#e6eef9;font-weight:560}
+.shield li svg{flex:none;margin-top:3px}
+.audience-split{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:20px}
+@media(max-width:900px){.audience-split{grid-template-columns:1fr}}
+.aud-card{border-radius:var(--radius);padding:30px;display:grid;gap:16px;align-content:start}
+.aud-card.pass{background:#fff;color:var(--ink)}
+.aud-card.driv{background:var(--mint);color:#04241a}
+.aud-card h3{font-size:1.35rem}
+.aud-card.driv h3{color:#04241a}
+.check-list{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.check-list li{display:flex;gap:11px;font-weight:580}
+.check-list svg{flex:none;margin-top:3px}
+
+/* categories */
+.cat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+@media(max-width:1020px){.cat-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:560px){.cat-grid{grid-template-columns:1fr}}
+.cat{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:26px;display:grid;gap:10px;align-content:start;box-shadow:0 6px 22px rgba(8,23,51,.05)}
+.cat .ic{width:52px;height:52px;border-radius:15px;background:var(--green-soft);display:grid;place-items:center}
+.cat p{color:var(--muted);font-size:.96rem}
+.cat .min{margin-top:auto;padding-top:12px;border-top:1px solid var(--line);font-weight:800;color:var(--navy)}
+.cat .min span{color:var(--green)}
+.price-notes{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:18px}
+@media(max-width:900px){.price-notes{grid-template-columns:1fr}}
+.note{background:var(--navy2);color:#d7e3f4;border-radius:var(--radius);padding:26px;display:grid;gap:8px;align-content:start}
+.note h3{color:#fff}
+.note strong{color:var(--mint)}
+
+/* driver earnings */
+.earn-sec{background:#fff}
+.earn-grid{display:grid;grid-template-columns:1fr 1fr;gap:clamp(28px,5vw,64px);align-items:start}
+@media(max-width:900px){.earn-grid{grid-template-columns:1fr}}
+.calc{background:var(--navy);color:#fff;border-radius:26px;padding:clamp(24px,4vw,38px);box-shadow:var(--shadow);display:grid;gap:24px}
+.calc h3{color:#fff;font-size:1.35rem}
+.field{display:grid;gap:10px}
+.field label{display:flex;justify-content:space-between;font-weight:700;color:#d7e3f4;gap:12px}
+.field label output{color:var(--mint);font-weight:900;white-space:nowrap}
+input[type=range]{width:100%;accent-color:var(--mint);height:36px;cursor:pointer}
+.calc-out{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.calc-out div{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.15);border-radius:16px;padding:16px}
+.calc-out small{display:block;color:#a9bedd;font-weight:700;font-size:.8rem;text-transform:uppercase;letter-spacing:.06em}
+.calc-out strong{font-size:clamp(1.25rem,3vw,1.7rem);font-weight:900}
+.calc-out .keep strong{color:var(--mint)}
+.calc p.fine{color:#93a9c9;font-size:.86rem}
+.driver-points{display:grid;gap:0;margin-top:8px}
+.driver-points article{display:grid;grid-template-columns:52px 1fr;gap:16px;padding:20px 0;border-top:1px solid var(--line)}
+.driver-points article:last-child{border-bottom:1px solid var(--line)}
+.driver-points .ic{width:50px;height:50px;border-radius:15px;background:var(--green-soft);display:grid;place-items:center}
+.driver-points p{color:var(--muted)}
+
+/* pilot / where */
+.where-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:clamp(28px,5vw,56px);align-items:center}
+@media(max-width:900px){.where-grid{grid-template-columns:1fr}}
+.where-photo{border-radius:26px;overflow:hidden;box-shadow:var(--shadow);position:relative}
+.where-photo img{width:100%;height:100%;min-height:340px;object-fit:cover}
+.where-photo figcaption{position:absolute;left:16px;bottom:16px;background:rgba(8,23,51,.88);color:#fff;font-weight:700;font-size:.88rem;padding:9px 15px;border-radius:999px}
+.city-cards{display:grid;gap:16px;margin-top:26px}
+.city{background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px 24px;display:flex;gap:18px;align-items:flex-start}
+.city .pin{width:48px;height:48px;flex:none;border-radius:14px;background:var(--navy2);display:grid;place-items:center}
+.city p{color:var(--muted)}
+.honest{margin-top:20px;background:var(--amber);border:1px solid #f0d9a0;color:var(--amber-ink);border-radius:18px;padding:20px 24px;display:flex;gap:14px;font-weight:580}
+.honest svg{flex:none;margin-top:2px}
+
+/* join */
+.join{background:var(--navy2);color:#fff}
+.join h2{color:#fff}.join .lead{color:#c4d4ea}
+.join-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media(max-width:900px){.join-grid{grid-template-columns:1fr}}
+.join-card{background:#fff;color:var(--ink);border-radius:24px;padding:clamp(26px,4vw,38px);display:grid;gap:18px;align-content:start}
+.join-card .tag{display:inline-flex;width:fit-content;font-weight:800;font-size:.82rem;letter-spacing:.1em;text-transform:uppercase;padding:7px 13px;border-radius:999px}
+.tag-pass{background:var(--green-soft);color:var(--green)}
+.tag-driv{background:#ffe9e3;color:#b23a1d}
+.join-card ol{margin:0;padding-left:22px;display:grid;gap:11px;color:var(--muted);font-weight:560}
+.join-card ol b{color:var(--navy)}
+.docs{background:var(--bg);border:1px dashed #b9cbe4;border-radius:16px;padding:18px 20px}
+.docs h4{margin:0 0 10px;color:var(--navy);font-size:.95rem}
+.docs ul{margin:0;padding:0;list-style:none;display:grid;gap:8px;color:var(--muted);font-weight:560}
+.docs li{display:flex;gap:9px}.docs svg{flex:none;margin-top:3px}
+.copy-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.copy-msg{font-weight:700;color:var(--green);min-height:1.4em}
+
+/* faq */
+.faq-list{display:grid;gap:13px;max-width:860px}
+details{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+summary{cursor:pointer;font-weight:800;color:var(--navy);padding:20px 24px;min-height:56px;display:flex;align-items:center;justify-content:space-between;gap:16px;list-style:none;font-size:1.03rem}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";font-size:1.5rem;font-weight:700;color:var(--green);flex:none;line-height:1}
+details[open] summary::after{content:"–"}
+details .ans{padding:0 24px 22px;color:var(--muted);max-width:46rem}
+
+/* final + footer */
+.final{background:linear-gradient(135deg,var(--navy) 0%,var(--navy3) 70%,#0d4a3a 130%);color:#fff;text-align:center}
+.final .wrap{display:grid;gap:20px;justify-items:center}
+.final h2{color:#fff;max-width:22ch}
+.final p{color:#c4d4ea;max-width:38rem;font-size:1.1rem}
+.final .hero-ctas{justify-content:center}
+footer{background:var(--navy);color:#93a9c9;padding:44px 0 calc(44px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+.foot{display:flex;flex-wrap:wrap;gap:20px 44px;align-items:flex-start;justify-content:space-between}
+.foot .logo{color:#fff}
+.foot p{max-width:34rem;font-size:.92rem}
+.foot nav{display:flex;flex-wrap:wrap;gap:6px}
+.foot nav a{color:#c4d4ea;text-decoration:none;font-weight:600;padding:10px 12px;min-height:44px;display:inline-flex;align-items:center;border-radius:9px}
+.foot nav a:hover{background:rgba(255,255,255,.08);color:#fff}
+.legal{margin-top:28px;padding-top:22px;border-top:1px solid rgba(255,255,255,.12);font-size:.85rem;display:grid;gap:8px}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap nav-in">
+    <a class="logo" href="#top" aria-label="Velo Driver — início">VELO<b>.</b><span>DRIVER</span></a>
+    <nav class="nav-links" aria-label="Seções do site">
+      <a href="#como-funciona">Como funciona</a>
+      <a href="#seguranca">Segurança</a>
+      <a href="#precos">Preços</a>
+      <a href="#motorista">Para o motorista</a>
+      <a href="#duvidas">Dúvidas</a>
+    </nav>
+    <div class="nav-actions">
+      <a class="nav-panel" href="https://velo-admin-omega.vercel.app/#geral" target="_blank" rel="noopener noreferrer" aria-label="Entrar no painel de controle (abre em nova aba)"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#00cd95" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="1.8"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.8"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.8"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.8"/></svg>Entrar no painel</a>
+      <a class="nav-cta" href="#participar">Entrar no piloto</a>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+
+<!-- HERO -->
+<div class="hero">
+  <img class="hero-bg" src="imagem-1.webp" alt="Ilustração de motorista e passageira se cumprimentando ao lado de um carro, com um motociclista de entrega, rotas luminosas e a orla de uma cidade do Rio Grande do Norte ao fundo">
+  <div class="hero-shade" aria-hidden="true"></div>
+  <div class="wrap hero-in">
+    <div class="hero-copy">
+      <span class="pilot-pill"><i aria-hidden="true"></i> Piloto no Rio Grande do Norte — Mossoró e Natal</span>
+      <h1>Você sabe quem vem. Você sabe quanto paga. <em>Você sabe quanto fica.</em></h1>
+      <p class="hero-sub">A Velo Driver nasceu no RN para tirar o medo dos dois lados da corrida: passageiro que confirma quem está chegando, motorista que vê a rota e o ganho antes de aceitar — e recebe direto, sem intermediário segurando o dinheiro.</p>
+      <div class="hero-ctas">
+        <a class="btn btn-mint" href="#como-funciona" data-goto-tab="passageiro">Sou passageiro</a>
+        <a class="btn btn-ghost" href="#motorista" data-goto-tab="motorista">Sou motorista</a>
+      </div>
+      <ul class="trust-chips">
+        <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#00cd95" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg> Código de embarque</li>
+        <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#00cd95" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-6 8-6s6.5 2 8 6"/></svg> Foto aprovada + selfie do dia</li>
+        <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#00cd95" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg> Preço claro antes de pedir</li>
+        <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#00cd95" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h6l-1 8 9-12h-6z"/></svg> Pix direto para o motorista</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- NUMBERS -->
+<div class="numbers" aria-label="Regras da Velo em números">
+  <div class="wrap numbers-grid">
+    <div class="num"><strong>15%</strong><span>de comissão. Só isso, sem taxa escondida.</span></div>
+    <div class="num"><strong>85%</strong><span>de cada corrida fica com o motorista.</span></div>
+    <div class="num"><strong>R$ 8</strong><span>corrida mínima de carro. Moto a partir de R$ 7.</span></div>
+    <div class="num"><strong>R$ 0</strong><span>antes de trabalhar: motorista nunca paga para entrar.</span></div>
+    <div class="num"><strong>1 app</strong><span>dois perfis: passageiro e motorista no mesmo aplicativo.</span></div>
+  </div>
+</div>
+
+<!-- COMO FUNCIONA -->
+<section id="como-funciona">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="eyebrow">Como funciona</span>
+      <h2>Um app só, dois lados protegidos</h2>
+      <p class="lead">Escolha o seu lado e veja o caminho completo da corrida — do pedido ao pagamento, sem surpresa no meio.</p>
+      <div class="tabs" role="tablist" aria-label="Escolha o seu perfil">
+        <button role="tab" id="tab-passageiro" aria-selected="true" aria-controls="panel-passageiro">Para o passageiro</button>
+        <button role="tab" id="tab-motorista" aria-selected="false" aria-controls="panel-motorista" tabindex="-1">Para o motorista</button>
+      </div>
+    </div>
+
+    <div class="panel active" id="panel-passageiro" role="tabpanel" aria-labelledby="tab-passageiro">
+      <div>
+        <h3 style="font-size:1.5rem">Peça sabendo exatamente o que vai acontecer</h3>
+        <ol class="steps">
+          <li><span class="step-n">1</span><div><h3>Veja o preço antes de pedir</h3><p>Você informa origem e destino, escolhe a categoria e confirma o valor na tela. Sem preço surpresa no fim da corrida.</p></div></li>
+          <li><span class="step-n">2</span><div><h3>Confira quem vem buscar você</h3><p>Foto aprovada do motorista, nome, veículo e placa aparecem no app antes de ele chegar. Se não bater, não embarque.</p></div></li>
+          <li><span class="step-n">3</span><div><h3>Confirme com o código de embarque</h3><p>Ao entrar, você informa o código de 4 dígitos da sua corrida. Só o motorista certo consegue iniciar a viagem.</p></div></li>
+          <li><span class="step-n">4</span><div><h3>Pague direto e avalie</h3><p>Pix direto na chave do motorista, dinheiro ou cartão na maquininha dele. No fim, você avalia a corrida e ajuda a manter a rede segura.</p></div></li>
+        </ol>
+      </div>
+      <div class="phone" aria-label="Exemplo ilustrativo da tela de corrida do passageiro">
+        <div class="phone-screen">
+          <div class="phone-map" aria-hidden="true">
+            <svg viewBox="0 0 350 170" preserveAspectRatio="none">
+              <path d="M-10 140 C70 90, 120 150, 190 95 S 300 40, 365 55" fill="none" stroke="#fff" stroke-width="14" stroke-linecap="round"/>
+              <path d="M40 175 C90 110, 150 120, 210 70 S 300 30, 330 -5" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round"/>
+              <path d="M45 140 C120 105, 175 118, 235 78 S 305 52, 322 42" fill="none" stroke="#00cd95" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 12"/>
+              <circle cx="45" cy="140" r="9" fill="#0a1f44"/><circle cx="45" cy="140" r="4" fill="#fff"/>
+              <circle cx="322" cy="42" r="10" fill="#00cd95"/><circle cx="322" cy="42" r="4.5" fill="#fff"/>
+            </svg>
+          </div>
+          <div class="phone-body">
+            <div class="ride-card">
+              <div class="driver-row">
+                <span class="avatar" aria-hidden="true">JM</span>
+                <div><strong>João M. — foto aprovada</strong><small>★ 4,9 · Sedan prata</small></div>
+                <div class="plate"><b>ABC1D23</b><small>placa de exemplo</small></div>
+              </div>
+              <div class="code-box">
+                <div><small>Seu código de embarque</small><strong>4 8 2 7</strong></div>
+                <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#007f5b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg>
+              </div>
+              <div class="price-row">
+                <div><small>Preço confirmado antes de pedir</small>Pix direto ao motorista</div>
+                <strong>R$ 18,50</strong>
+              </div>
+            </div>
+            <p class="phone-note">Tela ilustrativa — valores e placa são exemplos.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" id="panel-motorista" role="tabpanel" aria-labelledby="tab-motorista" hidden>
+      <div>
+        <h3 style="font-size:1.5rem">Aceite só o que vale a pena — vendo tudo antes</h3>
+        <ol class="steps">
+          <li><span class="step-n">1</span><div><h3>Veja a rota no mapa antes de aceitar</h3><p>A chamada mostra o trajeto, a distância e quanto rende por km e por hora. Você decide com informação, não no escuro.</p></div></li>
+          <li><span class="step-n">2</span><div><h3>Confirme o passageiro pelo código</h3><p>O embarque só começa com o código de 4 dígitos da corrida. Passageiro errado não entra no seu carro.</p></div></li>
+          <li><span class="step-n">3</span><div><h3>Navegue do seu jeito</h3><p>Abra a rota no Waze ou no Google Maps, os navegadores que você já conhece e confia.</p></div></li>
+          <li><span class="step-n">4</span><div><h3>Receba direto, na hora</h3><p>Pix direto na sua chave, dinheiro ou cartão na sua maquininha. A Velo não segura o valor da corrida — o acerto da comissão é semanal, com fechamento na segunda.</p></div></li>
+        </ol>
+      </div>
+      <div class="phone" aria-label="Exemplo ilustrativo da tela de chamada do motorista">
+        <div class="phone-screen">
+          <div class="phone-map" aria-hidden="true">
+            <svg viewBox="0 0 350 170" preserveAspectRatio="none">
+              <path d="M-10 60 C80 110, 150 40, 230 90 S 320 140, 365 120" fill="none" stroke="#fff" stroke-width="14" stroke-linecap="round"/>
+              <path d="M30 -5 C70 60, 140 80, 210 60 S 310 20, 340 60" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round"/>
+              <path d="M52 128 C120 92, 180 100, 240 66 S 300 44, 318 40" fill="none" stroke="#00cd95" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 12"/>
+              <circle cx="52" cy="128" r="9" fill="#0a1f44"/><circle cx="52" cy="128" r="4" fill="#fff"/>
+              <circle cx="318" cy="40" r="10" fill="#00cd95"/><circle cx="318" cy="40" r="4.5" fill="#fff"/>
+            </svg>
+          </div>
+          <div class="phone-body">
+            <div class="ride-card">
+              <div class="price-row">
+                <div><small>Nova chamada · Carro</small>6,2 km · cerca de 14 min</div>
+                <strong>R$ 21,00</strong>
+              </div>
+              <div class="earn-row">
+                <div><strong>R$ 3,39</strong><small>por km</small></div>
+                <div><strong>R$ 90</strong><small>por hora*</small></div>
+                <div><strong>85%</strong><small>fica com você</small></div>
+              </div>
+              <div class="code-box">
+                <div><small>Você recebe direto</small><strong style="font-size:1.25rem;letter-spacing:0">R$ 17,85 via Pix</strong></div>
+                <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#007f5b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h6l-1 8 9-12h-6z"/></svg>
+              </div>
+            </div>
+            <p class="phone-note">Tela ilustrativa. *R$/h estimado pelo tempo da rota.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SEGURANÇA -->
+<section class="safety" id="seguranca">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="eyebrow" style="color:var(--mint)">Segurança</span>
+      <h2>Confiança não é promessa. É verificação.</h2>
+      <p class="lead">Cada corrida da Velo passa por camadas de conferência antes, durante e depois — para o passageiro saber em quem está entrando e para o motorista saber quem está levando.</p>
+    </div>
+
+    <div class="shield-row">
+      <article class="shield">
+        <span class="ic"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#00cd95" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2.4"/><path d="M5.5 17c.8-2 2.2-3 3.5-3s2.7 1 3.5 3M15 9h4M15 13h4"/></svg></span>
+        <h3>Antes: identidade conferida</h3>
+        <p>Ninguém entra na rede sem passar pela análise da equipe Velo.</p>
+        <ul>
+          <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#00cd95" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg> Documentos do motorista verificados</li>
+          <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#00cd95" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg> Foto de perfil aprovada pela equipe</li>
+          <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#00cd95" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg> Selfie do dia para confirmar quem está ao volante</li>
+          <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#00cd95" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg> Checklist da moto antes de rodar</li>
+        </ul>
+      </article>
+
+      <article class="shield">
+        <span class="ic"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#00cd95" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></span>
+        <h3>Durante: embarque confirmado</h3>
+        <p>O encontro entre passageiro e motorista tem uma trava simples e eficaz.</p>
+        <ul>
+          <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#00cd95" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg> Código de embarque de 4 dígitos por corrida</li>
+          <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#00cd95" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg> Nome, foto, veículo e placa visíveis no app</li>
+          <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#00cd95" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg> Rota no mapa para os dois lados</li>
+          <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#00cd95" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg> Áreas bloqueadas e zonas de risco mapeadas</li>
+        </ul>
+      </article>
+
+      <article class="shield">
+        <span class="ic"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#00cd95" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg></span>
+        <h3>Depois: registro e avaliação</h3>
+        <p>Toda corrida deixa rastro — e quem não respeita as regras sai da rede.</p>
+        <ul>
+          <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#00cd95" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg> Código único da corrida para suporte</li>
+          <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#00cd95" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg> Avaliação dos dois lados ao final</li>
+          <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#00cd95" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg> Histórico de corridas e pagamentos no app</li>
+          <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#00cd95" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg> Painel de gestão acompanhando a operação</li>
+        </ul>
+      </article>
+    </div>
+
+    <div class="audience-split">
+      <article class="aud-card pass">
+        <h3>Para você, passageiro</h3>
+        <ul class="check-list">
+          <li><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#007f5b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg> Só embarque se foto, nome e placa baterem com o app — e confirme pelo código.</li>
+          <li><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#007f5b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg> Preço fechado na tela antes de confirmar o pedido.</li>
+          <li><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#007f5b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg> Pagamento direto ao motorista: Pix, dinheiro ou cartão na maquininha dele.</li>
+        </ul>
+      </article>
+      <article class="aud-card driv">
+        <h3>Para você, motorista</h3>
+        <ul class="check-list">
+          <li><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#04241a" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg> Rota, distância e ganho por km/hora visíveis antes de aceitar a chamada.</li>
+          <li><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#04241a" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg> Áreas bloqueadas e zonas de risco sinalizadas para você não entrar no escuro.</li>
+          <li><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#04241a" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg> Dinheiro da corrida direto na sua conta — a Velo nunca segura o seu Pix.</li>
+        </ul>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- PREÇOS -->
+<section id="precos">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="eyebrow">Preços e categorias</span>
+      <h2>Preço claro, categoria para cada necessidade</h2>
+      <p class="lead">O valor aparece antes de você confirmar. As categorias abaixo fazem parte do piloto; a disponibilidade de cada uma depende da cidade, da zona e dos motoristas online no momento.</p>
+    </div>
+
+    <div class="cat-grid">
+      <article class="cat">
+        <span class="ic"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#007f5b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16l1.6-6A2 2 0 0 1 7.5 8.5h9a2 2 0 0 1 1.9 1.5L20 16"/><path d="M3 16h18v3h-2.5M3 19h2.5"/><circle cx="7.5" cy="18" r="1.8"/><circle cx="16.5" cy="18" r="1.8"/></svg></span>
+        <h3>Velo Carro</h3>
+        <p>A corrida do dia a dia: trabalho, mercado, compromisso. Conforto e preço justo.</p>
+        <p class="min">Mínima de <span>R$ 8,00</span></p>
+      </article>
+      <article class="cat">
+        <span class="ic"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#007f5b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="17" r="3"/><circle cx="18.5" cy="17" r="3"/><path d="M5.5 17L9 9h4l2.5 5M13 9l2-3h3M8.5 17h7"/></svg></span>
+        <h3>Velo Moto</h3>
+        <p>Agilidade no trânsito para trajetos curtos, com checklist da moto e capacete.</p>
+        <p class="min">Mínima de <span>R$ 7,00</span></p>
+      </article>
+      <article class="cat">
+        <span class="ic"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#007f5b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.8-4.4 4.2 1 6.1L12 16.8 6.6 19.7l1-6.1L3.2 9.4l6.1-.8z"/></svg></span>
+        <h3>Premium e Conforto</h3>
+        <p>Carros mais novos e espaçosos para quem quer chegar bem — inclusive com a família.</p>
+        <p class="min">Preço <span>na tela</span> antes de pedir</p>
+      </article>
+      <article class="cat">
+        <span class="ic"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#007f5b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17V8h11v9M14 11h4l3 3v3h-7"/><circle cx="7" cy="18" r="1.8"/><circle cx="17" cy="18" r="1.8"/><path d="M3 18h2.2M8.8 18h6.4"/></svg></span>
+        <h3>XL, Pet e Entregas</h3>
+        <p>Mais espaço para o grupo, corrida aceitando seu pet e entregas de moto ou carro.</p>
+        <p class="min">Preço <span>na tela</span> antes de pedir</p>
+      </article>
+    </div>
+
+    <div class="price-notes">
+      <article class="note">
+        <h3>Paradas sem discussão</h3>
+        <p>Precisa parar no caminho? São até <strong>2 paradas</strong>, a <strong>R$ 2,00</strong> cada — combinadas no app, não no grito.</p>
+      </article>
+      <article class="note">
+        <h3>Velo Coin vale dinheiro</h3>
+        <p><strong>1 Velo Coin = R$ 0,01</strong>. Acumule e use para abater até <strong>50% do valor</strong> da corrida.</p>
+      </article>
+      <article class="note">
+        <h3>Pagamento direto</h3>
+        <p><strong>Pix na chave do motorista</strong>, dinheiro ou cartão na maquininha dele. A Velo não recebe o valor da sua corrida.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- MOTORISTA -->
+<section class="earn-sec" id="motorista">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="eyebrow">Para o motorista</span>
+      <h2>85% é seu. E cai direto na sua conta.</h2>
+      <p class="lead">A comissão da Velo é de 15% — uma só, publicada, sem letra miúda. Você recebe o valor da corrida direto do passageiro e acerta a comissão uma vez por semana, com fechamento na segunda. E o principal: <strong>você nunca paga nada antes de trabalhar</strong>.</p>
+    </div>
+
+    <div class="earn-grid">
+      <div class="calc" aria-label="Simulador de ganhos do motorista">
+        <h3>Simule o seu ganho</h3>
+        <div class="field">
+          <label for="rides">Corridas por dia <output id="rides-out" for="rides">12 corridas</output></label>
+          <input type="range" id="rides" min="2" max="30" step="1" value="12">
+        </div>
+        <div class="field">
+          <label for="fare">Valor médio por corrida <output id="fare-out" for="fare">R$ 18,00</output></label>
+          <input type="range" id="fare" min="8" max="60" step="1" value="18">
+        </div>
+        <div class="field">
+          <label for="days">Dias por semana <output id="days-out" for="days">5 dias</output></label>
+          <input type="range" id="days" min="1" max="7" step="1" value="5">
+        </div>
+        <div class="calc-out">
+          <div><small>Bruto na semana</small><strong id="gross">R$ 1.080,00</strong></div>
+          <div class="keep"><small>Seu (85%) na semana</small><strong id="keep">R$ 918,00</strong></div>
+          <div><small>Comissão Velo (15%)</small><strong id="fee">R$ 162,00</strong></div>
+          <div class="keep"><small>Seu (85%) no mês*</small><strong id="month">R$ 3.978,00</strong></div>
+        </div>
+        <p class="fine">Simulação ilustrativa com os valores que você escolher — não é promessa de ganho. *Mês estimado como semana × 4,33. Não desconta combustível, manutenção e outros custos do veículo.</p>
+      </div>
+
+      <div class="driver-points">
+        <article>
+          <span class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#007f5b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h6l-1 8 9-12h-6z"/></svg></span>
+          <div><h3>Pix direto, sem espera</h3><p>O passageiro paga na sua chave Pix, em dinheiro ou no cartão da sua maquininha. Nada de esperar repasse de plataforma para ver o dinheiro.</p></div>
+        </article>
+        <article>
+          <span class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#007f5b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg></span>
+          <div><h3>Acerto semanal transparente</h3><p>A comissão de 15% é fechada toda segunda, com o extrato das corridas no app. Você sabe exatamente o que deve e por quê.</p></div>
+        </article>
+        <article>
+          <span class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#007f5b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 20l-6-3V4l6 3 6-3 6 3v13l-6-3-6 3z"/><path d="M9 7v13M15 4v13"/></svg></span>
+          <div><h3>Rota e ganho antes de aceitar</h3><p>Mapa da corrida, R$ por km e R$ por hora na tela da chamada — e navegação no Waze ou Google Maps.</p></div>
+        </article>
+        <article>
+          <span class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#007f5b" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c1.2-3.4 3.6-5 6-5s4.8 1.6 6 5"/><path d="M16 5.5a3.5 3.5 0 0 1 0 5.8M18.5 15.4c1.4.8 2.4 2.3 3 4.6"/></svg></span>
+          <div><h3>PF ou MEI, do seu jeito</h3><p>Você pode rodar como pessoa física ou MEI. O app ainda traz planejamento de ganhos e lembretes de manutenção do veículo.</p></div>
+        </article>
+        <article>
+          <span class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#007f5b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></span>
+          <div><h3>Proteção também para você</h3><p>Código de embarque, áreas bloqueadas, zonas de risco e selfie diária: as mesmas camadas que protegem o passageiro protegem o seu trabalho.</p></div>
+        </article>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ONDE -->
+<section id="onde">
+  <div class="wrap where-grid">
+    <figure class="where-photo" style="margin:0">
+      <img src="imagem-2.jpg" alt="Vista aérea de Natal, Rio Grande do Norte, com prédios, ruas e o mar ao fundo" loading="lazy">
+      <figcaption>Natal (RN) — uma das cidades do piloto</figcaption>
+    </figure>
+    <div>
+      <div class="sec-head" style="margin-bottom:0">
+        <span class="eyebrow">Onde a Velo roda</span>
+        <h2>Começando pelo RN, com pé no chão</h2>
+        <p class="lead">A Velo está em piloto em Mossoró e Natal, com meta inicial de 50 carros e 50 motos. Crescemos por etapas, zona a zona — porque cobertura de verdade se constrói com motorista online, não com promessa em anúncio.</p>
+      </div>
+      <div class="city-cards">
+        <article class="city">
+          <span class="pin"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#00cd95" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.8"/></svg></span>
+          <div><h3>Mossoró</h3><p>Cidade de origem do piloto, onde as primeiras zonas e categorias estão sendo validadas com motoristas e passageiros reais.</p></div>
+        </article>
+        <article class="city">
+          <span class="pin"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#00cd95" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.8"/></svg></span>
+          <div><h3>Natal</h3><p>Expansão por etapas a partir das zonas com motoristas aprovados e online. A disponibilidade aparece no app em tempo real.</p></div>
+        </article>
+      </div>
+      <div class="honest">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#7a5200" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+        <p><strong>Transparência de piloto:</strong> nem toda categoria está disponível em toda cidade ou horário — isso depende dos motoristas online na sua zona e das regras locais de cada município. O app mostra o que está disponível antes de você pedir. Pagamento dentro do app ainda está em construção; hoje o pagamento é direto ao motorista.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PARTICIPAR -->
+<section class="join" id="participar">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="eyebrow" style="color:var(--mint)">Entrar no piloto</span>
+      <h2>Como participar</h2>
+      <p class="lead">O piloto é fechado e por etapas: primeiro motoristas aprovados em cada zona, depois a abertura para passageiros daquela região. Veja o caminho dos dois lados.</p>
+    </div>
+    <div class="join-grid">
+      <article class="join-card">
+        <span class="tag tag-pass">Passageiro</span>
+        <h3 style="font-size:1.4rem">Quero usar a Velo</h3>
+        <ol>
+          <li><b>Crie sua conta</b> no app com o perfil de passageiro.</li>
+          <li><b>Confira a disponibilidade</b> na sua zona: categorias e motoristas online aparecem na tela inicial.</li>
+          <li><b>Peça e confirme o preço</b> antes de chamar — e, ao embarcar, confira foto, placa e informe seu código.</li>
+          <li><b>Pague direto ao motorista</b> via Pix, dinheiro ou cartão na maquininha dele, e avalie a corrida.</li>
+        </ol>
+        <p style="color:var(--muted)">Ainda não há motorista na sua zona? É o piloto crescendo por etapas — novas regiões abrem conforme os motoristas são aprovados.</p>
+      </article>
+
+      <article class="join-card">
+        <span class="tag tag-driv">Motorista</span>
+        <h3 style="font-size:1.4rem">Quero dirigir na Velo</h3>
+        <ol>
+          <li><b>Cadastre-se</b> no app com o perfil de motorista — como pessoa física ou MEI.</li>
+          <li><b>Envie seus documentos</b> e sua foto de perfil para análise e aprovação da equipe.</li>
+          <li><b>Cadastre sua chave Pix</b> (e sua maquininha, se tiver) para receber direto dos passageiros.</li>
+          <li><b>Faça a selfie do dia</b>, fique online e comece a receber chamadas com rota e ganho na tela.</li>
+        </ol>
+        <div class="docs">
+          <h4>Deixe separado para o cadastro</h4>
+          <ul id="docs-list">
+            <li><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#007f5b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg> Documento de identidade e CNH</li>
+            <li><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#007f5b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg> Documento do veículo (carro ou moto)</li>
+            <li><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#007f5b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg> Foto de perfil nítida, só você</li>
+            <li><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#007f5b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg> Chave Pix no seu nome</li>
+          </ul>
+        </div>
+        <div class="copy-row">
+          <button class="btn btn-navy" id="copy-docs" type="button">Copiar lista de documentos</button>
+          <span class="copy-msg" id="copy-msg" role="status" aria-live="polite"></span>
+        </div>
+        <p style="color:var(--muted)"><strong style="color:var(--navy)">Lembrete importante:</strong> a Velo nunca cobra nada antes de você trabalhar. Se alguém pedir pagamento para “liberar seu cadastro”, não é a Velo.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section id="duvidas">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="eyebrow">Dúvidas frequentes</span>
+      <h2>Perguntas diretas, respostas diretas</h2>
+    </div>
+    <div class="faq-list">
+      <details>
+        <summary>Como sei que o motorista é quem diz ser?</summary>
+        <p class="ans">Antes de rodar, o motorista passa por verificação de documentos, tem a foto de perfil aprovada pela equipe e confirma a identidade com a selfie do dia. No seu app aparecem nome, foto, veículo e placa — e a corrida só começa quando você informa o código de embarque de 4 dígitos. Se algo não bater, não embarque e cancele pelo app.</p>
+      </details>
+      <details>
+        <summary>Como o motorista sabe que o passageiro é o certo?</summary>
+        <p class="ans">Pelo mesmo código de embarque: só o passageiro daquela corrida conhece os 4 dígitos. Além disso, o motorista vê a rota completa antes de aceitar e conta com áreas bloqueadas e zonas de risco sinalizadas no app.</p>
+      </details>
+      <details>
+        <summary>Quanto a Velo cobra do motorista?</summary>
+        <p class="ans">15% de comissão sobre a corrida — o motorista fica com 85%. Não há taxa de entrada e ele nunca paga nada antes de trabalhar. O acerto da comissão é semanal, com fechamento na segunda e extrato no app.</p>
+      </details>
+      <details>
+        <summary>Como eu pago a corrida?</summary>
+        <p class="ans">Direto ao motorista: Pix na chave dele, dinheiro ou cartão na maquininha dele. A Velo não recebe o valor da corrida. O pagamento dentro do app ainda está em construção e será anunciado quando estiver pronto — até lá, desconfie de qualquer cobrança “em nome da Velo” fora dessas formas.</p>
+      </details>
+      <details>
+        <summary>O preço pode mudar depois que eu peço?</summary>
+        <p class="ans">O valor é confirmado na tela antes de você chamar. Paradas extras combinadas no app custam R$ 2,00 cada (até 2 paradas). A corrida mínima é de R$ 8,00 no carro e R$ 7,00 na moto.</p>
+      </details>
+      <details>
+        <summary>A Velo já funciona na minha cidade?</summary>
+        <p class="ans">O piloto roda em Mossoró e Natal (RN), por zonas e etapas, com meta inicial de 50 carros e 50 motos. A disponibilidade real depende dos motoristas aprovados e online perto de você — o app mostra as categorias disponíveis na sua região antes do pedido. Nem toda categoria existe em toda cidade, pois seguimos as regras locais de cada município.</p>
+      </details>
+      <details>
+        <summary>O que é o Velo Coin?</summary>
+        <p class="ans">É o crédito de fidelidade da Velo: 1 Velo Coin vale R$ 0,01 e pode abater até 50% do valor de uma corrida. Seu saldo aparece no app.</p>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- FINAL -->
+<section class="final">
+  <div class="wrap">
+    <span class="eyebrow" style="color:var(--mint)">Velo Driver</span>
+    <h2>Mobilidade daqui, com regra clara para os dois lados.</h2>
+    <p>Passageiro que sabe quem vem e quanto paga. Motorista que sabe quanto ganha e recebe direto. É assim que a Velo está construindo confiança no Rio Grande do Norte — corrida a corrida.</p>
+    <div class="hero-ctas">
+      <a class="btn btn-mint" href="#participar">Quero participar do piloto</a>
+      <a class="btn btn-ghost" href="#seguranca">Ver como funciona a segurança</a>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="foot">
+      <div>
+        <a class="logo" href="#top">VELO<b>.</b><span>DRIVER</span></a>
+        <p>App de mobilidade em piloto em Mossoró e Natal, Rio Grande do Norte. Um aplicativo, dois perfis: passageiro e motorista.</p>
+      </div>
+      <nav aria-label="Links do rodapé">
+        <a href="#como-funciona">Como funciona</a>
+        <a href="#seguranca">Segurança</a>
+        <a href="#precos">Preços</a>
+        <a href="#motorista">Motorista</a>
+        <a href="#participar">Piloto</a>
+        <a href="#duvidas">Dúvidas</a>
+      </nav>
+    </div>
+    <div class="legal">
+      <p>Regras do piloto: comissão de 15% (motorista fica com 85%) · corrida mínima de R$ 8,00 (carro) e R$ 7,00 (moto) · paradas a R$ 2,00 (até 2) · pagamento direto ao motorista via Pix, dinheiro ou cartão na maquininha dele · acerto semanal com fechamento na segunda · motorista nunca paga antes de trabalhar.</p>
+      <p>Categorias e cobertura variam por cidade, zona e disponibilidade de motoristas online, respeitando as regras locais de cada município. Telas e valores exibidos nesta página são ilustrativos.</p>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+  /* Tabs passageiro / motorista */
+  var tabs=[document.getElementById("tab-passageiro"),document.getElementById("tab-motorista")];
+  var panels={passageiro:document.getElementById("panel-passageiro"),motorista:document.getElementById("panel-motorista")};
+  function selectTab(name,focus){
+    tabs.forEach(function(t){
+      var on=t.id==="tab-"+name;
+      t.setAttribute("aria-selected",on?"true":"false");
+      t.tabIndex=on?0:-1;
+      if(on&&focus)t.focus();
+    });
+    Object.keys(panels).forEach(function(k){
+      var on=k===name;
+      panels[k].classList.toggle("active",on);
+      if(on){panels[k].removeAttribute("hidden");}else{panels[k].setAttribute("hidden","");}
+    });
+  }
+  tabs.forEach(function(t){
+    t.addEventListener("click",function(){selectTab(t.id.replace("tab-",""),false);});
+    t.addEventListener("keydown",function(e){
+      if(e.key==="ArrowRight"||e.key==="ArrowLeft"){
+        e.preventDefault();
+        selectTab(t.id==="tab-passageiro"?"motorista":"passageiro",true);
+      }
+    });
+  });
+  document.querySelectorAll("[data-goto-tab]").forEach(function(a){
+    a.addEventListener("click",function(){selectTab(a.getAttribute("data-goto-tab"),false);});
+  });
+
+  /* Simulador de ganhos */
+  var rides=document.getElementById("rides"),fare=document.getElementById("fare"),days=document.getElementById("days");
+  var fmt=new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"});
+  function calc(){
+    var r=+rides.value,f=+fare.value,d=+days.value;
+    document.getElementById("rides-out").textContent=r+(r===1?" corrida":" corridas");
+    document.getElementById("fare-out").textContent=fmt.format(f);
+    document.getElementById("days-out").textContent=d+(d===1?" dia":" dias");
+    var gross=r*f*d,keep=gross*0.85,fee=gross*0.15;
+    document.getElementById("gross").textContent=fmt.format(gross);
+    document.getElementById("keep").textContent=fmt.format(keep);
+    document.getElementById("fee").textContent=fmt.format(fee);
+    document.getElementById("month").textContent=fmt.format(keep*4.33);
+  }
+  [rides,fare,days].forEach(function(el){el.addEventListener("input",calc);});
+  calc();
+
+  /* Copiar lista de documentos */
+  var btn=document.getElementById("copy-docs"),msg=document.getElementById("copy-msg");
+  btn.addEventListener("click",function(){
+    var items=Array.prototype.map.call(document.querySelectorAll("#docs-list li"),function(li){return "• "+li.textContent.trim();});
+    var text="Velo Driver — documentos para o cadastro de motorista:\n"+items.join("\n")+"\n\nLembrete: a Velo nunca cobra nada antes de você trabalhar.";
+    function done(ok){msg.textContent=ok?"Lista copiada. Boa sorte no cadastro!":"Não foi possível copiar — anote os itens acima.";}
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(function(){done(true);},function(){fallback();});
+    }else{fallback();}
+    function fallback(){
+      var ta=document.createElement("textarea");
+      ta.value=text;ta.style.position="fixed";ta.style.opacity="0";
+      document.body.appendChild(ta);ta.select();
+      var ok=false;
+      try{ok=document.execCommand("copy");}catch(e){ok=false;}
+      document.body.removeChild(ta);done(ok);
+    }
+  });
+})();
+</script>
+</body>
+</html>
