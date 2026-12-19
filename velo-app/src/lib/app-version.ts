@@ -75,10 +75,12 @@
  *   depois, com limite de 8 s); permissão de localização com limite;
  *   registro de falha: se um erro fechar o app, a mensagem aparece na
  *   próxima abertura.
+ *   Pacote 61: motivo da dinâmica visível antes de pedir e na oferta
+ *   do motorista (Velo 59); lint de carros derivados no render.
  */
 import Constants from 'expo-constants';
 
-export const PACOTE = 60;
+export const PACOTE = 61;
 export const VERSAO = Constants.expoConfig?.version ?? '1.0.0';
 
 type UpdatesModule = typeof import('expo-updates');

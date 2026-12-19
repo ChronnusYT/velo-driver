@@ -79,6 +79,21 @@ import type { CategoryFare, FareEstimate, NearbyCar, PaymentMethod, Place } from
  */
 /** Categorias que podem ser pedidas mesmo sem motorista por perto no momento. */
 const BASE_CATEGORIES = ["carro", "moto"];
+const EMPTY_CARS: NearbyCar[] = [];
+
+/** Velo 59: "chuva +30%" -> "Está chovendo"; motivos em linguagem humana. */
+export function dynamicReasonText(reasons?: string[] | null): string {
+  const labels = (reasons ?? []).map((r) => {
+    const s = String(r).toLowerCase();
+    if (s.includes("chuva")) return "Está chovendo";
+    if (s.includes("pico")) return "Horário de pico";
+    if (s.includes("feriado") || s.includes("festa")) return "Feriado/festa";
+    if (s.includes("evento")) return "Evento na cidade";
+    if (s.includes("poucos motoristas")) return "Alta procura";
+    return String(r).replace(/\s*\+\d+%$/, "");
+  });
+  return labels.length ? [...new Set(labels)].join(" · ") : "Alta procura agora";
+}
 
 /** Ícone de cada categoria (Velo 37: categorias novas). */
 
@@ -124,7 +139,12 @@ export default function PassengerHome() {
   // para sempre) com "Tentar de novo"; fareRetry refaz a chamada.
   const [faresError, setFaresError] = useState<{ key: string; msg: string } | null>(null);
   const [fareRetry, setFareRetry] = useState(0);
-  const [cars, setCars] = useState<NearbyCar[]>([]);
+  const [fetchedCars, setCars] = useState<NearbyCar[]>([]);
+  // Pacote 61: lista visível derivada no render (sem setState síncrono
+  // no efeito — lint react-hooks/set-state-in-effect). Sem origem ou
+  // com corrida aceita, nenhum carro livre aparece.
+  const cars =
+    origin && (!ride || ride.status === "requested") ? fetchedCars : EMPTY_CARS;
   const [busy, setBusy] = useState(false);
   // Pacote 58: etapa "Confirme o local de embarque" (padrão 99):
   // abre sozinha depois de escolher o destino, antes das categorias.
@@ -320,8 +340,12 @@ export default function PassengerHome() {
       if (alive) setFaresError({ key, msg: "O servidor demorou para responder." });
     }, 20000);
     supabase
-      .rpc("estimate_fares_v4", { ...args, p_stops: stops, p_route_km: routeKm, p_route_minutes: routeMin })
+      // Velo 59: v5 = v4 + motivos/multiplicador da dinâmica.
+      .rpc("estimate_fares_v5", { ...args, p_stops: stops, p_route_km: routeKm, p_route_minutes: routeMin })
       .then(async ({ data, error }) => {
+        if (error && (error.code === "PGRST202" || /estimate_fares_v5|PGRST202|function/i.test(error.message))) {
+          ({ data, error } = await supabase.rpc("estimate_fares_v4", { ...args, p_stops: stops, p_route_km: routeKm, p_route_minutes: routeMin }));
+        }
         if (error && (error.code === "PGRST202" || /estimate_fares_v4|PGRST202|function/i.test(error.message))) {
           ({ data, error } = await supabase.rpc("estimate_fares_v3", { ...args, p_stops: stops }));
         }
@@ -395,9 +419,8 @@ export default function PassengerHome() {
   // curto; erro limpa os marcadores em vez de deixar carro fantasma.
   useEffect(() => {
     if (!origin || (ride && ride.status !== "requested")) {
-      // corrida aceita/em viagem: limpa os carros livres para não
-      // sobrar carro fantasma quando a corrida terminar
-      setCars((c) => (c.length ? [] : c));
+      // corrida aceita/em viagem: a lista visível é derivada vazia
+      // no render (Pacote 61), sem limpar estado aqui.
       return;
     }
     let alive = true;
@@ -1412,7 +1435,10 @@ export default function PassengerHome() {
                 <Row gap={8} style={[styles.surgeNote, { backgroundColor: "rgba(245,165,36,0.18)", borderWidth: 1, borderColor: "rgba(245,165,36,0.4)" }]}>
                   <Icon name="flash" size={16} color="#FFD28A" />
                   <T style={{ flex: 1, fontSize: 13, color: "#FFD28A" }}>
-                    Alta procura agora: inclui +{money(Number(chosen!.surge_cents))} que vai para o motorista.
+                    {dynamicReasonText(chosen!.dynamic_reasons)} · +{money(Number(chosen!.surge_cents))} no preço
+                    {Number(chosen!.dynamic_multiplier ?? 0) > 1
+                      ? ` (${Number(chosen!.dynamic_multiplier).toFixed(2).replace(".", ",")}x)`
+                      : ""}
                   </T>
                 </Row>
               )}

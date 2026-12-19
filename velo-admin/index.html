@@ -700,7 +700,7 @@ where id = (select id from auth.users where email = 'SEU-EMAIL');</pre>
 
         <section>
           <h2><svg class="ic"><use href="#i-zap"/></svg>Dinâmica por regras (multiplicador)</h2>
-          <p class="small" style="margin-top:-6px">Estas regras substituem o adicional por quadra nas corridas novas e multiplicam o valor da corrida: horário de pico, chuva, feriado/festa, evento e poucos motoristas. As regras somam, respeitando o teto. O motorista recebe a parte dele do valor já com a dinâmica (comissão sobre o total, hoje 15% → motorista 85%) e o passageiro vê o preço final antes de pedir. Chuva, feriado e evento são ligados aqui pela equipe (sem custo de serviço de clima); pico e poucos motoristas são automáticos.</p>
+          <p class="small" style="margin-top:-6px">Estas regras substituem o adicional por quadra nas corridas novas e multiplicam o valor da corrida: horário de pico, chuva, feriado/festa, evento e poucos motoristas. As regras somam, respeitando o teto. O motorista recebe a parte dele do valor já com a dinâmica (comissão sobre o total conforme Tarifa e regras — hoje 20% → motorista 80%) e o passageiro vê o preço final antes de pedir. Chuva, feriado e evento são ligados aqui pela equipe (sem custo de serviço de clima); pico e poucos motoristas são automáticos.</p>
           <div id="dynWarn"></div>
           <div class="dyn-preview" id="dynPreview"><span class="small">Carregando regras…</span></div>
           <form id="dynForm">
@@ -849,7 +849,7 @@ where id = (select id from auth.users where email = 'SEU-EMAIL');</pre>
 
         <section>
           <h2><svg class="ic"><use href="#i-shield"/></svg>Anti-calote e benefícios (Pacote 54)</h2>
-          <p class="small" style="margin-top:-6px">Passageiro bem avaliado vira <b>Passageiro Ouro</b> e ganha Velo Coin bônus bancado pela margem da VELO (o motorista recebe 85% do valor cheio sempre). Baixa avaliação ou calote perde a regalia e volta ao preço normal — nunca preço punitivo. Viagem longa de passageiro sem histórico, e reincidência em calote, só com garantia em Pix antecipado ao motorista, abatida no final. <b>Contas de teste são isentas</b> de tudo isso. Cartão com teste de saldo (pré-autorização) ativa com o CNPJ.</p>
+          <p class="small" style="margin-top:-6px">Passageiro bem avaliado vira <b>Passageiro Ouro</b> e ganha Velo Coin bônus bancado pela margem da VELO (o motorista recebe a parte dele do valor cheio sempre). Baixa avaliação ou calote perde a regalia e volta ao preço normal — nunca preço punitivo. Viagem longa de passageiro sem histórico, e reincidência em calote, só com garantia em Pix antecipado ao motorista, abatida no final. <b>Contas de teste são isentas</b> de tudo isso. Cartão com teste de saldo (pré-autorização) ativa com o CNPJ.</p>
           <div id="anticaloteWarn"></div>
           <form id="anticaloteForm" class="form">
             <label>Nota mínima p/ Ouro<input name="benefit_min_rating" type="number" min="1" max="5" step="0.1" placeholder="Ex.: 4.8"></label>

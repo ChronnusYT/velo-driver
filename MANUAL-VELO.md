@@ -36,7 +36,7 @@ Uber e 99 são os concorrentes e a régua de qualidade. Olhar como eles resolvem
 | `velo-app/` | App do motorista e do passageiro | Expo SDK 58, React Native, Expo Router, TypeScript |
 | `velo-admin/` | Painel de gestão | HTML (`index.html`, `acompanhar.html`), publicado na Vercel |
 | `velo-site/` | Site público do VELO | — |
-| `sql-supabase/` | Scripts SQL numerados (Velo 11 a Velo 57) | PostgreSQL / Supabase |
+| `sql-supabase/` | Scripts SQL numerados (Velo 11 a Velo 59) | PostgreSQL / Supabase |
 | `docs/` | Documentos técnicos (cartão, push, plataformas) | Markdown |
 | `_apagar/` | Arquivos marcados para descarte | **Não usar. Não apagar sem autorização.** |
 
@@ -136,8 +136,12 @@ Exemplo:
 
 ## 7. Pendências de organização encontradas (19/12/2026)
 
-- `sql-supabase/` tem arquivos **duplicados com nome corrompido** (acentos quebrados) no Velo 32 e Velo 33.
-- Existem **dois arquivos "Velo 51"** e números faltando (26 a 31, 36, 41). Confirmar quais foram aplicados no Supabase.
+- `sql-supabase/` tem arquivos **duplicados com nome corrompido** (acentos quebrados) no Velo 32 e Velo 33 — mesmo conteúdo (mesmo SHA), só o nome muda; aguardando autorização para renomear/mover (19/12/2026).
+- Existem **dois arquivos "Velo 51"** diferentes (antifraude enabled × coluna details) e números faltando (1–10, 26–31, 36, 41). Confirmar quais foram aplicados no Supabase antes de renumerar.
+- Velo 14 e Velo 45 têm o mesmo título "Dinâmica automática" (conteúdos diferentes).
+- Comissão 20%: publicada e **virada no painel pelo Riccardo em 19/12/2026**, motoristas do piloto avisados. Feito.
+- Velo 58 (código de embarque opcional): aguardando Riccardo rodar no Supabase para testar painel/app.
+- Velo 59 (motivos da dinâmica na estimativa/oferta): aguardando Riccardo rodar no Supabase; teto da dinâmica 1,5x é campo do painel (Dinâmica → Teto total), mudança dele.
 - `velo-app/AGENTS.md` é o modelo genérico do Expo; este manual completa ele com as regras do VELO.
 - Pasta `_apagar/` aguardando decisão do Riccardo.
 
