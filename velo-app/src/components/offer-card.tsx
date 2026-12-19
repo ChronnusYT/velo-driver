@@ -181,16 +181,18 @@ export function OfferCard({
           </View>
         </Row>
         <Row gap={6} style={{ flexWrap: 'wrap', marginTop: 2 }}>
-          {net != null && <T style={styles.dim}>Corrida {money(ride.fare_cents)}</T>}
+          {/* Correção 19/12 (pedido do Riccardo, padrão Uber/99): a oferta não
+              mostra o valor que o passageiro paga — só o ganho do motorista.
+              A dinâmica aparece como selo; o valor dela já está no ganho. */}
           {Number(ride.surge_cents ?? 0) > 0 && (
-            <T style={[styles.dim, { color: colors.amber, fontFamily: fonts.semibold }]}>· ⚡ Dinâmica +{money(Number(ride.surge_cents))}</T>
+            <T style={[styles.dim, { color: colors.amber, fontFamily: fonts.semibold }]}>⚡ Dinâmica incluída no seu ganho</T>
           )}
           {GIROBACK_VISIVEL && giro > 0 && <T style={[styles.dim, { color: colors.brandBright, fontFamily: fonts.semibold }]}>· +{money(giro)} Giro-Back</T>}
         </Row>
         {/* Pacote 40: linha própria (antes começava com um "·" solto ao quebrar a linha) */}
         {Number(ride.coin_used_cents ?? 0) > 0 && (
           <T style={[styles.dim, { color: colors.brandBright, fontFamily: fonts.semibold }]}>
-            Passageiro paga {money(Number(ride.fare_cents) - Number(ride.coin_used_cents))} + {money(Number(ride.coin_used_cents))} em Velo Coin (entra no seu acerto)
+            {money(Number(ride.coin_used_cents))} pagos em Velo Coin entram no seu acerto
           </T>
         )}
       </View>

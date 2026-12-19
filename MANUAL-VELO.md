@@ -70,7 +70,7 @@ Login, cadastro, recuperar senha · motorista (`driver`), passageiro (`passenger
 - Combate ao calote ("deixa para o próximo") já tem scripts (Velo 13, 56).
 
 **Motorista**
-- Na chamada de corrida (voz e notificação) o motorista ouve/vê **só quanto ele recebe**, nunca o total do passageiro (decisão de 19/12/2026).
+- Na chamada de corrida (voz, notificação e cartão da oferta) o motorista ouve/vê **só quanto ele recebe**, nunca o total do passageiro, como na Uber/99 (decisão de 19/12/2026). Depois de aceitar, ele vê o valor a cobrar quando o pagamento é em dinheiro, Pix ou maquininha.
 - Cadastro como **Pessoa Física ou MEI**.
 - Aprovação com documentos e selfie do dia.
 
