@@ -63,6 +63,42 @@ export function shortAddress(address: string): string {
   return address.split(',').slice(0, 2).join(',').trim();
 }
 
+const UF_NAMES = new Set([
+  'acre', 'alagoas', 'amapá', 'amazonas', 'bahia', 'ceará', 'distrito federal', 'espírito santo', 'goiás',
+  'maranhão', 'mato grosso', 'mato grosso do sul', 'minas gerais', 'pará', 'paraíba', 'paraná', 'pernambuco',
+  'piauí', 'rio de janeiro', 'rio grande do norte', 'rio grande do sul', 'rondônia', 'roraima', 'santa catarina',
+  'são paulo', 'sergipe', 'tocantins',
+]);
+
+/**
+ * Bairro e cidade de um endereço do mapa (texto do LocationIQ/OSM, ex.:
+ * "512, Avenida Rio Branco, Cidade Alta, Natal, Região Geográfica Imediata
+ * de Natal, ..., Rio Grande do Norte, 59025-000, Brasil" → "Cidade Alta · Natal").
+ * Tira país, CEP, estado e as regiões do IBGE; o penúltimo pedaço que sobra
+ * é o bairro e o último é a cidade. Sem bairro reconhecível, devolve só a cidade.
+ * Devolve null quando o texto não tem partes suficientes.
+ */
+export function areaOf(address: string | null | undefined): string | null {
+  if (!address) return null;
+  const parts = address
+    .split(',')
+    .map((p) => p.trim())
+    .filter((p) => {
+      const l = p.toLowerCase();
+      if (!p || l === 'brasil' || l === 'brazil') return false;
+      if (/^\d{5}-?\d{3}$/.test(p)) return false; // CEP
+      if (UF_NAMES.has(l) || /^[A-Z]{2}$/.test(p)) return false; // estado
+      if (/^(região|regiao|microrregião|mesorregião|região geográfica|região metropolitana)\b/i.test(p)) return false;
+      return true;
+    });
+  if (parts.length < 3) return null; // só rua/número: não dá para saber o bairro
+  const city = parts[parts.length - 1];
+  const hood = parts[parts.length - 2];
+  // o pedaço antes da cidade pode ser a própria rua (endereço sem bairro no OSM)
+  const looksStreet = /^(rua|avenida|av\.?|travessa|alameda|rodovia|estrada|praça|largo|beco|br-|rn-)/i.test(hood) || /^\d+[a-z]?$/i.test(hood);
+  return looksStreet || hood === shortAddress(address).split(',')[0] ? city : `${hood} · ${city}`;
+}
+
 /** "2026-12-07" → "07/12" (sem fuso: a data vem pronta do banco). */
 export function dayMonth(isoDate: string): string {
   const [, m, d] = isoDate.slice(0, 10).split('-');

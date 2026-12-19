@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
 
 import { Button, Icon, Row, T, colors, fonts, motion, radius } from './ui';
-import { money, paymentLabel, shortAddress } from '@/lib/format';
+import { money, paymentLabel, areaOf, shortAddress } from '@/lib/format';
 import type { OpenRide } from '@/lib/types';
 
 /**
@@ -48,7 +48,7 @@ export function CallRadar({ rides, busyId, onAccept }: { rides: OpenRide[]; busy
             </Row>
             <T v="caption" numberOfLines={1}>
               {r.category_name ? `${r.category_name} · ` : ''}
-              {Number(r.distance_km).toFixed(1).replace('.', ',')} km · para {shortAddress(r.dest_address)}
+              {Number(r.distance_km).toFixed(1).replace('.', ',')} km · para {areaOf(r.dest_address) ?? shortAddress(r.dest_address)}
             </T>
             <Button title="Aceitar" icon="checkmark" size="md" loading={busyId === r.id} onPress={() => onAccept(r.id)} />
           </View>
