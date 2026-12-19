@@ -1078,13 +1078,15 @@ function DriverWork({
     const r = visibleRides[0];
     if (!r || announced.current === r.id || !settings.announceOffers) return;
     announced.current = r.id;
-    // Pacote 51: a voz anuncia primeiro quanto o MOTORISTA recebe
-    // (fare - comissão; dinâmica já está no fare e o Velo Coin volta
-    // como crédito no acerto, então não reduz o ganho). O total do
-    // passageiro vai só como complemento curto.
-    const net = r.commission_cents != null ? Number(r.fare_cents) - Number(r.commission_cents) : Number(r.fare_cents);
+    // Correção 19/12 (pedido do Riccardo): a voz fala SÓ quanto o
+    // motorista recebe (tarifa − comissão; a dinâmica já está na tarifa
+    // e o Velo Coin volta como crédito no acerto). O valor que o
+    // passageiro paga não é mais falado — como na Uber/99, o motorista
+    // ouve o próprio ganho. Sem a comissão calculada no pedido, a voz
+    // não fala valor nenhum (antes caía no total do passageiro).
+    const net = r.commission_cents != null ? Number(r.fare_cents) - Number(r.commission_cents) : null;
     speak(
-      `Nova corrida ${r.category_name ?? "VELO Carro"}. Você recebe ${spokenMoney(net)}. Corrida de ${spokenMoney(Number(r.fare_cents))}. Embarque a ${Number(r.pickup_km).toFixed(1).replace(".", ",")} quilômetros.`,
+      `Nova corrida ${r.category_name ?? "VELO Carro"}.${net != null ? ` Você recebe ${spokenMoney(net)}.` : ""} Embarque a ${Number(r.pickup_km).toFixed(1).replace(".", ",")} quilômetros.`,
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [offerId, settings.announceOffers]);
