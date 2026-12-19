@@ -194,10 +194,9 @@ export function OfferCard({
           </View>
         </Row>
         <Row gap={6} style={{ flexWrap: 'wrap', marginTop: 2 }}>
-          {net != null && <T style={styles.dim}>Corrida {money(ride.fare_cents)}</T>}
           {Number(ride.surge_cents ?? 0) > 0 && (
             <T style={[styles.dim, { color: colors.amber, fontFamily: fonts.semibold }]}>
-              · ⚡ Dinâmica +{money(Number(ride.surge_cents))}
+              ⚡ Dinâmica +{money(Number(ride.surge_cents))}
               {dynReasons.length ? ` · ${dynReasons.join(' · ')}` : ''}
             </T>
           )}
