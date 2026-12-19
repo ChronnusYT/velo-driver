@@ -68,7 +68,7 @@ export function OfferCard({
   onIgnore: () => void;
 }) {
   const [elapsed, setElapsed] = useState(0); // ms
-  // Velo 59: motivos da dinâmica gravados na corrida; se a lista de
+  // Velo 60: motivos da dinâmica gravados na corrida; se a lista de
   // ofertas não trouxer, busca só desta corrida (sem polling).
   const [dynReasons, setDynReasons] = useState<string[]>(ride.dynamic_reasons ?? []);
   useEffect(() => {

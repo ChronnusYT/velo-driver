@@ -36,7 +36,7 @@ Uber e 99 são os concorrentes e a régua de qualidade. Olhar como eles resolvem
 | `velo-app/` | App do motorista e do passageiro | Expo SDK 58, React Native, Expo Router, TypeScript |
 | `velo-admin/` | Painel de gestão | HTML (`index.html`, `acompanhar.html`), publicado na Vercel |
 | `velo-site/` | Site público do VELO | — |
-| `sql-supabase/` | Scripts SQL numerados (Velo 11 a Velo 59) | PostgreSQL / Supabase |
+| `sql-supabase/` | Scripts SQL numerados (Velo 11 a Velo 60) | PostgreSQL / Supabase |
 | `docs/` | Documentos técnicos (cartão, push, plataformas) | Markdown |
 | `_apagar/` | Arquivos marcados para descarte | **Não usar. Não apagar sem autorização.** |
 
@@ -141,7 +141,7 @@ Exemplo:
 - Velo 14 e Velo 45 têm o mesmo título "Dinâmica automática" (conteúdos diferentes).
 - Comissão 20%: publicada e **virada no painel pelo Riccardo em 19/12/2026**, motoristas do piloto avisados. Feito.
 - Velo 58 (código de embarque opcional): aguardando Riccardo rodar no Supabase para testar painel/app.
-- Velo 59 (motivos da dinâmica na estimativa/oferta): aguardando Riccardo rodar no Supabase; teto da dinâmica 1,5x é campo do painel (Dinâmica → Teto total), mudança dele.
+- Velo 60 (motivos da dinâmica na estimativa/oferta): aguardando Riccardo rodar no Supabase; teto da dinâmica 1,5x é campo do painel (Dinâmica → Teto total), mudança dele.
 - `velo-app/AGENTS.md` é o modelo genérico do Expo; este manual completa ele com as regras do VELO.
 - Pasta `_apagar/` aguardando decisão do Riccardo.
 

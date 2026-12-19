@@ -76,7 +76,7 @@
  *   registro de falha: se um erro fechar o app, a mensagem aparece na
  *   próxima abertura.
  *   Pacote 61: motivo da dinâmica visível antes de pedir e na oferta
- *   do motorista (Velo 59); lint de carros derivados no render.
+ *   do motorista (Velo 60); lint de carros derivados no render.
  */
 import Constants from 'expo-constants';
 

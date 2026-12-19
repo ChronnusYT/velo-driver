@@ -257,9 +257,9 @@ export interface CategoryFare {
   eta_minutes: number | null;
   /** Velo 14: adicional da dinâmica já incluído em fare_cents */
   surge_cents?: number;
-  /** Velo 59: motivos da dinâmica (ex.: ["chuva +30%","pico +20%"]) */
+  /** Velo 60: motivos da dinâmica (ex.: ["chuva +30%","pico +20%"]) */
   dynamic_reasons?: string[] | null;
-  /** Velo 59: multiplicador efetivo já com tetos */
+  /** Velo 60: multiplicador efetivo já com tetos */
   dynamic_multiplier?: number | null;
 }
 

@@ -81,7 +81,7 @@ import type { CategoryFare, FareEstimate, NearbyCar, PaymentMethod, Place } from
 const BASE_CATEGORIES = ["carro", "moto"];
 const EMPTY_CARS: NearbyCar[] = [];
 
-/** Velo 59: "chuva +30%" -> "Está chovendo"; motivos em linguagem humana. */
+/** Velo 60: "chuva +30%" -> "Está chovendo"; motivos em linguagem humana. */
 export function dynamicReasonText(reasons?: string[] | null): string {
   const labels = (reasons ?? []).map((r) => {
     const s = String(r).toLowerCase();
@@ -340,7 +340,7 @@ export default function PassengerHome() {
       if (alive) setFaresError({ key, msg: "O servidor demorou para responder." });
     }, 20000);
     supabase
-      // Velo 59: v5 = v4 + motivos/multiplicador da dinâmica.
+      // Velo 60: v5 = v4 + motivos/multiplicador da dinâmica.
       .rpc("estimate_fares_v5", { ...args, p_stops: stops, p_route_km: routeKm, p_route_minutes: routeMin })
       .then(async ({ data, error }) => {
         if (error && (error.code === "PGRST202" || /estimate_fares_v5|PGRST202|function/i.test(error.message))) {
