@@ -74,6 +74,16 @@ Login, cadastro, recuperar senha · motorista (`driver`), passageiro (`passenger
 - Cadastro como **Pessoa Física ou MEI**.
 - Aprovação com documentos e selfie do dia.
 
+**Corrida justa: aceite, cancelamento e "segurar corrida"** (aprovado em 19/12/2026, a construir)
+- O **GPS é o juiz**. "Cheguei ao local" só vale se o GPS do motorista estiver perto do embarque.
+- O motorista só ganha **taxa de cancelamento** (passageiro não apareceu ou cancelou tarde) se o GPS mostrar que ele chegou e esperou o tempo mínimo.
+- Motorista que aceita e não vai ao embarque (parado ou indo pro lado contrário):
+  - o app avisa o passageiro, libera o cancelamento **grátis** e já chama outro motorista;
+  - quem repete isso perde **prioridade nas chamadas**.
+- Passageiro que cancela **depois** do motorista chegar paga a taxa, que vai pro motorista.
+- **Prêmio** pra quem aceita rápido e completa bem: prioridade nas chamadas e/ou Velo Coin.
+- Ninguém é obrigado a aceitar corrida. A regra pune só o abuso dos dois lados.
+
 **Pausado no piloto (ocultar, não apagar)**
 - **Giro-Back** e taxímetro: só liberar em "Velo Benefícios" depois de retorno positivo do piloto.
 
