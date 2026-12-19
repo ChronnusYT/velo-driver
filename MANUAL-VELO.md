@@ -57,7 +57,8 @@ Login, cadastro, recuperar senha · motorista (`driver`), passageiro (`passenger
 ## 3. Regras de negócio (já decididas)
 
 **Dinheiro**
-- Comissão da VELO: **15%**.
+- Comissão da VELO: **20%** (decisão de 19/12/2026). Pode subir aos poucos até ficar fixa perto de **25%**, e **nunca** passa da Uber/99 (30–35%). Muda em Painel → Tarifa e regras; app e site leem/mostram o mesmo número.
+- **Dinâmica já existe** (Velo 45/47/48): pico +20%, chuva +30%, feriado +25%, evento +40% (chuva/feriado/evento ligados no painel) e poucos motoristas +15% a +50%. Teto 1,8x, nunca baixa o preço.
 - Tarifa mínima do carro: **R$ 8**.
 - Pagamento hoje: **Pix direto, dinheiro, ou cartão na maquininha do motorista**.
 - Cartão cadastrado no app: **só depois** que existir conta de pagamento (MEI + Mercado Pago).

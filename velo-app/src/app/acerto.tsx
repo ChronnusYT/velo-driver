@@ -28,9 +28,15 @@ interface Debt {
 export default function Acerto() {
   const [debt, setDebt] = useState<Debt | null>(null);
   const [missing, setMissing] = useState(false);
+  // comissão atual do painel (Tarifa e regras); sem leitura, o texto não mostra número
+  const [pct, setPct] = useState<number | null>(null);
 
   const load = useCallback(async () => {
-    const { data, error } = await supabase.rpc('my_debt');
+    const [{ data, error }, fs] = await Promise.all([
+      supabase.rpc('my_debt'),
+      supabase.from('fare_settings').select('commission_pct').eq('id', 1).single(),
+    ]);
+    if (fs.data?.commission_pct != null) setPct(Number(fs.data.commission_pct));
     if (error) return setMissing(true);
     setDebt(data as Debt);
   }, []);
@@ -85,7 +91,7 @@ export default function Acerto() {
         <Row style={styles.row}>
           <View style={{ flex: 1 }}>
             <T style={{ fontFamily: fonts.medium }}>Semanas fechadas para acertar</T>
-            <T v="caption" style={{ fontSize: 12 }}>Comissão de 15% das corridas já fechadas</T>
+            <T v="caption" style={{ fontSize: 12 }}>{pct != null ? `Comissão de ${String(pct).replace('.', ',')}% das corridas já fechadas` : 'Comissão VELO das corridas já fechadas'}</T>
           </View>
           <T style={styles.value}>{money(debt.closed_open_cents)}</T>
         </Row>
@@ -112,7 +118,7 @@ export default function Acerto() {
       <View style={[styles.box, { padding: 14, gap: 6 }]}>
         <T v="strong">Como funciona</T>
         <T v="caption">• Você não paga nada antes de trabalhar. O passageiro paga a corrida direto para você.</T>
-        <T v="caption">• A comissão da VELO (15%) é somada na semana e acertada depois que a semana fecha.</T>
+        <T v="caption">• A comissão da VELO{pct != null ? ` (${String(pct).replace('.', ',')}%)` : ''} é somada na semana e acertada depois que a semana fecha.</T>
         <T v="caption">• As corridas não pagas cobertas pelo Velo Coin e os Velo Coins usados pelos passageiros entram a seu favor.</T>
         {debt.mode === 'block' && (
           <T v="caption">
