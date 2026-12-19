@@ -688,6 +688,13 @@ export default function PassengerHome() {
     // respeita "Vibrar com avisos da corrida" (Configuração › Notificações e sons)
     if (prefs.vibrate) Vibration.vibrate([0, 300, 150, 300]);
   }, [nearDest, ride, prefs.vibrate]);
+  // Figma 19/12: vibração curta quando um motorista aceita (o cartão dele sobe no topo)
+  const lastStatus = useRef<string | null>(null);
+  useEffect(() => {
+    const st = ride?.status ?? null;
+    if (lastStatus.current === "requested" && st === "accepted" && prefs.vibrate) Vibration.vibrate(200);
+    lastStatus.current = st;
+  }, [ride?.status, prefs.vibrate]);
   function cancelRide() {
     if (!ride) return;
     // procurando motorista: cancela direto, sem motivo
@@ -901,6 +908,8 @@ export default function PassengerHome() {
           driver={driverPos}
           route={mapRoute}
           cars={!ride || ride.status === "requested" ? cars : null}
+          // Figma 19/12 (padrão Uber/99): radar pulsando no ponto de embarque enquanto procura motorista
+          radar={ride?.status === "requested" ? { lat: ride.origin_lat, lng: ride.origin_lng } : undefined}
           look={prefs.mapType}
           onLongPress={chooseOnMap}
           stops={ride ? (ride.stops ?? []) : stops}
