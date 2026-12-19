@@ -1,4 +1,4 @@
--- Velo 59 - Motivos da dinâmica na estimativa e na oferta
+-- Velo 60 - Motivos da dinâmica na estimativa e na oferta
 -- Pacote 61 (19/12/2026). Quem roda no Supabase é o Riccardo.
 -- O que faz:
 --   1) estimate_fares_v5 = estimate_fares_v4 + dynamic_reasons +
@@ -15,15 +15,15 @@ begin;
 do $$
 begin
   if to_regprocedure('public.estimate_fares_v4(double precision,double precision,double precision,double precision,jsonb,numeric,numeric)') is null then
-    raise exception 'Velo 59: estimate_fares_v4 não existe (rode o Velo 54 antes)';
+    raise exception 'Velo 60: estimate_fares_v4 não existe (rode o Velo 54 antes)';
   end if;
   if to_regprocedure('public.dynamic_rules_multiplier(double precision,double precision)') is null then
-    raise exception 'Velo 59: dynamic_rules_multiplier não existe (rode o Velo 47 antes)';
+    raise exception 'Velo 60: dynamic_rules_multiplier não existe (rode o Velo 47 antes)';
   end if;
   if not exists (select 1 from information_schema.columns
                   where table_schema = 'public' and table_name = 'rides'
                     and column_name = 'dynamic_reasons') then
-    raise exception 'Velo 59: rides.dynamic_reasons não existe (rode o Velo 48 antes)';
+    raise exception 'Velo 60: rides.dynamic_reasons não existe (rode o Velo 48 antes)';
   end if;
 end $$;
 
