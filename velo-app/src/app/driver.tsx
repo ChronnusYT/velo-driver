@@ -932,9 +932,21 @@ function DriverWork({
   async function advance() {
     if (!ride) return;
     // P0 segurança (Velo 32): o embarque só começa com o código da passageira
-    if (ride.status === "arriving") {
+    // Velo 58: o código virou opcional (chave no painel). Sem o Velo 58
+    // aplicado o campo não vem e o código continua obrigatório.
+    if (ride.status === "arriving" && ride.code_required !== false) {
       setCodeError(null);
       setCodeOpen(true);
+      return;
+    }
+    if (ride.status === "arriving") {
+      setBusy("advance");
+      const { error } = await supabase.rpc("start_ride_no_code", { p_ride_id: ride.id });
+      setBusy(null);
+      if (error) return Alert.alert("Não foi possível iniciar a viagem", errorMessage(error));
+      const ext = rideNav?.id === ride.id && rideNav.mode !== "velo" ? rideNav.mode : null;
+      if (ext) openNavigation(ride.dest_lat, ride.dest_lng, ext);
+      refresh();
       return;
     }
     setBusy("advance");

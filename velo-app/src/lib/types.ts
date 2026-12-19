@@ -70,6 +70,9 @@ export interface Ride {
       Só é devolvido para a passageira, com a corrida aceita ou aguardando embarque. */
   verification_code?: string | null;
   verified_at?: string | null;
+  /** Velo 58: se esta corrida exige o código para iniciar (chave no painel).
+      Ausente = banco sem o Velo 58: trata como exigido. */
+  code_required?: boolean;
   /** Velo 37: parte da corrida paga com Velo Coin (centavos) */
   coin_used_cents?: number;
 }

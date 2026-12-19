@@ -1075,7 +1075,80 @@ export default function PassengerHome() {
                 )}
               </View>
 
-              {ride.verification_code && ["accepted", "arriving"].includes(ride.status) && (
+              {/* Melhoria 19/12: cartão do motorista logo abaixo do status,
+                  como na Uber/99 — quem aceitou aparece primeiro (segurança:
+                  foto, nome, carro e placa antes de qualquer outro aviso) */}
+              {ride.driver && (
+                <Card style={{ gap: 12 }}>
+                  <Row gap={12}>
+                    <PhotoAvatar name={ride.driver.name} path={ride.driver.photo_path} size={56} />
+                    <View style={{ flex: 1, gap: 2 }}>
+                      <T v="strong" numberOfLines={1} style={{ fontSize: 16 }}>
+                        {ride.driver.name.split(" ")[0]}
+                      </T>
+                      <Row gap={4}>
+                        <Icon name="star" size={13} color={colors.star} />
+                        <T v="caption" numberOfLines={1}>
+                          {Number(ride.driver.rating).toFixed(1).replace(".", ",")}
+                          {ride.driver.rating_count ? ` (${ride.driver.rating_count})` : ""}
+                          {ride.driver.rides != null ? ` · ${ride.driver.rides} ${ride.driver.rides === 1 ? "corrida" : "corridas"}` : ""}
+                        </T>
+                      </Row>
+                      {ride.driver.since && (
+                        <T v="caption" style={{ fontSize: 12 }} numberOfLines={1}>
+                          Na VELO desde {new Date(ride.driver.since).toLocaleDateString("pt-BR", { month: "short", year: "numeric" })}
+                        </T>
+                      )}
+                    </View>
+                  </Row>
+                  {ride.driver.vehicle && (
+                    <Row gap={12} style={styles.carRow}>
+                      <Icon name={ride.category === "moto" || ride.category === "entrega_moto" ? "bicycle-outline" : "car-outline"} size={22} color={colors.text} />
+                      <View style={{ flex: 1 }}>
+                        <T v="strong" numberOfLines={1} style={{ fontSize: 15 }}>
+                          {ride.driver.vehicle.model}
+                          {ride.driver.vehicle.year ? ` ${ride.driver.vehicle.year}` : ""}
+                        </T>
+                        <T v="caption" numberOfLines={1}>
+                          {ride.driver.vehicle.color} · {categoryLabel(ride.category)}
+                        </T>
+                      </View>
+                      <Plate plate={ride.driver.vehicle.plate} />
+                    </Row>
+                  )}
+                  {ride.driver.vehicle && ["accepted", "arriving"].includes(ride.status) && (
+                    <T v="caption" style={{ fontSize: 12 }}>
+                      Confira a placa e o carro antes de entrar.
+                    </T>
+                  )}
+                  <Row>
+                    <Button
+                      title="Mensagem"
+                      icon="chatbubble-ellipses-outline"
+                      variant="secondary"
+                      size="md"
+                      style={{ flex: 1 }}
+                      onPress={() => router.push({ pathname: "/chat", params: { ride: ride.id } })}
+                    />
+                    <Button
+                      title="Compartilhar"
+                      icon="share-social-outline"
+                      variant="secondary"
+                      size="md"
+                      style={{ flex: 1 }}
+                      onPress={async () => {
+                        const err = await shareRide(ride.id, ride.driver?.name);
+                        if (err) Alert.alert("Compartilhar", err);
+                      }}
+                    />
+                  </Row>
+                  <T v="caption" style={{ textAlign: "center" }}>
+                    Telefone do motorista oculto por segurança — fale pelo chat.
+                  </T>
+                </Card>
+              )}
+
+              {ride.verification_code && ride.code_required !== false && ["accepted", "arriving"].includes(ride.status) && (
                 <RideCodeCard code={ride.verification_code} />
               )}
 
@@ -1197,76 +1270,6 @@ export default function PassengerHome() {
                     loading={cancelBusy}
                     onPress={() => doCancel("Sem motorista no momento")}
                   />
-                </Card>
-              )}
-
-              {ride.driver && (
-                <Card style={{ gap: 12 }}>
-                  <Row gap={12}>
-                    <PhotoAvatar name={ride.driver.name} path={ride.driver.photo_path} size={56} />
-                    <View style={{ flex: 1, gap: 2 }}>
-                      <T v="strong" numberOfLines={1} style={{ fontSize: 16 }}>
-                        {ride.driver.name.split(" ")[0]}
-                      </T>
-                      <Row gap={4}>
-                        <Icon name="star" size={13} color={colors.star} />
-                        <T v="caption" numberOfLines={1}>
-                          {Number(ride.driver.rating).toFixed(1).replace(".", ",")}
-                          {ride.driver.rating_count ? ` (${ride.driver.rating_count})` : ""}
-                          {ride.driver.rides != null ? ` · ${ride.driver.rides} ${ride.driver.rides === 1 ? "corrida" : "corridas"}` : ""}
-                        </T>
-                      </Row>
-                      {ride.driver.since && (
-                        <T v="caption" style={{ fontSize: 12 }} numberOfLines={1}>
-                          Na VELO desde {new Date(ride.driver.since).toLocaleDateString("pt-BR", { month: "short", year: "numeric" })}
-                        </T>
-                      )}
-                    </View>
-                  </Row>
-                  {ride.driver.vehicle && (
-                    <Row gap={12} style={styles.carRow}>
-                      <Icon name={ride.category === "moto" || ride.category === "entrega_moto" ? "bicycle-outline" : "car-outline"} size={22} color={colors.text} />
-                      <View style={{ flex: 1 }}>
-                        <T v="strong" numberOfLines={1} style={{ fontSize: 15 }}>
-                          {ride.driver.vehicle.model}
-                          {ride.driver.vehicle.year ? ` ${ride.driver.vehicle.year}` : ""}
-                        </T>
-                        <T v="caption" numberOfLines={1}>
-                          {ride.driver.vehicle.color} · {categoryLabel(ride.category)}
-                        </T>
-                      </View>
-                      <Plate plate={ride.driver.vehicle.plate} />
-                    </Row>
-                  )}
-                  {ride.driver.vehicle && ["accepted", "arriving"].includes(ride.status) && (
-                    <T v="caption" style={{ fontSize: 12 }}>
-                      Confira a placa e o carro antes de entrar.
-                    </T>
-                  )}
-                  <Row>
-                    <Button
-                      title="Mensagem"
-                      icon="chatbubble-ellipses-outline"
-                      variant="secondary"
-                      size="md"
-                      style={{ flex: 1 }}
-                      onPress={() => router.push({ pathname: "/chat", params: { ride: ride.id } })}
-                    />
-                    <Button
-                      title="Compartilhar"
-                      icon="share-social-outline"
-                      variant="secondary"
-                      size="md"
-                      style={{ flex: 1 }}
-                      onPress={async () => {
-                        const err = await shareRide(ride.id, ride.driver?.name);
-                        if (err) Alert.alert("Compartilhar", err);
-                      }}
-                    />
-                  </Row>
-                  <T v="caption" style={{ textAlign: "center" }}>
-                    Telefone do motorista oculto por segurança — fale pelo chat.
-                  </T>
                 </Card>
               )}
 

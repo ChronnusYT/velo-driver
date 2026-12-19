@@ -121,8 +121,8 @@ const styles = StyleSheet.create({
   },
   input: {
     fontFamily: fonts.display,
-    fontSize: 34,
-    letterSpacing: 10,
+    fontSize: 30,
+    letterSpacing: 6,
     textAlign: 'center',
     color: colors.text,
     backgroundColor: colors.surface,

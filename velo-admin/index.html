@@ -797,6 +797,11 @@ where id = (select id from auth.users where email = 'SEU-EMAIL');</pre>
 
       <div id="v-seguranca" class="view hidden">
         <section>
+          <h2><svg class="ic"><use href="#i-shield"/></svg>Código de embarque</h2>
+          <p class="small" style="margin-top:-6px">Quando ligado, o passageiro vê um código de 4 dígitos e o motorista só inicia a viagem digitando esse código. Desligado, o motorista inicia direto. O código continua sendo gerado para o atendimento achar a corrida. Vale para os próximos pedidos (requer o script Velo 58).</p>
+          <label style="display:flex;gap:10px;align-items:center;margin:8px 0 4px"><input type="checkbox" id="rideCodeOn"> <span>Exigir código para iniciar a viagem</span></label>
+        </section>
+        <section>
           <h2><svg class="ic"><use href="#i-shield"/></svg>Zonas de risco</h2>
           <p class="small" style="margin-top:-6px">Áreas de atenção cadastradas pela VELO. Quando o motorista entra numa zona durante a corrida, o passageiro é avisado e o evento fica registrado abaixo. Desativar tira a zona do app na hora, sem apagar o histórico.</p>
           <form id="riskForm" class="form">
@@ -1053,7 +1058,7 @@ async function loadAll() {
   renderSetupWarn();
   drivers = d.data || [];
   if (!cnhs.error) { const m = Object.fromEntries((cnhs.data || []).map((x) => [x.driver_id, x.cnh_number])); drivers.forEach((x) => { if (m[x.id] !== undefined) x.cnh_number = m[x.id]; }); }
-  allRides = r.data || []; rides = allRides.filter((x) => !x.is_test); pax = p.data || []; fare = f.data || null;
+  allRides = r.data || []; rides = allRides.filter((x) => !x.is_test); pax = p.data || []; fare = f.data || null; syncRideCode();
   fillCoin();
   sb.rpc('admin_pending_photos').then(({ data: ph }) => { const n = (ph || []).length; $('photoCount').textContent = n; $('photoCount').classList.toggle('hidden', !n); });
   rides7d = w7.error ? rides : (w7.data || []).filter((x) => !x.is_test); /* se a consulta falhar, volta à base antiga em vez de zerar o gráfico */
@@ -1242,7 +1247,7 @@ function renderRides() {
     <td><b>${brl(x.fare_cents)}</b>${dynInfo(x)}<div class="small">motorista ${brl(Math.max(0, (x.fare_cents || 0) - (x.commission_cents || 0)))}</div></td><td>${brl(x.commission_cents)}</td>
     <td>${x.coin_used_cents ? brl(x.coin_used_cents) : '—'}</td>
     <td>${payTag(x.payment_method)}</td>
-    <td class="mono">${esc(x.verification_code || '—')}</td>
+    <td class="mono">${esc(x.verification_code || '—')}${x.code_required === false ? '<div class="small">não exigido</div>' : ''}</td>
     <td>${x.is_test === undefined ? '' : `<button class="btn" data-ride-test="${esc(x.id)}" data-val="${x.is_test ? '0' : '1'}">${x.is_test ? 'Teste · contar' : 'Marcar teste'}</button>`}</td></tr>`).join('')
     : emptyRow(13, q ? 'Nenhuma corrida com essa busca.' : 'Nenhuma corrida ainda.', 'route');
 }
@@ -1680,6 +1685,23 @@ $('selfieMode').addEventListener('change', async (e) => {
   if (!error && fare) fare.daily_selfie_mode = e.target.value;
 });
 $('selfieDay').addEventListener('change', loadSelfies);
+
+/* ---------------- código de embarque opcional (Velo 58) ---------------- */
+function syncRideCode() {
+  const el = $('rideCodeOn');
+  if (!el || document.activeElement === el) return;
+  el.checked = !!fare?.require_ride_code;
+  el.disabled = !fare || !('require_ride_code' in fare);
+  el.title = el.disabled ? 'Rode o script Velo 58 no Supabase para liberar esta opção.' : '';
+}
+$('rideCodeOn').addEventListener('change', async (e) => {
+  const on = e.target.checked;
+  if (!confirm(on ? 'Exigir o código de embarque nos próximos pedidos?' : 'Dispensar o código de embarque nos próximos pedidos?')) { e.target.checked = !on; return; }
+  const { error } = await sb.rpc('admin_set_ride_code', { p_on: on });
+  if (error) { e.target.checked = !on; return toast('Erro: ' + error.message); }
+  if (fare) fare.require_ride_code = on;
+  toast(on ? 'Código de embarque exigido nos próximos pedidos.' : 'Código de embarque dispensado nos próximos pedidos.');
+});
 
 /* ---------------- fotos de perfil (Velo 37) ---------------- */
 async function loadPhotos() {

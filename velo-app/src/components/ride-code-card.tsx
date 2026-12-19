@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Share, StyleSheet, View } from 'react-native';
+import { Share, StyleSheet, Text, View } from 'react-native';
 
 import { Button, Card, Icon, Row, T, colors, fonts } from './ui';
 
@@ -34,7 +34,9 @@ export function RideCodeCard({ code }: { code: string }) {
           <T v="caption">Informe este código ao motorista ao entrar no carro.</T>
         </View>
       </Row>
-      <T style={styles.code}>{code.split('').join(' ')}</T>
+      <Text style={styles.code} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
+        {code}
+      </Text>
       <Button
         title={copied ? 'Código copiado!' : 'Copiar código'}
         icon={copied ? 'checkmark' : 'copy-outline'}
@@ -49,8 +51,8 @@ export function RideCodeCard({ code }: { code: string }) {
 const styles = StyleSheet.create({
   code: {
     fontFamily: fonts.display,
-    fontSize: 34,
-    letterSpacing: 8,
+    fontSize: 30,
+    letterSpacing: 6,
     textAlign: 'center',
     color: colors.text,
   },
