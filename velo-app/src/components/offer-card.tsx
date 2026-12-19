@@ -3,7 +3,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Vibration, View } from 'react-native';
 
-import { money, paymentLabel, shortAddress } from '@/lib/format';
+import { areaOf, money, paymentLabel, shortAddress } from '@/lib/format';
 import { supabase } from '@/lib/supabase';
 import type { OpenRide } from '@/lib/types';
 
@@ -194,9 +194,12 @@ export function OfferCard({
           </View>
         </Row>
         <Row gap={6} style={{ flexWrap: 'wrap', marginTop: 2 }}>
+          {/* Correção 19/12 (pedido do Riccardo, padrão Uber/99): a oferta não
+              mostra o valor que o passageiro paga — só o ganho do motorista.
+              A dinâmica aparece com valor e motivos; já está no ganho. */}
           {Number(ride.surge_cents ?? 0) > 0 && (
             <T style={[styles.dim, { color: colors.amber, fontFamily: fonts.semibold }]}>
-              ⚡ Dinâmica +{money(Number(ride.surge_cents))}
+              ⚡ Dinâmica +{money(Number(ride.surge_cents))} incluída no seu ganho
               {dynReasons.length ? ` · ${dynReasons.join(' · ')}` : ''}
             </T>
           )}
@@ -205,7 +208,7 @@ export function OfferCard({
         {/* Pacote 40: linha própria (antes começava com um "·" solto ao quebrar a linha) */}
         {Number(ride.coin_used_cents ?? 0) > 0 && (
           <T style={[styles.dim, { color: colors.brandBright, fontFamily: fonts.semibold }]}>
-            Passageiro paga {money(Number(ride.fare_cents) - Number(ride.coin_used_cents))} + {money(Number(ride.coin_used_cents))} em Velo Coin (entra no seu acerto)
+            {money(Number(ride.coin_used_cents))} pagos em Velo Coin entram no seu acerto
           </T>
         )}
       </View>
@@ -245,6 +248,8 @@ export function OfferCard({
             <T style={styles.leg}>
               {pickupMin} min ({km(Number(ride.pickup_km))}) até o passageiro
             </T>
+            {/* Correção 19/12: bairro e cidade em destaque, como na Uber/99 */}
+            {areaOf(ride.origin_address) && <T style={styles.area} numberOfLines={1}>{areaOf(ride.origin_address)}</T>}
             <T style={styles.addr} numberOfLines={2}>{shortAddress(ride.origin_address)}</T>
           </View>
         </Row>
@@ -262,6 +267,8 @@ export function OfferCard({
             <T style={styles.leg}>
               {ride.est_minutes} min ({km(Number(ride.distance_km))}) de viagem
             </T>
+            {/* Correção 19/12: bairro e cidade em destaque, como na Uber/99 */}
+            {areaOf(ride.dest_address) && <T style={styles.area} numberOfLines={1}>{areaOf(ride.dest_address)}</T>}
             <T style={styles.addr} numberOfLines={2}>{shortAddress(ride.dest_address)}</T>
           </View>
         </Row>
@@ -320,5 +327,6 @@ const styles = StyleSheet.create({
   dot: { width: 10, height: 10, borderRadius: 5, marginTop: 5 },
   leg: { color: '#FFFFFF', fontFamily: fonts.semibold, fontSize: 15 },
   addr: { color: colors.darkMuted, fontSize: 13, lineHeight: 18 },
+  area: { color: colors.darkText, fontFamily: fonts.semibold, fontSize: 15, lineHeight: 20 },
   reject: { width: 56, minHeight: 56, borderRadius: radius.md, backgroundColor: colors.darkSurface, alignItems: 'center', justifyContent: 'center' },
 });
