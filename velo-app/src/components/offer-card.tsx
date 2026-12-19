@@ -68,6 +68,19 @@ export function OfferCard({
   onIgnore: () => void;
 }) {
   const [elapsed, setElapsed] = useState(0); // ms
+  // Velo 60: motivos da dinâmica gravados na corrida; se a lista de
+  // ofertas não trouxer, busca só desta corrida (sem polling).
+  const [dynReasons, setDynReasons] = useState<string[]>(ride.dynamic_reasons ?? []);
+  useEffect(() => {
+    if (ride.dynamic_reasons?.length || !(Number(ride.surge_cents ?? 0) > 0)) return;
+    let alive = true;
+    supabase.rpc('ride_dynamic_info', { p_ride_id: ride.id }).then(({ data, error }) => {
+      if (!alive || error || !data) return;
+      const reasons = (data as { reasons?: string[] }).reasons;
+      if (Array.isArray(reasons)) setDynReasons(reasons);
+    });
+    return () => { alive = false; };
+  }, [ride.id, ride.dynamic_reasons, ride.surge_cents]);
   const [rate, setRate] = useState<number | null>(giroRate);
   const ignoreRef = useRef(onIgnore);
   useEffect(() => {
@@ -183,9 +196,12 @@ export function OfferCard({
         <Row gap={6} style={{ flexWrap: 'wrap', marginTop: 2 }}>
           {/* Correção 19/12 (pedido do Riccardo, padrão Uber/99): a oferta não
               mostra o valor que o passageiro paga — só o ganho do motorista.
-              A dinâmica aparece como selo; o valor dela já está no ganho. */}
+              A dinâmica aparece com valor e motivos; já está no ganho. */}
           {Number(ride.surge_cents ?? 0) > 0 && (
-            <T style={[styles.dim, { color: colors.amber, fontFamily: fonts.semibold }]}>⚡ Dinâmica incluída no seu ganho</T>
+            <T style={[styles.dim, { color: colors.amber, fontFamily: fonts.semibold }]}>
+              ⚡ Dinâmica +{money(Number(ride.surge_cents))} incluída no seu ganho
+              {dynReasons.length ? ` · ${dynReasons.join(' · ')}` : ''}
+            </T>
           )}
           {GIROBACK_VISIVEL && giro > 0 && <T style={[styles.dim, { color: colors.brandBright, fontFamily: fonts.semibold }]}>· +{money(giro)} Giro-Back</T>}
         </Row>

@@ -123,6 +123,8 @@ export interface OpenRide {
   giroback_estimate_cents?: number;
   // list_open_rides_v3 (Velo 14): adicional da dinâmica, já somado em fare_cents
   surge_cents?: number;
+  dynamic_reasons?: string[] | null;
+  dynamic_multiplier?: number | null;
   // list_open_rides_v5 (Velo 25)
   passenger_rating?: number | null;
   passenger_rides?: number | null;
@@ -255,6 +257,10 @@ export interface CategoryFare {
   eta_minutes: number | null;
   /** Velo 14: adicional da dinâmica já incluído em fare_cents */
   surge_cents?: number;
+  /** Velo 60: motivos da dinâmica (ex.: ["chuva +30%","pico +20%"]) */
+  dynamic_reasons?: string[] | null;
+  /** Velo 60: multiplicador efetivo já com tetos */
+  dynamic_multiplier?: number | null;
 }
 
 export interface NearbyCar {
