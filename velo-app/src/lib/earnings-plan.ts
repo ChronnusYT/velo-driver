@@ -95,14 +95,15 @@ export interface PlanResult {
   fuelDay: number;
   fuelWeek: number;
   fuelMonth: number;
-  grossDay: number; // valor das corridas (antes da comissão) por dia
+  grossDay: number | null; // valor das corridas (antes da comissão) por dia; null sem a comissão vigente
   profitPerRide: number; // líquido por corrida já sem a gasolina
   kmPerLiter: number;
 }
 
 const WEEKS_PER_MONTH = 4.33;
 
-export function computePlan(p: EarningsPlan, h: History, kmPerLiter: number, commissionPct = 15): PlanResult {
+/** Pacote 62 (B20): commissionPct é a comissão vigente lida do servidor (sem padrão fixo). */
+export function computePlan(p: EarningsPlan, h: History, kmPerLiter: number, commissionPct: number | null): PlanResult {
   const days = Math.max(1, Math.min(7, p.daysPerWeek));
   const day =
     p.period === 'dia' ? p.goalCents : p.period === 'semana' ? p.goalCents / days : p.goalCents / (days * WEEKS_PER_MONTH);
@@ -124,7 +125,7 @@ export function computePlan(p: EarningsPlan, h: History, kmPerLiter: number, com
     fuelDay,
     fuelWeek: fuelDay * days,
     fuelMonth: fuelDay * days * WEEKS_PER_MONTH,
-    grossDay: (ridesPerDay * h.netPerRide) / (1 - commissionPct / 100),
+    grossDay: commissionPct != null && commissionPct < 100 ? (ridesPerDay * h.netPerRide) / (1 - commissionPct / 100) : null,
     profitPerRide,
     kmPerLiter,
   };

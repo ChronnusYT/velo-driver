@@ -9,7 +9,7 @@ import { formatCnpj, isValidCnpj, onlyDigits, type PersonType } from '@/lib/cnpj
 import type { DriverSummary } from '@/lib/driver-summary';
 import { maskEmail, maskPhone } from '@/lib/format';
 import { useMyPhoto } from '@/lib/profile-photo';
-import { errorMessage, supabase } from '@/lib/supabase';
+import { errorMessage, settle, supabase } from '@/lib/supabase';
 
 const CAT_NAME: Record<string, string> = {
   carro: 'VELO Carro',
@@ -41,6 +41,9 @@ export default function Perfil() {
   const [bizName, setBizName] = useState('');
   const [bizBusy, setBizBusy] = useState(false);
   const [savedType, setSavedType] = useState<PersonType>('pf');
+  // Pacote 62 (B2a): tipo já confirmado no servidor? Quem já era PF e nunca
+  // confirmou não tinha botão (só aparecia ao trocar de tipo ou para MEI).
+  const [bizConfirmed, setBizConfirmed] = useState(true);
   const [editing, setEditing] = useState(false);
   const [reveal, setReveal] = useState(false);
   const [saved, setSaved] = useState({ name: '', phone: '' });
@@ -55,7 +58,8 @@ export default function Perfil() {
     if (sum) setS(sum as DriverSummary);
     if (isDriver) {
       const { data: b } = await supabase.rpc('my_driver_business');
-      const biz = b as { person_type?: PersonType; cnpj?: string | null; business_name?: string | null } | null;
+      const biz = b as { person_type?: PersonType; cnpj?: string | null; business_name?: string | null; chosen?: boolean } | null;
+      setBizConfirmed(biz?.chosen !== false);
       if (biz?.person_type) {
         setPtype(biz.person_type);
         setSavedType(biz.person_type);
@@ -79,7 +83,7 @@ export default function Perfil() {
     if (name.trim().split(/\s+/).length < 2) return Alert.alert('Informe nome e sobrenome.');
     if (digits.length < 10 || digits.length > 11) return Alert.alert('Telefone inválido', 'Use DDD + número. Ex.: 84 99999-9999');
     setBusy(true);
-    const { error } = await supabase.from('profiles').update({ full_name: name.trim(), phone: digits }).eq('id', uid!);
+    const { error } = await settle(supabase.from('profiles').update({ full_name: name.trim(), phone: digits }).eq('id', uid!));
     setBusy(false);
     if (error) return Alert.alert('Não foi possível salvar', errorMessage(error));
     setEditing(false);
@@ -94,14 +98,21 @@ export default function Perfil() {
       if (bizName.trim().length < 3) return Alert.alert('Informe o nome da empresa (razão social do MEI).');
     }
     setBizBusy(true);
-    const { error } = await supabase.rpc('set_driver_business', {
-      p_type: ptype,
-      p_cnpj: ptype === 'mei' ? onlyDigits(cnpj) : null,
-      p_name: ptype === 'mei' ? bizName.trim() : null,
-    });
-    setBizBusy(false);
+    let error: unknown = null;
+    try {
+      ({ error } = await supabase.rpc('set_driver_business', {
+        p_type: ptype,
+        p_cnpj: ptype === 'mei' ? onlyDigits(cnpj) : null,
+        p_name: ptype === 'mei' ? bizName.trim() : null,
+      }));
+    } catch (e) {
+      error = e;
+    } finally {
+      setBizBusy(false);
+    }
     if (error) return Alert.alert('Não foi possível salvar', errorMessage(error));
     setSavedType(ptype);
+    setBizConfirmed(true);
     Alert.alert('Tipo de cadastro salvo', ptype === 'mei' ? 'Você agora é parceiro VELO como MEI.' : 'Você agora é parceiro VELO como Pessoa Física.');
   }
 
@@ -206,8 +217,18 @@ export default function Perfil() {
                   <Input label="Nome da empresa (razão social)" value={bizName} onChangeText={setBizName} autoCapitalize="words" />
                 </>
               )}
-              {(ptype !== savedType || ptype === 'mei') && (
-                <Button title="Salvar tipo de cadastro" onPress={saveBusiness} loading={bizBusy} size="md" />
+              {!bizConfirmed && (
+                <T v="caption" style={{ fontSize: 13 }}>
+                  Confirme como você dirige para concluir o cadastro.
+                </T>
+              )}
+              {(ptype !== savedType || ptype === 'mei' || !bizConfirmed) && (
+                <Button
+                  title={!bizConfirmed && ptype === savedType ? (ptype === 'pf' ? 'Confirmar Pessoa Física' : 'Confirmar MEI') : 'Salvar tipo de cadastro'}
+                  onPress={saveBusiness}
+                  loading={bizBusy}
+                  size="md"
+                />
               )}
             </View>
           </MenuSection>

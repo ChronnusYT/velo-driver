@@ -3,7 +3,7 @@ import { Alert, KeyboardAvoidingView, ScrollView, View } from 'react-native';
 
 import { Button, Icon, Input, Row, Segmented, T, colors } from '@/components/ui';
 import { pixTypeLabel, type PixKeyType } from '@/lib/pix';
-import { errorMessage, supabase } from '@/lib/supabase';
+import { errorMessage, settle, supabase } from '@/lib/supabase';
 
 const TYPES: PixKeyType[] = ['celular', 'cpf', 'email', 'aleatoria'];
 const PLACEHOLDER: Record<PixKeyType, string> = {
@@ -23,7 +23,7 @@ export default function PixScreen() {
 
   const load = useCallback(async () => {
     const { data, error } = await supabase.rpc('my_pix_key');
-    if (error) return Alert.alert('Chave Pix', 'Rode o SQL "Velo 19 - Pix do motorista" no Supabase para usar esta tela.');
+    if (error) return Alert.alert('Chave Pix', 'A chave Pix não está disponível agora. Confira a internet e tente de novo; se continuar, fale com a VELO.');
     const d = data as { type: PixKeyType | null; key: string | null; name: string | null } | null;
     if (d?.key && d.type) {
       setType(d.type);
@@ -40,7 +40,7 @@ export default function PixScreen() {
 
   async function save() {
     setBusy(true);
-    const { error } = await supabase.rpc('set_pix_key', { p_type: type, p_key: key, p_name: name });
+    const { error } = await settle(supabase.rpc('set_pix_key', { p_type: type, p_key: key, p_name: name }));
     setBusy(false);
     if (error) return Alert.alert('Não foi possível salvar', errorMessage(error));
     Alert.alert('Chave Pix salva', 'Nas corridas em Pix, o passageiro paga direto nesta chave.');

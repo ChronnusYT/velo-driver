@@ -47,6 +47,9 @@ export default function Planejamento() {
   const [kmlTxt, setKmlTxt] = useState(() => (getPlan().kmPerLiter ? String(getPlan().kmPerLiter).replace('.', ',') : ''));
   const [vehicle, setVehicle] = useState<{ model: string | null; isMoto: boolean }>({ model: null, isMoto: false });
   const [hist, setHist] = useState<History>(DEFAULT_HISTORY);
+  // Pacote 62 (B20): comissão vigente lida do servidor (como no Acerto),
+  // sem número fixo — antes a meta saía com 15%.
+  const [commissionPct, setCommissionPct] = useState<number | null>(null);
   const [week, setWeek] = useState<{ byDay: number[]; ridesByDay: number[] }>({ byDay: Array(7).fill(0), ridesByDay: Array(7).fill(0) });
   const [loading, setLoading] = useState(false);
 
@@ -65,7 +68,7 @@ export default function Planejamento() {
     if (!uid) return;
     setLoading(true);
     const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
-    const [{ data: sum }, { data: rides }] = await Promise.all([
+    const [{ data: sum }, { data: rides }, { data: fs }] = await Promise.all([
       supabase.rpc('my_driver_summary'),
       supabase
         .from('rides')
@@ -74,15 +77,22 @@ export default function Planejamento() {
         .eq('status', 'completed')
         .gte('completed_at', since.toISOString())
         .order('completed_at', { ascending: true }),
+      supabase.from('fare_settings').select('commission_pct').eq('id', 1).single(),
     ]);
     setLoading(false);
+    const pct = (fs as { commission_pct?: number | string | null } | null)?.commission_pct;
+    if (pct != null && Number.isFinite(Number(pct))) setCommissionPct(Number(pct));
     const s = sum as DriverSummary | null;
     const cats = s?.categories ?? [];
     const isMoto = cats.some((c) => c.includes('moto')) && !cats.includes('carro');
     setVehicle({ model: s?.vehicle?.model ?? null, isMoto });
 
     const list = (rides ?? []) as RideRow[];
-    const net = (r: RideRow) => Number(r.fare_cents) - Number(r.commission_cents ?? Math.round(Number(r.fare_cents) * 0.15));
+    // comissão de cada corrida vem gravada nela; sem o dado, usa a vigente
+    const pctNow = pct != null && Number.isFinite(Number(pct)) ? Number(pct) : null;
+    const net = (r: RideRow) =>
+      Number(r.fare_cents) -
+      Number(r.commission_cents ?? (pctNow != null ? Math.round((Number(r.fare_cents) * pctNow) / 100) : 0));
     if (list.length >= 5) {
       // corridas por hora: em cada dia, do primeiro aceite à última corrida
       const days = new Map<string, { first: number; last: number; n: number }>();
@@ -121,7 +131,7 @@ export default function Planejamento() {
     return () => clearTimeout(t);
   }, [load]);
 
-  const r = useMemo(() => computePlan(plan, hist, kml), [plan, hist, kml]);
+  const r = useMemo(() => computePlan(plan, hist, kml, commissionPct), [plan, hist, kml, commissionPct]);
 
   // gasolina estimada das corridas já feitas (para chegar no "no bolso")
   const fuelPerRide = (hist.kmPerRide / Math.max(1, kml)) * plan.fuelPriceCents;
@@ -189,7 +199,7 @@ export default function Planejamento() {
           <Line icon="car-outline" label="Corridas" value={`≈ ${Math.ceil(r.ridesPerDay)}`} />
           <Line icon="hourglass-outline" label="Horas rodando" value={`≈ ${round1(r.hoursNeeded)} h`} hint={`você planejou ${plan.hoursPerDay} h`} />
           <Line icon="speedometer-outline" label="Km rodados" value={`≈ ${Math.round(r.kmPerDay)} km`} />
-          <Line icon="cash-outline" label="Valor das corridas (bruto)" value={money(r.grossDay)} last />
+          <Line icon="cash-outline" label="Valor das corridas (bruto)" value={r.grossDay != null ? money(r.grossDay) : '—'} last />
         </MenuSection>
 
         <MenuSection

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Alert, KeyboardAvoidingView, ScrollView, View } from 'react-native';
 
 import { Button, Card, Icon, Input, Row, Screen, T, colors, fonts } from '@/components/ui';
-import { errorMessage, supabase } from '@/lib/supabase';
+import { errorMessage, settle, supabase } from '@/lib/supabase';
 
 /**
  * Esqueci minha senha — visual do Pacote 36: fluxo em 3 etapas, como no
@@ -75,7 +75,7 @@ export default function RecuperarSenha() {
     const e = email.trim().toLowerCase();
     if (!e.includes('@')) return Alert.alert('E-mail', 'Digite o e-mail da sua conta.');
     setBusy(true);
-    const { error } = await supabase.auth.resetPasswordForEmail(e);
+    const { error } = await settle(supabase.auth.resetPasswordForEmail(e));
     setBusy(false);
     if (error) return Alert.alert('Não foi possível enviar', errorMessage(error));
     setStep('code');
@@ -86,7 +86,7 @@ export default function RecuperarSenha() {
     const token = code.replace(/\D/g, '');
     if (token.length < 6) return Alert.alert('Código', 'Digite o código de 6 números do e-mail.');
     setBusy(true);
-    const v = await supabase.auth.verifyOtp({ email: email.trim().toLowerCase(), token, type: 'recovery' });
+    const v = await settle(supabase.auth.verifyOtp({ email: email.trim().toLowerCase(), token, type: 'recovery' }));
     setBusy(false);
     if (v.error) return Alert.alert('Código inválido', 'O código está errado ou venceu. Peça um novo.');
     setStep('password');
@@ -96,7 +96,7 @@ export default function RecuperarSenha() {
     if (pass.length < 6) return Alert.alert('Senha', 'A senha nova precisa ter pelo menos 6 caracteres.');
     if (pass !== pass2) return Alert.alert('Senha', 'As duas senhas não são iguais.');
     setBusy(true);
-    const u = await supabase.auth.updateUser({ password: pass });
+    const u = await settle(supabase.auth.updateUser({ password: pass }));
     setBusy(false);
     if (u.error) return Alert.alert('Não foi possível salvar', errorMessage(u.error));
     Alert.alert('Senha nova salva', 'Pronto! Você já está conectado.', [{ text: 'Continuar', onPress: () => router.replace('/') }]);
@@ -135,6 +135,11 @@ export default function RecuperarSenha() {
             <View style={{ alignItems: 'center' }}>
               <Button title="Não chegou? Enviar de novo" variant="ghost" size="md" onPress={sendCode} disabled={busy} />
             </View>
+            {/* Pacote 62 (B14): se o e-mail vier com link em vez de código, o modelo
+                de e-mail do servidor está errado — o passageiro tem uma saída */}
+            <T v="caption" style={{ textAlign: 'center', fontSize: 12 }}>
+              O e-mail trouxe um link em vez de um código de 6 números? Fale com a VELO em Configuração › Fale com a VELO.
+            </T>
           </>
         )}
 

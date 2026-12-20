@@ -17,6 +17,11 @@ import type { Place } from '@/lib/types';
  */
 type LatLng = { lat: number; lng: number };
 
+/** ponto arredondado (~11 m) para o cache de endereço da tela */
+function cacheKey(lat: number, lng: number) {
+  return `${lat.toFixed(4)},${lng.toFixed(4)}`;
+}
+
 export function PickupConfirm({
   start,
   myPos,
@@ -58,35 +63,94 @@ export function PickupConfirm({
     return () => sub.remove();
   }, [onBack]);
 
-  useEffect(() => {
-    const first = seq.current;
-    if (!start.address) {
-      void reverseGeocode(start.lat, start.lng).then((a) => {
-        if (seq.current !== first) return;
-        setAddress(a);
-        setLoading(false);
-      });
+  // Pacote 62 (Bug 1): o mapa recebe o ponto inicial uma vez só (objeto
+  // estável); a última coordenada buscada e o cache evitam buscar o mesmo
+  // endereço de novo.
+  const [pickerCenter] = useState(() => ({ lat: start.lat, lng: start.lng }));
+  const lastFetched = useRef<LatLng | null>(start.address ? { lat: start.lat, lng: start.lng } : null);
+  const [cache] = useState(() => {
+    const m = new Map<string, string>();
+    if (start.address) m.set(cacheKey(start.lat, start.lng), start.address);
+    return m;
+  });
+
+  /**
+   * Busca o endereço de um ponto. Regras do Pacote 62:
+   * - a 25 m ou menos da última coordenada buscada: não busca nem mexe no texto;
+   * - ponto arredondado já buscado nesta tela: usa o cache, sem chamar o serviço;
+   * - durante a busca o último endereço válido continua na tela; só troca por
+   *   endereço novo não vazio (erro ou vazio mantém o anterior).
+   */
+  function lookup(p: LatLng, delay: number) {
+    if (lastFetched.current && kmBetween(lastFetched.current, p) <= 0.025) return;
+    const key = cacheKey(p.lat, p.lng);
+    const hit = cache.get(key);
+    lastFetched.current = p;
+    if (hit) {
+      seq.current += 1;
+      if (timer.current) clearTimeout(timer.current);
+      setAddress(hit);
+      setLoading(false);
+      return;
     }
+    const my = ++seq.current;
+    if (timer.current) clearTimeout(timer.current);
+    setLoading(true);
+    timer.current = setTimeout(async () => {
+      let a = '';
+      try {
+        a = (await reverseGeocode(p.lat, p.lng)).trim();
+      } catch {
+        a = '';
+      }
+      if (my !== seq.current) return;
+      if (a) {
+        cache.set(key, a);
+        setAddress(a);
+      } else {
+        // falhou: libera nova tentativa neste ponto e mantém o texto anterior
+        lastFetched.current = null;
+      }
+      setLoading(false);
+    }, delay);
+  }
+
+  useEffect(() => {
+    // fora do corpo do efeito: a busca mexe no estado da tela
+    const first = setTimeout(() => {
+      if (!start.address) lookup({ lat: start.lat, lng: start.lng }, 0);
+    }, 0);
     return () => {
+      clearTimeout(first);
       seq.current += 1;
       if (timer.current) clearTimeout(timer.current);
     };
-    // só no primeiro ponto; os seguintes vêm de onCenterChange
+    // só no primeiro ponto; os seguintes vêm do arrasto ou do centralizar
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // chamado só quando o DEDO move o mapa (ride-map confere userInteraction)
   function onCenterChange(p: LatLng) {
     setDragging(false);
     setCenter(p);
-    setLoading(true);
-    const my = ++seq.current;
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(async () => {
-      const a = await reverseGeocode(p.lat, p.lng);
-      if (my !== seq.current) return;
-      setAddress(a);
+    lookup(p, 300);
+  }
+
+  // centralizar: move a câmera e atualiza o endereço uma vez, explicitamente
+  function recenterOnMe() {
+    if (!myPos) return;
+    setRecenter((n) => n + 1);
+    const p = { lat: myPos.lat, lng: myPos.lng };
+    setCenter(p);
+    if (myPos.address && myPos.address.trim()) {
+      lastFetched.current = p;
+      cache.set(cacheKey(p.lat, p.lng), myPos.address);
+      seq.current += 1;
+      setAddress(myPos.address);
       setLoading(false);
-    }, 300);
+    } else {
+      lookup(p, 0);
+    }
   }
 
   const parts = address.split(',').map((x) => x.trim()).filter(Boolean);
@@ -108,7 +172,7 @@ export function PickupConfirm({
   return (
     <View style={styles.overlay}>
       <RideMap
-        pickerCenter={{ lat: start.lat, lng: start.lng }}
+        pickerCenter={pickerCenter}
         onCenterChange={onCenterChange}
         onCenterMoveStart={() => setDragging(true)}
         centerSignal={recenter}
@@ -120,7 +184,7 @@ export function PickupConfirm({
       <View pointerEvents="none" style={styles.pinWrap}>
         <Animated.View style={{ alignItems: 'center', transform: [{ translateY: pinY }] }}>
           <View style={styles.bubble}>
-            {loading && !dragging ? (
+            {loading && !address && !dragging ? (
               <ActivityIndicator size="small" color="#FFFFFF" />
             ) : (
               <T style={styles.bubbleTxt}>{dragging ? 'Solte no local' : 'Embarque aqui'}</T>
@@ -142,7 +206,7 @@ export function PickupConfirm({
       <SafeAreaView edges={['bottom']} style={styles.bottom} pointerEvents="box-none">
         {myPos && (
           <Pressable
-            onPress={() => setRecenter((n) => n + 1)}
+            onPress={recenterOnMe}
             accessibilityRole="button"
             accessibilityLabel="Voltar o pino para a minha localização"
             style={[styles.round, styles.locate]}>
@@ -162,7 +226,7 @@ export function PickupConfirm({
             style={({ pressed }) => [styles.addr, pressed && { opacity: 0.85 }]}>
             <View style={styles.addrDot} />
             <View style={{ flex: 1 }}>
-              {loading ? (
+              {loading && !address ? (
                 <T v="strong" style={{ color: colors.muted }}>Buscando endereço…</T>
               ) : (
                 <>

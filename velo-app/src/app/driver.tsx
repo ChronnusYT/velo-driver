@@ -4,6 +4,8 @@ import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import * as Location from "expo-location";
 import * as Notifications from "expo-notifications";
 import { router, useFocusEffect } from "expo-router";
+import Storage from "expo-sqlite/kv-store";
+import { PhotoAvatar } from "@/components/profile-header";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Alert,
@@ -23,7 +25,6 @@ import { RateRide } from "@/components/rate-ride";
 import { GuaranteeCard } from "@/components/benefit-guarantee";
 import { RideMap } from "@/components/ride-map";
 import {
-  Avatar,
   Badge,
   Button,
   Card,
@@ -38,6 +39,7 @@ import {
   Route,
   Row,
   Screen,
+  Segmented,
   T,
   colors,
   fonts,
@@ -74,8 +76,8 @@ import { reportMeta, type ReportKind, type RoadReport } from "@/lib/road-reports
 import { bestHotspot } from "@/lib/hotspot";
 import { speak, updateSettings, useSettings } from "@/lib/settings";
 import { distanceText } from "@/lib/route";
-import { errorMessage, supabase } from "@/lib/supabase";
-import type { Driver, HeatCell, OpenRide, SurgeZone, Vehicle } from "@/lib/types";
+import { errorMessage, settle, supabase } from "@/lib/supabase";
+import type { Driver, HeatCell, OpenRide, Ride, SurgeZone, Vehicle } from "@/lib/types";
 
 const nextAction: Record<
   string,
@@ -100,6 +102,19 @@ const TAXIMETRO_LIBERADO = GIROBACK_VISIVEL;
  * (ex.: em análise → aprovada), o cartão novo aparece.
  */
 const dismissedCards = new Set<string>();
+
+/** Pacote 62 (B12): intenção de ficar online após a selfie do dia */
+const WANT_ONLINE_KEY = "velo.wantOnlineAfterSelfie.v1";
+/** Pacote 62 (B19): o servidor aceita "não pagou" só até 3 h após a corrida. */
+function unpaidOpen(r: { completed_at?: string | null }) {
+  if (!r.completed_at) return true;
+  return Date.now() - new Date(r.completed_at).getTime() < 3 * 3600 * 1000;
+}
+
+function todayKey() {
+  const d = new Date();
+  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+}
 
 function CardClose({ onPress, label }: { onPress: () => void; label: string }) {
   return (
@@ -299,19 +314,46 @@ function DriverPending({
 }) {
   const [summary, setSummary] = useState<DriverSummary | null>(null);
   const [noDocsTable, setNoDocsTable] = useState(false);
+  // Pacote 62 (B11): chave Pix já no cadastro, antes de ficar online
+  const [hasPix, setHasPix] = useState<boolean | null>(null);
+  // Pacote 62 (B2b): pendente/bloqueado corrige CNH e veículo e reenvia
+  const [fixing, setFixing] = useState(false);
 
   const loadDocs = useCallback(async () => {
-    const { data, error } = await supabase.rpc("my_driver_summary");
-    if (error) return setNoDocsTable(true);
-    setSummary(data as DriverSummary);
+    try {
+      const [sum, pix] = await Promise.all([supabase.rpc("my_driver_summary"), supabase.rpc("my_pix_key")]);
+      if (!pix.error) setHasPix(Boolean((pix.data as { key?: string | null } | null)?.key));
+      if (sum.error) return setNoDocsTable(true);
+      setSummary(sum.data as DriverSummary);
+    } catch {
+      // sem internet: mantém o que já está na tela; "Verificar aprovação" tenta de novo
+    }
   }, []);
 
-  // recarrega ao voltar da tela de documentos
+  // recarrega ao voltar da tela de documentos / Pix / Perfil
   useFocusEffect(
     useCallback(() => {
       loadDocs();
     }, [loadDocs]),
   );
+
+  // Pacote 62 (B9): a aprovação aparece sozinha — confere a cada 60 s
+  // (espaçado, sem polling curto) e ao voltar para o app. O botão
+  // "Verificar aprovação" continua como reserva.
+  useEffect(() => {
+    const check = () => {
+      void loadDocs();
+      onCheck();
+    };
+    const t = setInterval(check, 60000);
+    const app = AppState.addEventListener("change", (st) => {
+      if (st === "active") check();
+    });
+    return () => {
+      clearInterval(t);
+      app.remove();
+    };
+  }, [loadDocs, onCheck]);
 
   const docs = REQUIRED_DOCS.map((t) => {
     const meta = DOCS.find((d) => d.type === t)!;
@@ -327,12 +369,27 @@ function DriverPending({
       ? "Cadastro em análise"
       : "Envie seus documentos";
   const text = blocked
-    ? "Fale com a equipe VELO para entender o motivo e regularizar sua conta."
+    ? "Fale com a equipe VELO pelo botão abaixo para entender o motivo. Se algum dado estiver errado, corrija e reenvie."
     : noDocsTable
       ? "Recebemos seus dados. Assim que a equipe VELO aprovar, você já pode ficar online e receber corridas."
       : waiting
         ? "Documentos recebidos. A equipe VELO confere em até 1 dia útil. Quando aprovar, o app libera as corridas."
         : `Falta${missing.length > 1 ? "m" : ""} ${missing.length} documento${missing.length > 1 ? "s" : ""}. Sem ${missing.length > 1 ? "eles" : "ele"} a equipe VELO não consegue aprovar seu cadastro.`;
+
+  if (fixing)
+    return (
+      <DriverOnboarding
+        mode="fix"
+        initial={vehicle}
+        onDone={() => {
+          setFixing(false);
+          void loadDocs();
+          onCheck();
+        }}
+        onCancel={() => setFixing(false)}
+        onLogout={onLogout}
+      />
+    );
 
   return (
     <Screen>
@@ -381,6 +438,43 @@ function DriverPending({
               <T v="caption">{vehicle.year}</T>
             </View>
             <Plate plate={vehicle.plate} />
+          </Card>
+
+          {/* Pacote 62 (B4): texto igual ao comportamento atual — a selfie dos
+              documentos é para conferir a identidade; a foto que o passageiro
+              vê é a foto de perfil aprovada */}
+          {!blocked && (
+            <T v="caption" style={{ fontSize: 13 }}>
+              A selfie dos documentos serve para conferir sua identidade. Depois da
+              aprovação, envie sua foto de perfil em Perfil: é ela que o passageiro vê,
+              depois que a equipe VELO aprovar.
+            </T>
+          )}
+
+          {/* Pacote 62 (B11): chave Pix pedida já no cadastro */}
+          <Pressable
+            onPress={() => router.push("/pix")}
+            accessibilityRole="button"
+            accessibilityLabel="Chave Pix para receber"
+            style={({ pressed }) => [{ opacity: pressed ? 0.85 : 1 }]}>
+            <Card style={{ flexDirection: "row", alignItems: "center", gap: 12, borderColor: hasPix === false ? colors.warning : colors.border }}>
+              <Icon name="qr-code-outline" size={24} color={hasPix ? colors.brand : colors.warning} />
+              <View style={{ flex: 1 }}>
+                <T v="strong">{hasPix ? "Chave Pix cadastrada" : "Cadastre sua chave Pix"}</T>
+                <T v="caption">
+                  {hasPix ? "É nela que o passageiro paga as corridas Pix." : "Sem chave Pix você não recebe corridas pagas em Pix."}
+                </T>
+              </View>
+              <Icon name="chevron-forward" size={18} color={colors.muted} />
+            </Card>
+          </Pressable>
+
+          {/* Pacote 62 (B2b): corrigir dados e falar com a VELO, também para bloqueado */}
+          <Card style={{ gap: 4 }}>
+            <T v="strong" style={{ marginBottom: 4 }}>Algum dado errado?</T>
+            <Button title="Corrigir CNH e veículo" icon="create-outline" variant="secondary" size="md" onPress={() => setFixing(true)} />
+            <Button title="Pessoa Física ou MEI" icon="briefcase-outline" variant="ghost" size="md" onPress={() => router.push("/perfil")} />
+            <Button title="Fale com a VELO" icon="chatbubbles-outline" variant="ghost" size="md" onPress={() => router.push("/suporte")} />
           </Card>
         </View>
         <View style={{ flex: 1 }} />
@@ -436,6 +530,9 @@ function DriverWork({
       : null,
   );
   const [openRides, setOpenRides] = useState<OpenRide[]>([]);
+  // Pacote 62 (B22): falha da lista de ofertas aparece com "Tentar de novo"
+  const [listError, setListError] = useState(false);
+  const reloadOpenRef = useRef<() => void>(() => {});
   const voice = settings.voice;
   const [docAlert, setDocAlert] = useState(false);
   // por corrida: 'velo' = GPS do app; 'waze'/'google' = app externo
@@ -450,6 +547,8 @@ function DriverWork({
   const [codePausedUntil, setCodePausedUntil] = useState<number | null>(null);
   const [safetyAlert, setSafetyAlert] = useState<SafetyAlert | null>(null);
   const [paidAsked, setPaidAsked] = useState<string | null>(null);
+  // Pacote 62 (B19): corrida que ainda espera o "Recebeu?" depois da avaliação
+  const [payCheckRide, setPayCheckRide] = useState<Ride | null>(null);
   useEffect(() => {
     supabase.rpc("my_driver_summary").then(({ data, error }) => {
       if (error || !data) return;
@@ -462,6 +561,8 @@ function DriverWork({
   // Pacote 57: botão centralizar (mira) em todos os estados
   const [centerSignal, setCenterSignal] = useState(0);
   const lastSent = useRef(0);
+  // Pacote 62 (B17): envio da posição falhando (sem internet) vira aviso
+  const [sendFailing, setSendFailing] = useState(false);
   // corridas que o motorista deixou passar: voltam 1 vez após 45 s e depois ficam no radar
   const [ignored, setIgnored] = useState<Record<string, { at: number; times: number }>>({});
   const [nowTick, setNowTick] = useState(() => Date.now());
@@ -525,10 +626,23 @@ function DriverWork({
             // envio ao banco: 10 s na corrida (mapa do passageiro e taxímetro), 20 s sem corrida
             if (!bgRef.current && Date.now() - lastSent.current > (inRide ? 10000 : 20000)) {
               lastSent.current = Date.now();
-              supabase.rpc("update_driver_location", {
-                p_lat: p.lat,
-                p_lng: p.lng,
-              });
+              // Pacote 62 (Bug 3): no supabase-js a chamada só sai quando a
+              // promessa é consumida; sem o .then a posição nunca era enviada
+              // com o segundo plano desligado (carro parado para o passageiro,
+              // motorista sumindo das chamadas). Falhou: sem alerta; libera o
+              // próximo ciclo do GPS para tentar de novo (mesmo ritmo).
+              supabase
+                .rpc("update_driver_location", { p_lat: p.lat, p_lng: p.lng })
+                .then(
+                  ({ error }) => {
+                    if (error) lastSent.current = 0;
+                    setSendFailing(Boolean(error));
+                  },
+                  () => {
+                    lastSent.current = 0;
+                    setSendFailing(true);
+                  },
+                );
             }
           },
         );
@@ -644,14 +758,24 @@ function DriverWork({
     let pending: ReturnType<typeof setTimeout> | null = null;
     const load = async () => {
       // v3 (Velo 14) traz dinâmica; reservas para o servidor antigo
-      let { data, error } = await supabase.rpc("list_open_rides_v6");
-      if (error) ({ data, error } = await supabase.rpc("list_open_rides_v5"));
-      if (error) ({ data, error } = await supabase.rpc("list_open_rides_v4"));
-      if (error) ({ data, error } = await supabase.rpc("list_open_rides_v3"));
-      if (error) ({ data, error } = await supabase.rpc("list_open_rides_v2"));
-      if (error) ({ data } = await supabase.rpc("list_open_rides"));
+      // Pacote 62 (B22): settle() nunca lança; se todas falharem, a lista
+      // velha sai da tela (não dá para aceitar oferta vencida) e aparece o
+      // erro com "Tentar de novo" — antes ficava "Procurando corridas" mudo.
+      let { data, error } = await settle(supabase.rpc("list_open_rides_v6"));
+      if (error) ({ data, error } = await settle(supabase.rpc("list_open_rides_v5")));
+      if (error) ({ data, error } = await settle(supabase.rpc("list_open_rides_v4")));
+      if (error) ({ data, error } = await settle(supabase.rpc("list_open_rides_v3")));
+      if (error) ({ data, error } = await settle(supabase.rpc("list_open_rides_v2")));
+      if (error) ({ data, error } = await settle(supabase.rpc("list_open_rides")));
+      if (error) {
+        setOpenRides([]);
+        setListError(true);
+        return;
+      }
+      setListError(false);
       setOpenRides((data as OpenRide[]) ?? []);
     };
+    reloadOpenRef.current = () => void load();
     const soon = () => {
       if (pending) return;
       pending = setTimeout(() => {
@@ -772,7 +896,7 @@ function DriverWork({
       }
       if (code === "review") {
         // Pacote 44: o cartão de status assume daqui e entra online ao aprovar
-        wantOnlineAfterSelfie.current = true;
+        markWantOnline();
         void loadSelfie();
       }
       else if (code === "rejected")
@@ -800,7 +924,7 @@ function DriverWork({
       const r = await takeDailySelfie(driver.id);
       void loadSelfie();
       if (r.mode === "approve_first" && r.status !== "approved") {
-        wantOnlineAfterSelfie.current = true;
+        markWantOnline();
         return;
       }
       await toggleOnline(true, true);
@@ -826,7 +950,17 @@ function DriverWork({
   // sem precisar tocar de novo. Sem o SQL Velo 40, o cartão não aparece.
   type SelfieState = { mode: string | null; status: string | null; note: string | null; attempts: number; blocked: boolean };
   const [selfie, setSelfie] = useState<SelfieState | null>(null);
-  const wantOnlineAfterSelfie = useRef(false);
+  // Pacote 62 (B12): a intenção de entrar online depois da selfie fica
+  // guardada no aparelho (vale só para hoje). Antes ficava só na memória e
+  // dependia de o app ter visto o status "pendente": com aprovação rápida
+  // ou reabrindo o app, a promessa "você entra online automaticamente" falhava.
+  const markWantOnline = useCallback(() => {
+    try {
+      Storage.setItemSync(WANT_ONLINE_KEY, todayKey());
+    } catch {
+      // sem armazenamento: o motorista entra online pelo botão
+    }
+  }, []);
   const toggleOnlineRef = useRef(toggleOnline);
   useEffect(() => {
     toggleOnlineRef.current = toggleOnline;
@@ -835,14 +969,22 @@ function DriverWork({
     const { data, error } = await supabase.rpc("my_daily_check");
     if (error || !data) return;
     const next = data as SelfieState;
-    setSelfie((prev) => {
-      if (prev?.status === "pending" && next.status === "approved" && wantOnlineAfterSelfie.current) {
-        wantOnlineAfterSelfie.current = false;
-        Alert.alert("Selfie aprovada", "Tudo certo. Você já está ficando online.");
-        void toggleOnlineRef.current(true, true);
+    setSelfie(next);
+    let want = false;
+    try {
+      want = Storage.getItemSync(WANT_ONLINE_KEY) === todayKey();
+    } catch {
+      want = false;
+    }
+    if (next.status === "approved" && want) {
+      try {
+        Storage.removeItemSync(WANT_ONLINE_KEY);
+      } catch {
+        // segue
       }
-      return next;
-    });
+      Alert.alert("Selfie aprovada", "Tudo certo. Você já está ficando online.");
+      void toggleOnlineRef.current(true, true);
+    }
   }, []);
   useEffect(() => {
     if (driver.is_online) return;
@@ -867,17 +1009,55 @@ function DriverWork({
     setDismissTick((n) => n + 1);
   }, []);
   const selfieCardKey = selfie ? `selfie:${selfie.blocked ? "blocked" : selfie.status ?? "none"}` : "selfie";
+  // Pacote 62 (B11): chave Pix cadastrada? (reconfere ao voltar da tela Pix)
+  const [hasPix, setHasPix] = useState<boolean | null>(null);
+  useFocusEffect(
+    useCallback(() => {
+      let alive = true;
+      supabase.rpc("my_pix_key").then(
+        ({ data, error }) => {
+          if (!alive || error) return;
+          setHasPix(Boolean((data as { key?: string | null } | null)?.key));
+        },
+        () => {},
+      );
+      return () => {
+        alive = false;
+      };
+    }, []),
+  );
+  const warnedNoPix = useRef(false);
   useEffect(() => {
-    let alive = true;
-    supabase.rpc("my_driver_business").then(({ data, error }) => {
-      if (!alive || error) return;
-      const chosen = (data as { chosen?: boolean } | null)?.chosen;
-      setBizChosen(typeof chosen === "boolean" ? chosen : null);
-    });
-    return () => {
-      alive = false;
-    };
-  }, []);
+    if (!driver.is_online || hasPix !== false || warnedNoPix.current) return;
+    warnedNoPix.current = true;
+    Alert.alert(
+      "Cadastre sua chave Pix",
+      "Sem chave Pix você não recebe corridas pagas em Pix. Dinheiro e cartão continuam chegando.",
+      [
+        { text: "Agora não", style: "cancel" },
+        { text: "Cadastrar", onPress: () => router.push("/pix") },
+      ],
+    );
+  }, [driver.is_online, hasPix]);
+
+  // Pacote 62 (B2a): reconfere ao voltar para a tela (ex.: depois de
+  // confirmar PF/MEI no Perfil o cartão some na hora, sem reabrir o app)
+  useFocusEffect(
+    useCallback(() => {
+      let alive = true;
+      supabase.rpc("my_driver_business").then(
+        ({ data, error }) => {
+          if (!alive || error) return;
+          const chosen = (data as { chosen?: boolean } | null)?.chosen;
+          setBizChosen(typeof chosen === "boolean" ? chosen : null);
+        },
+        () => {},
+      );
+      return () => {
+        alive = false;
+      };
+    }, []),
+  );
 
   // aviso de acerto em atraso (Velo 25): consulta ao ficar online e a cada 10 min
   const [debt, setDebt] = useState<{ warn: boolean; blocked: boolean; overdue_cents: number } | null>(null);
@@ -898,7 +1078,8 @@ function DriverWork({
   async function accept(id: string) {
     const offer = openRides.find((r) => r.id === id);
     setBusy(id);
-    const { error } = await supabase.rpc("accept_ride", { p_ride_id: id });
+    // Pacote 62 (B13): settle() nunca lança — o botão sempre para de girar
+    const { error } = await settle(supabase.rpc("accept_ride", { p_ride_id: id }));
     setBusy(null);
     refresh();
     if (error) {
@@ -941,7 +1122,7 @@ function DriverWork({
     }
     if (ride.status === "arriving") {
       setBusy("advance");
-      const { error } = await supabase.rpc("start_ride_no_code", { p_ride_id: ride.id });
+      const { error } = await settle(supabase.rpc("start_ride_no_code", { p_ride_id: ride.id }));
       setBusy(null);
       if (error) return Alert.alert("Não foi possível iniciar a viagem", errorMessage(error));
       const ext = rideNav?.id === ride.id && rideNav.mode !== "velo" ? rideNav.mode : null;
@@ -950,9 +1131,7 @@ function DriverWork({
       return;
     }
     setBusy("advance");
-    const { error } = await supabase.rpc("advance_ride", {
-      p_ride_id: ride.id,
-    });
+    const { error } = await settle(supabase.rpc("advance_ride", { p_ride_id: ride.id }));
     setBusy(null);
     if (error) Alert.alert("Erro", errorMessage(error));
     refresh();
@@ -1023,10 +1202,16 @@ function DriverWork({
     if (!g) return false;
     return g.times >= 2 || nowTick - g.at < REOFFER_MS;
   };
-  const visibleRides = driver.is_online && !ride ? openRides.filter((r) => !isHidden(r.id)) : [];
-  const radarRides = driver.is_online && !ride ? openRides.filter((r) => isHidden(r.id)) : [];
-  const skipOffer = (id: string) =>
+  // Pacote 62 (B11): sem chave Pix, corrida paga em Pix não vira oferta
+  // (antes o motorista aceitava e só descobria no meio da corrida)
+  const offerable = hasPix === false ? openRides.filter((r) => r.payment_method !== "pix") : openRides;
+  const visibleRides = driver.is_online && !ride ? offerable.filter((r) => !isHidden(r.id)) : [];
+  const radarRides = driver.is_online && !ride ? offerable.filter((r) => isHidden(r.id)) : [];
+  const skipOffer = (id: string) => {
+    // Pacote 62 (cosmético): a voz anuncia de novo quando a oferta volta depois de ignorada
+    if (announced.current === id) announced.current = null;
     setIgnored((m) => ({ ...m, [id]: { at: Date.now(), times: (m[id]?.times ?? 0) + 1 } }));
+  };
   // destino guardado para o aviso em segundo plano (Waze/Maps aberto por cima)
   useEffect(() => {
     setRideActive(Boolean(ride));
@@ -1090,6 +1275,9 @@ function DriverWork({
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [offerId, settings.announceOffers]);
+  // Pacote 62 (B19): o cartão "Recebeu?" vem da corrida recém-terminada ou
+  // da que ficou pendente depois da avaliação (some ao confirmar/avisar)
+  const doneRide = finishedRide ?? (!ride && payCheckRide && paidAsked !== payCheckRide.id ? payCheckRide : null);
   const goingToPickup =
     ride && (ride.status === "accepted" || ride.status === "arriving");
   const zoneHere = position ? surgeHere(surge, position) : null;
@@ -1314,41 +1502,58 @@ function DriverWork({
           ) : undefined
         }
       >
-        {finishedRide ? (
+        {doneRide ? (
           <>
-            {(finishedRide.payment_method === "cash" || finishedRide.payment_method === "pix" || finishedRide.payment_method === "card") && paidAsked !== finishedRide.id && (
+            {(doneRide.payment_method === "cash" || doneRide.payment_method === "pix" || doneRide.payment_method === "card") && paidAsked !== doneRide.id && (
               <Card style={{ gap: 12, borderColor: colors.cta }}>
                 <Row gap={10}>
-                  <Icon name={finishedRide.payment_method === "pix" ? "qr-code-outline" : finishedRide.payment_method === "card" ? "card-outline" : "cash-outline"} size={24} color={colors.text} />
+                  <Icon name={doneRide.payment_method === "pix" ? "qr-code-outline" : doneRide.payment_method === "card" ? "card-outline" : "cash-outline"} size={24} color={colors.text} />
                   <T v="strong" style={{ flex: 1 }}>
-                    Recebeu {money(finishedRide.fare_cents - Number(finishedRide.coin_used_cents ?? 0))} {paymentIn[finishedRide.payment_method]}?
-                    {Number(finishedRide.coin_used_cents ?? 0) > 0 ? ` (+ ${money(Number(finishedRide.coin_used_cents))} em Velo Coin no acerto)` : ""}
+                    Recebeu {money(doneRide.fare_cents - Number(doneRide.coin_used_cents ?? 0))} {paymentIn[doneRide.payment_method]}?
+                    {Number(doneRide.coin_used_cents ?? 0) > 0 ? ` (+ ${money(Number(doneRide.coin_used_cents))} em Velo Coin no acerto)` : ""}
                   </T>
                 </Row>
+                {/* Pacote 62 (B19): prazo visível e coerente com o servidor (3 h) */}
+                <T v="caption" style={{ fontSize: 12 }}>
+                  {unpaidOpen(doneRide)
+                    ? "Se não pagou, avise em até 3 horas depois da corrida. Também dá para avisar pelo histórico."
+                    : "O prazo de 3 horas para avisar que não pagou terminou. Se houve problema, fale com a VELO."}
+                </T>
                 <Row>
-                  <Button
-                    title="Não pagou"
-                    variant="ghost"
-                    size="md"
-                    style={{ flex: 1 }}
-                    onPress={() => reportUnpaid(finishedRide.id)}
-                  />
+                  {unpaidOpen(doneRide) && (
+                    <Button
+                      title="Não pagou"
+                      variant="ghost"
+                      size="md"
+                      style={{ flex: 1 }}
+                      onPress={() => reportUnpaid(doneRide.id)}
+                    />
+                  )}
                   <Button
                     title="Sim, recebi"
                     variant="brand"
                     size="md"
                     style={{ flex: 1 }}
-                    onPress={() => setPaidAsked(finishedRide.id)}
+                    onPress={() => setPaidAsked(doneRide.id)}
                   />
                 </Row>
               </Card>
             )}
-            <RateRide
-              onBlue
-              ride={finishedRide}
-              who="o passageiro"
-              onDone={clearFinished}
-            />
+            {finishedRide && (
+              <RateRide
+                onBlue
+                ride={finishedRide}
+                who="o passageiro"
+                onDone={() => {
+                  // Pacote 62 (B19): pular/enviar a avaliação não apaga o "Recebeu?"
+                  // enquanto o pagamento não foi confirmado e o prazo está aberto
+                  if (paidAsked !== finishedRide.id && unpaidOpen(finishedRide) && ["cash", "pix", "card"].includes(finishedRide.payment_method)) {
+                    setPayCheckRide(finishedRide);
+                  }
+                  clearFinished();
+                }}
+              />
+            )}
             {/* Correção A6: oferta nova não fica escondida atrás da
                 avaliação/"Recebeu?" — aparece logo abaixo, aceitável já. */}
             {driver.is_online && visibleRides[0] && (
@@ -1404,7 +1609,8 @@ function DriverWork({
 
             <Card style={{ gap: 14 }}>
               <Row gap={12}>
-                <Avatar name={ride.passenger?.name} />
+                {/* Pacote 62 (B4): foto aprovada do passageiro (o servidor já entrega o caminho) */}
+                <PhotoAvatar name={ride.passenger?.name} path={ride.passenger?.photo_path} size={48} />
                 <View style={{ flex: 1 }}>
                   <T v="strong" numberOfLines={1}>
                     {ride.passenger?.name ?? "Passageiro"}
@@ -1415,9 +1621,13 @@ function DriverWork({
                       : "Passageiro novo na VELO"}
                   </T>
                 </View>
-                <T v="money" style={{ fontSize: 22 }}>
-                  {money(ride.fare_cents)}
-                </T>
+                {/* Pacote 62 (B7): o motorista vê só o ganho dele (sem o total do passageiro) */}
+                <View style={{ alignItems: "flex-end" }}>
+                  <T v="caption" style={{ fontSize: 12 }}>Seu ganho</T>
+                  <T v="money" style={{ fontSize: 22 }}>
+                    {money(Number(ride.fare_cents) - Number(ride.commission_cents ?? 0))}
+                  </T>
+                </View>
               </Row>
               <Route
                 from={shortAddress(ride.origin_address)}
@@ -1618,6 +1828,30 @@ function DriverWork({
                 </View>
               </Row>
             </Row>
+            {listError && driver.is_online && (
+              <Row gap={8} style={{ alignItems: "center" }}>
+                <Icon name="warning-outline" size={16} color={colors.warning} />
+                <T style={{ flex: 1, fontSize: 13, color: "#FFFFFF" }}>
+                  Não deu para buscar as corridas agora.
+                </T>
+                <Pressable
+                  onPress={() => reloadOpenRef.current()}
+                  accessibilityRole="button"
+                  accessibilityLabel="Tentar buscar as corridas de novo"
+                  hitSlop={8}
+                >
+                  <T style={{ fontSize: 13, fontFamily: fonts.semibold, color: "#00C490" }}>Tentar de novo</T>
+                </Pressable>
+              </Row>
+            )}
+            {sendFailing && driver.is_online && (
+              <Row gap={8} style={{ alignItems: "center" }}>
+                <Icon name="cloud-offline-outline" size={16} color={colors.warning} />
+                <T style={{ flex: 1, fontSize: 13, color: "#FFFFFF" }}>
+                  Sem conexão: sua posição não está chegando aos passageiros. Confira a internet.
+                </T>
+              </Row>
+            )}
             {debt?.warn && (
               <Pressable onPress={() => router.push("/acerto")} accessibilityRole="button">
                 <Card
@@ -1678,19 +1912,53 @@ function DriverWork({
 
 /* ------------------------------------------------------------------ */
 
+type VehicleKind = "carro" | "moto";
+
+/**
+ * Pacote 62 (B3): grava o tipo de veículo. As categorias moram no banco
+ * (padrão {carro}) e só o painel muda; o app chama a função
+ * set_driver_vehicle_kind (a ser criada no servidor) e, até ela existir,
+ * guarda a escolha na conta do motorista para o painel ver.
+ */
+async function saveVehicleKind(kind: VehicleKind): Promise<string | null> {
+  try {
+    await supabase.auth.updateUser({ data: { vehicle_kind: kind } });
+  } catch {
+    // segue: o servidor é a fonte principal
+  }
+  try {
+    const { error } = await supabase.rpc("set_driver_vehicle_kind", { p_kind: kind });
+    if (!error) return null;
+    if (error.code === "PGRST202" || /set_driver_vehicle_kind/i.test(error.message)) return null;
+    return errorMessage(error);
+  } catch (e) {
+    return errorMessage(e);
+  }
+}
+
 function DriverOnboarding({
   onDone,
   onLogout,
+  mode = "new",
+  initial,
+  onCancel,
 }: {
   onDone: () => void;
   onLogout: () => void;
+  /** Pacote 62 (B2b): "fix" = pendente/bloqueado corrigindo os dados */
+  mode?: "new" | "fix";
+  initial?: Vehicle;
+  onCancel?: () => void;
 }) {
+  const { session } = useAuth();
+  const metaKind = (session?.user.user_metadata as { vehicle_kind?: string } | undefined)?.vehicle_kind;
+  const [kind, setKind] = useState<VehicleKind>(metaKind === "moto" ? "moto" : "carro");
   const [cnh, setCnh] = useState("");
   const [ear, setEar] = useState(false);
-  const [plate, setPlate] = useState("");
-  const [model, setModel] = useState("");
-  const [color, setColor] = useState("");
-  const [year, setYear] = useState("");
+  const [plate, setPlate] = useState(initial?.plate ?? "");
+  const [model, setModel] = useState(initial?.model ?? "");
+  const [color, setColor] = useState(initial?.color ?? "");
+  const [year, setYear] = useState(initial?.year ? String(initial.year) : "");
   const [busy, setBusy] = useState(false);
 
   async function submit() {
@@ -1709,17 +1977,32 @@ function DriverOnboarding({
       return Alert.alert("Ano do veículo inválido.");
 
     setBusy(true);
-    const { error } = await supabase.rpc("submit_driver_profile", {
-      p_cnh_number: cnh.replace(/\D/g, ""),
-      p_cnh_has_ear: ear,
-      p_plate: plate.replace("-", "").trim(),
-      p_model: model.trim(),
-      p_color: color.trim(),
-      p_year: y,
-    });
-    setBusy(false);
-    if (error) return Alert.alert("Erro ao enviar", errorMessage(error));
-    onDone();
+    // Pacote 62 (B13): o botão sempre para de girar, com erro visível
+    try {
+      const { error } = await supabase.rpc("submit_driver_profile", {
+        p_cnh_number: cnh.replace(/\D/g, ""),
+        p_cnh_has_ear: ear,
+        p_plate: plate.replace("-", "").trim(),
+        p_model: model.trim(),
+        p_color: color.trim(),
+        p_year: y,
+      });
+      if (error) return Alert.alert("Erro ao enviar", errorMessage(error));
+      const kindErr = await saveVehicleKind(kind);
+      if (kindErr) {
+        Alert.alert(
+          "Tipo de veículo",
+          `Seus dados foram enviados, mas não deu para gravar que você dirige ${kind === "moto" ? "moto" : "carro"}. Avise a VELO em Fale com a VELO.`,
+        );
+      } else if (mode === "fix") {
+        Alert.alert("Dados enviados", "A equipe VELO vai conferir de novo.");
+      }
+      onDone();
+    } catch (e) {
+      Alert.alert("Erro ao enviar", errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -1741,6 +2024,7 @@ function DriverOnboarding({
           {/* Pacote 36: stepper do cadastro do motorista — 1 Cadastro
               (feito, no signup) → 2 Documentos (esta tela) → 3 Aprovação.
               A selfie diária continua sendo pedida antes de ficar online. */}
+          {mode === "new" && (
           <Row gap={0} style={{ justifyContent: "space-between" }}>
             {[
               { n: 1, label: "Cadastro", done: true },
@@ -1775,12 +2059,15 @@ function DriverOnboarding({
               </View>
             ))}
           </Row>
+          )}
 
           <View style={{ gap: 6 }}>
-            <T v="overline">ETAPA 2 DE 3</T>
-            <T v="title">Documentos e veículo</T>
+            {mode === "new" && <T v="overline">ETAPA 2 DE 3</T>}
+            <T v="title">{mode === "fix" ? "Corrigir dados do cadastro" : "Documentos e veículo"}</T>
             <T v="caption" style={{ fontSize: 15 }}>
-              A equipe VELO confere esses dados antes de liberar as corridas.
+              {mode === "fix"
+                ? "Digite a CNH de novo e confira o veículo. Os dados voltam para a equipe VELO conferir."
+                : "A equipe VELO confere esses dados antes de liberar as corridas."}
             </T>
           </View>
 
@@ -1805,9 +2092,23 @@ function DriverOnboarding({
 
           <Card style={{ gap: 14 }}>
             <Row gap={8}>
-              <Icon name="car-sport-outline" size={20} color={colors.brand} />
+              <Icon name={kind === "moto" ? "bicycle-outline" : "car-sport-outline"} size={20} color={colors.brand} />
               <T v="h2">Seu veículo</T>
             </Row>
+            {/* Pacote 62 (B3): carro ou moto define as corridas que você recebe */}
+            <Segmented<VehicleKind>
+              value={kind}
+              onChange={setKind}
+              options={[
+                { key: "carro", label: "Carro", icon: "car-outline" },
+                { key: "moto", label: "Moto", icon: "bicycle-outline" },
+              ]}
+            />
+            {kind === "moto" && (
+              <T v="caption" style={{ fontSize: 13 }}>
+                Moto: antes de ficar online o app pede o checklist de segurança (capacete, calça e calçado).
+              </T>
+            )}
             <Input
               label="Placa"
               icon="pricetag-outline"
@@ -1821,7 +2122,7 @@ function DriverOnboarding({
               icon="car-outline"
               value={model}
               onChangeText={setModel}
-              placeholder="Ex.: Onix"
+              placeholder={kind === "moto" ? "Ex.: CG 160" : "Ex.: Onix"}
             />
             <Row gap={12}>
               <View style={{ flex: 1 }}>
@@ -1845,11 +2146,12 @@ function DriverOnboarding({
           </Card>
 
           <Button
-            title="Enviar para análise"
+            title={mode === "fix" ? "Reenviar para análise" : "Enviar para análise"}
             icon="send"
             onPress={submit}
             loading={busy}
           />
+          {onCancel && <Button title="Voltar sem alterar" variant="ghost" onPress={onCancel} />}
         </ScrollView>
       </KeyboardAvoidingView>
     </Screen>

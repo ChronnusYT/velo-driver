@@ -44,17 +44,35 @@ export function getDeviceId(): string {
 let registeredFor: string | null = null;
 
 /** Registra o aparelho na conta logada (uma vez por conta/sessão). */
+/** Pacote 62 (B18): último erro do registro do aparelho (null = registrado). */
+let lastRegisterError: string | null = null;
+export function deviceRegisterError(): string | null {
+  return lastRegisterError;
+}
+
 export async function registerDevice(userId: string): Promise<void> {
   if (registeredFor === userId) return;
   registeredFor = userId;
+  // Pacote 62 (B18): o supabase-js devolve o erro em { error } (não lança),
+  // então o catch antigo nunca via nada: o erro sumia e o app não tentava
+  // de novo. Agora o erro fica registrado, aparece no log e o registro é
+  // tentado de novo na próxima carga do perfil.
   try {
-    await supabase.rpc('register_device', {
+    const { error } = await supabase.rpc('register_device', {
       p_device_id: getDeviceId(),
       p_platform: Platform.OS,
       p_model: Device.modelName ?? null,
     });
-  } catch {
-    // servidor sem o Velo 42 ou sem rede: tenta de novo no próximo login
+    if (error) {
+      registeredFor = null;
+      lastRegisterError = error.message;
+      console.warn('[VELO] registro do aparelho falhou:', error.message);
+    } else {
+      lastRegisterError = null;
+    }
+  } catch (e) {
     registeredFor = null;
+    lastRegisterError = e instanceof Error ? e.message : 'sem conexão';
+    console.warn('[VELO] registro do aparelho falhou:', lastRegisterError);
   }
 }

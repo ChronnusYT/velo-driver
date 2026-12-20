@@ -21,9 +21,12 @@ export default function Index() {
   useEffect(() => {
     if (!termsOk || permsOk) return;
     let alive = true;
+    // Pacote 62 (B13): janela de permissão que não responde não prende a abertura
+    const giveUp = setTimeout(() => alive && setPermsOk(true), 30000);
     requestNativePermissions().finally(() => alive && setPermsOk(true));
     return () => {
       alive = false;
+      clearTimeout(giveUp);
     };
   }, [termsOk, permsOk]);
 
@@ -35,12 +38,16 @@ export default function Index() {
       .select('terms_version')
       .eq('id', uid)
       .single()
-      .then(({ data, error }) => {
-        if (!alive) return;
-        // se o servidor ainda não tem a coluna (Velo 08 não rodado), não bloqueia o uso
-        const ok = Boolean(error) || (data as { terms_version: string | null } | null)?.terms_version === TERMS_VERSION;
-        setTerms({ uid, ok });
-      });
+      .then(
+        ({ data, error }) => {
+          if (!alive) return;
+          // se o servidor ainda não tem a coluna (Velo 08 não rodado), não bloqueia o uso
+          const ok = Boolean(error) || (data as { terms_version: string | null } | null)?.terms_version === TERMS_VERSION;
+          setTerms({ uid, ok });
+        },
+        // Pacote 62 (B13): falha de rede não deixa a abertura girando para sempre
+        () => alive && setTerms({ uid, ok: true }),
+      );
     return () => {
       alive = false;
     };

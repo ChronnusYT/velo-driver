@@ -77,10 +77,18 @@
  *   próxima abertura.
  *   Pacote 61: motivo da dinâmica visível antes de pedir e na oferta
  *   do motorista (Velo 60); lint de carros derivados no render.
+ *   Pacote 62: correções da simulação de 20/12 — embarque sem alternar
+ *   (só arrasto do dedo busca endereço, 25 m, cache, um mapa por vez),
+ *   busca em folha baixa (0–60 s, 60–180 s, decisão após 180 s), posição
+ *   do motorista enviada de verdade sem segundo plano, cadastro do
+ *   motorista sem becos sem saída (PF, corrigir dados, carro/moto, Pix,
+ *   documentos opcionais, aprovação automática), motorista vê só o ganho
+ *   na corrida ativa e na avaliação, comissão vigente no Planejamento,
+ *   textos de código/cancelamento corretos e carregamentos que sempre param.
  */
 import Constants from 'expo-constants';
 
-export const PACOTE = 61;
+export const PACOTE = 62;
 export const VERSAO = Constants.expoConfig?.version ?? '1.0.0';
 
 type UpdatesModule = typeof import('expo-updates');

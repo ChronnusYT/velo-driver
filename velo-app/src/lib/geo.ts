@@ -4,14 +4,18 @@ import { Linking, Platform } from 'react-native';
 import { supabase } from './supabase';
 import type { Place } from './types';
 
-export async function getCurrentPosition(): Promise<{ lat: number; lng: number }> {
+/** Pacote 62: erro de permissão negada (a tela oferece abrir os Ajustes) */
+export const PERM_DENIED_MSG = 'Permita o acesso à localização para usar o Velo.';
+
+/** `ageMs` vem quando é a última posição conhecida (GPS não respondeu a tempo). */
+export async function getCurrentPosition(): Promise<{ lat: number; lng: number; ageMs?: number }> {
   // Pacote 60: o pedido de permissão pode ficar preso (outro pedido de
   // permissão aberto ao mesmo tempo no Android); depois de 8 s lê o status.
   const { status } = await withTimeout(Location.requestForegroundPermissionsAsync(), 8000, 'PERM_LENTA').catch(
     () => Location.getForegroundPermissionsAsync(),
   );
   if (status !== 'granted') {
-    throw new Error('Permita o acesso à localização para usar o Velo.');
+    throw new Error(PERM_DENIED_MSG);
   }
   // Pacote 43: no máximo 10 s; se o GPS não responder, usa a última posição conhecida
   try {
@@ -19,7 +23,7 @@ export async function getCurrentPosition(): Promise<{ lat: number; lng: number }
     return { lat: pos.coords.latitude, lng: pos.coords.longitude };
   } catch {
     const old = await Location.getLastKnownPositionAsync({ maxAge: 30 * 60 * 1000 }).catch(() => null);
-    if (old) return { lat: old.coords.latitude, lng: old.coords.longitude };
+    if (old) return { lat: old.coords.latitude, lng: old.coords.longitude, ageMs: Math.max(0, Date.now() - old.timestamp) };
     throw new Error('Não achamos sua localização. Confira se o GPS está ligado e tente num lugar aberto.');
   }
 }

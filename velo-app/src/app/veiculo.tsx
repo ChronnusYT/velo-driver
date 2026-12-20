@@ -5,7 +5,7 @@ import { Alert, KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react
 import { MenuRow, MenuSection } from '@/components/menu-list';
 import { Badge, Button, Icon, Input, Plate, Row, T, colors, radius, type IconName } from '@/components/ui';
 import type { DriverSummary } from '@/lib/driver-summary';
-import { errorMessage, supabase } from '@/lib/supabase';
+import { errorMessage, settle, supabase } from '@/lib/supabase';
 
 const CAT_INFO: Record<string, { name: string; rule: string; icon: IconName }> = {
   carro: { name: 'VELO Carro', rule: 'Carro 4 portas, ano 2012 ou mais novo, com ar-condicionado', icon: 'car-outline' },
@@ -30,7 +30,7 @@ export default function Veiculo() {
 
   const load = useCallback(async () => {
     const { data, error } = await supabase.rpc('my_driver_summary');
-    if (error) return Alert.alert('Veículo', 'Rode o SQL "Velo 12 - Menu do motorista" no Supabase para usar esta tela.');
+    if (error) return Alert.alert('Veículo', 'Os dados do veículo não estão disponível agora. Confira a internet e tente de novo; se continuar, fale com a VELO.');
     setS(data as DriverSummary);
   }, []);
 
@@ -41,12 +41,12 @@ export default function Veiculo() {
 
   async function submit() {
     setBusy(true);
-    const { error } = await supabase.rpc('request_vehicle_change', {
+    const { error } = await settle(supabase.rpc('request_vehicle_change', {
       p_plate: plate,
       p_model: model,
       p_color: color,
       p_year: Number(year),
-    });
+    }));
     setBusy(false);
     if (error) return Alert.alert('Não foi possível enviar', errorMessage(error));
     setEditing(false);

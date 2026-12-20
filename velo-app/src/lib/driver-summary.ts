@@ -38,12 +38,12 @@ export interface DriverSummary {
 }
 
 /** Documentos que a VELO pede, na ordem em que aparecem. */
-export const DOCS: { type: DocType; title: string; hint: string; expires: boolean; icon: 'card-outline' | 'document-text-outline' | 'shield-checkmark-outline' | 'person-circle-outline' | 'home-outline' }[] = [
+export const DOCS: { type: DocType; title: string; hint: string; expires: boolean; optional?: boolean; icon: 'card-outline' | 'document-text-outline' | 'shield-checkmark-outline' | 'person-circle-outline' | 'home-outline' }[] = [
   { type: 'cnh', title: 'CNH com EAR', hint: 'Foto da CNH aberta, frente e verso legíveis, com a observação EAR', expires: true, icon: 'card-outline' },
   { type: 'crlv', title: 'Documento do veículo (CRLV)', hint: 'CRLV-e do ano atual, no seu nome ou com autorização do dono', expires: true, icon: 'document-text-outline' },
-  { type: 'antecedentes', title: 'Antecedentes criminais', hint: 'Certidão emitida nos últimos 90 dias (Polícia Federal ou SSP-RN)', expires: false, icon: 'shield-checkmark-outline' },
-  { type: 'selfie', title: 'Foto de perfil', hint: 'Selfie de frente, sem óculos escuros e sem boné. É a foto que o passageiro vê', expires: false, icon: 'person-circle-outline' },
-  { type: 'residencia', title: 'Comprovante de residência', hint: 'Conta de água, luz ou internet dos últimos 3 meses', expires: false, icon: 'home-outline' },
+  { type: 'antecedentes', title: 'Antecedentes criminais', hint: 'Certidão emitida nos últimos 90 dias (Polícia Federal ou SSP-RN)', expires: false, optional: true, icon: 'shield-checkmark-outline' },
+  { type: 'selfie', title: 'Selfie de identificação', hint: 'Selfie de frente, sem óculos escuros e sem boné. A equipe VELO confere com a CNH', expires: false, icon: 'person-circle-outline' },
+  { type: 'residencia', title: 'Comprovante de residência', hint: 'Conta de água, luz ou internet dos últimos 3 meses', expires: false, optional: true, icon: 'home-outline' },
 ];
 
 export const docStatusInfo: Record<DocStatus | 'missing', { label: string; tone: 'brand' | 'warning' | 'danger' | 'neutral' | 'info' }> = {
@@ -54,10 +54,14 @@ export const docStatusInfo: Record<DocStatus | 'missing', { label: string; tone:
   expired: { label: 'Vencido', tone: 'danger' },
 };
 
-/** Quantos documentos ainda pedem ação do motorista. */
+/** Quantos documentos OBRIGATÓRIOS ainda pedem ação do motorista.
+ * Pacote 62 (B10): o servidor exige CNH, CRLV e selfie; antecedentes e
+ * comprovante de residência são opcionais e não viram aviso de pendência
+ * (antes ficava "2 documentos para resolver" para sempre). */
 export function docsNeedingAction(s: DriverSummary | null): number {
   if (!s) return 0;
   return DOCS.filter((d) => {
+    if (d.optional) return false;
     const st = s.documents?.[d.type]?.status;
     return !st || st === 'rejected' || st === 'expired';
   }).length;
