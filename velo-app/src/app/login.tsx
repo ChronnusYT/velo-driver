@@ -21,7 +21,7 @@ import {
   colors,
 } from "@/components/ui";
 import { translateAuthError } from "@/lib/auth-errors";
-import { errorMessage, supabase } from "@/lib/supabase";
+import { errorMessage, settle, supabase } from "@/lib/supabase";
 
 /**
  * Login — visual do Pacote 36 (Sistema de Design e Fluxo).
@@ -43,10 +43,10 @@ export default function Login() {
       return;
     }
     setBusy(true);
-    const { error } = await supabase.auth.signInWithPassword({
+    const { error } = await settle(supabase.auth.signInWithPassword({
       email: email.trim(),
       password,
-    });
+    }));
     setBusy(false);
     if (error) {
       Alert.alert(

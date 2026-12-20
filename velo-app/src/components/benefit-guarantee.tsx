@@ -94,18 +94,55 @@ export function GuaranteeCard({
   const [g, setG] = useState<Guarantee | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  // Pacote 62 (B6, lado do app): se a consulta falhar (sem internet), o
+  // cartão não some mais — o servidor continua barrando o início enquanto
+  // a garantia não é confirmada, então fica um caminho visível para resolver.
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [loading, setLoading] = useState(false);
 
   const load = useCallback(async () => {
-    const { data, error } = await supabase.rpc("ride_guarantee", {
-      p_ride_id: rideId,
-    });
-    if (!error && data) setG(data as Guarantee);
+    setLoading(true);
+    try {
+      const { data, error } = await supabase.rpc("ride_guarantee", {
+        p_ride_id: rideId,
+      });
+      if (error) setLoadFailed(true);
+      else {
+        setLoadFailed(false);
+        if (data) setG(data as Guarantee);
+      }
+    } catch {
+      setLoadFailed(true);
+    } finally {
+      setLoading(false);
+    }
   }, [rideId]);
 
   useEffect(() => {
-    load();
+    // fora do corpo do efeito: a consulta mexe no estado do cartão
+    const t = setTimeout(() => {
+      void load();
+    }, 0);
+    return () => clearTimeout(t);
   }, [load, rideStatus]);
 
+  if (!g && loadFailed) {
+    return (
+      <Card style={{ gap: 10, borderColor: colors.warning }}>
+        <Row gap={10}>
+          <Icon name="cloud-offline-outline" size={22} color={colors.text} />
+          <T v="strong" style={{ flex: 1 }}>
+            Não deu para conferir a garantia
+          </T>
+        </Row>
+        <T style={{ fontSize: 13 }}>
+          Confira a internet. Se esta viagem exigir garantia, a corrida só
+          começa depois que ela for confirmada.
+        </T>
+        <Button title="Tentar de novo" variant="secondary" loading={loading} onPress={() => void load()} />
+      </Card>
+    );
+  }
   if (!g?.required) return null;
   const amount = money(Number(g.amount_cents ?? 0));
   const remaining = money(Number(g.remaining_cents ?? 0));
@@ -113,10 +150,16 @@ export function GuaranteeCard({
   async function act(fn: string) {
     setBusy(true);
     setErr(null);
-    const { data, error } = await supabase.rpc(fn, { p_ride_id: rideId });
-    setBusy(false);
-    if (error) setErr(errorMessage(error));
-    else if (data) setG(data as Guarantee);
+    // Pacote 62 (B13): o botão sempre para de girar, com erro visível
+    try {
+      const { data, error } = await supabase.rpc(fn, { p_ride_id: rideId });
+      if (error) setErr(errorMessage(error));
+      else if (data) setG(data as Guarantee);
+    } catch (e) {
+      setErr(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (

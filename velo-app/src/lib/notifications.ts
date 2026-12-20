@@ -7,7 +7,7 @@ import { supabase } from './supabase';
 
 /**
  * Notificações do Velo.
- * - Motorista: "Nova corrida · R$ 18,00" quando entra corrida perto dele.
+ * - Motorista: "Nova corrida" com o GANHO dele (Velo 59), quando entra corrida perto.
  * - Passageiro: "Fulano aceitou sua corrida".
  * Quem envia é o banco (trigger no Supabase -> Expo Push). Aqui o app só
  * pede permissão, cria o canal com som e registra o token do celular.

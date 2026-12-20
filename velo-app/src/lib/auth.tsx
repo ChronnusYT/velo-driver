@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import { stopBackgroundLocation } from './background-location';
 import { registerDevice } from './device';
 import { clearPushToken, registerPushToken } from './notifications';
-import { supabase } from './supabase';
+import { settle, supabase } from './supabase';
 import type { Profile } from './types';
 
 interface AuthState {
@@ -31,11 +31,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setProfileError(null);
       return;
     }
-    const { data, error } = await supabase
-      .from('profiles')
-      .select('id, full_name, phone, role')
-      .eq('id', s.user.id)
-      .single();
+    // Pacote 62 (B13): settle() nunca lança — sem internet a tela inicial
+    // mostra "tentar de novo / sair" em vez de ficar carregando para sempre
+    const { data, error } = await settle(
+      supabase.from('profiles').select('id, full_name, phone, role').eq('id', s.user.id).single(),
+    );
     if (error || !data) {
       // Correção A7: não finge que carregou — a tela inicial mostra
       // tentar de novo / sair em vez de loading infinito.
@@ -55,11 +55,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    supabase.auth.getSession().then(async ({ data }) => {
-      setSession(data.session);
-      await loadProfile(data.session);
-      setLoading(false);
-    });
+    supabase.auth
+      .getSession()
+      .then(async ({ data }) => {
+        setSession(data.session);
+        await loadProfile(data.session);
+      })
+      .catch(() => {
+        // Pacote 62 (B13): falha ao ler a sessão nunca deixa a abertura girando
+        setProfileError('Não foi possível abrir sua conta. Confira a internet e tente de novo.');
+      })
+      .finally(() => setLoading(false));
     const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => {
       setSession(s);
       // fora do callback para não travar o cliente do Supabase

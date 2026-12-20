@@ -3,8 +3,11 @@ import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  Animated,
   AppState,
+  Easing,
   KeyboardAvoidingView,
+  Linking,
   Pressable,
   StyleSheet,
   Vibration,
@@ -40,9 +43,9 @@ import { useActiveRide } from "@/hooks/use-active-ride";
 import { useNavigation } from "@/hooks/use-navigation";
 import { useAuth } from "@/lib/auth";
 import { categoryLabel, money, paymentLabel, shortAddress, statusLabel } from "@/lib/format";
-import { getCurrentPosition, reverseGeocode } from "@/lib/geo";
+import { getCurrentPosition, PERM_DENIED_MSG, reverseGeocode } from "@/lib/geo";
 import { fetchRouteVia, type RoutePlan } from "@/lib/route";
-import { errorMessage, supabase } from "@/lib/supabase";
+import { errorMessage, settle, supabase } from "@/lib/supabase";
 import { BelongingsReminder } from "@/components/belongings";
 import { CancelSheet, PASSENGER_REASONS } from "@/components/cancel-sheet";
 import { DraggableSheet } from "@/components/draggable-sheet";
@@ -151,6 +154,12 @@ export default function PassengerHome() {
   // pickupOk guarda a viagem (embarque+destino) já confirmada.
   const [pickupOk, setPickupOk] = useState<string | null>(null);
   const [pickupEdit, setPickupEdit] = useState(false);
+  // Pacote 62 (Bug 1, item 5): a chave da confirmação não leva mais as
+  // coordenadas (cada ajuste remontava a tela e o mapa). Só remonta quando
+  // o embarque volta da busca por texto.
+  const [pickupNonce, setPickupNonce] = useState(0);
+  const [posAgeMin, setPosAgeMin] = useState(0);
+  const locWarned = useRef(false);
   const [centerSignal, setCenterSignal] = useState(0);
 
   // posição atual = embarque (Pacote 55: atualiza ao abrir e ao
@@ -160,25 +169,48 @@ export default function PassengerHome() {
     let alive = true;
     const refreshPos = () => {
       getCurrentPosition()
-        .then(async (pos) => {
+        .then(async ({ ageMs, ...pos }) => {
           if (!alive) return;
+          // Pacote 62: posição velha (última conhecida) vira aviso de idade
+          setPosAgeMin(ageMs != null && ageMs > 2 * 60000 ? Math.round(ageMs / 60000) : 0);
           // Pacote 60: a posição vale na hora (embarque e mapa); o endereço
           // chega depois. Antes tudo esperava o endereço e, se o serviço
           // demorasse, o embarque nunca era definido.
-          const bare = { ...pos, address: "" };
-          setMyPos(bare);
+          // Pacote 62 (Bug 1, item 7): o endereço já conhecido nunca volta
+          // a ficar vazio ao voltar para o app; fica o último válido até
+          // chegar um novo (antes alternava endereço → vazio → endereço).
+          const keep = (prev: Place | null) => ({ ...pos, address: prev?.address ?? "" });
+          setMyPos((prev) => keep(prev));
           // Pacote 59: com destino escolhido o embarque fica fixo (foi
           // confirmado no mapa); o GPS só move o embarque na tela inicial.
           // Pacote 60: exceto se ainda não há embarque nenhum.
-          setOrigin((prev) => (!prev || (!originManual.current && !destinationRef.current) ? bare : prev));
-          const address = await reverseGeocode(pos.lat, pos.lng);
-          if (!alive) return;
+          setOrigin((prev) => (!prev || (!originManual.current && !destinationRef.current) ? keep(prev) : prev));
+          const address = (await reverseGeocode(pos.lat, pos.lng)).trim();
+          if (!alive || !address) return;
           const place = { ...pos, address };
           setMyPos(place);
           setOrigin((prev) => (prev && prev.lat === pos.lat && prev.lng === pos.lng ? place : prev));
         })
         .catch((e) => {
-          if (alive) Alert.alert("Localização", errorMessage(e));
+          if (!alive) return;
+          // Pacote 62: um aviso por abertura do app (antes repetia a cada
+          // retorno) e, com a permissão negada, botão para os Ajustes. O
+          // embarque continua podendo ser escolhido pela busca.
+          if (locWarned.current) return;
+          locWarned.current = true;
+          const msg = errorMessage(e);
+          if (msg === PERM_DENIED_MSG) {
+            Alert.alert(
+              "Localização desligada",
+              "Permita a localização nos Ajustes para o embarque sair automático. Você também pode digitar o endereço de embarque na busca.",
+              [
+                { text: "Agora não", style: "cancel" },
+                { text: "Abrir Ajustes", onPress: () => void Linking.openSettings() },
+              ],
+            );
+          } else {
+            Alert.alert("Localização", `${msg} Você também pode digitar o endereço de embarque na busca.`);
+          }
         });
     };
     refreshPos();
@@ -230,6 +262,7 @@ export default function PassengerHome() {
         // se for igual à posição atual volta a seguir o GPS
         originManual.current = !(myPos && kmBetween(planned.origin, myPos) < 0.5);
         setOrigin(planned.origin);
+        setPickupNonce((n) => n + 1);
       }
       setStops(planned.stops);
       setDestination(planned.destination);
@@ -593,23 +626,25 @@ export default function PassengerHome() {
     // podem ser null); o servidor valida a dica e precifica. Só cai para
     // a v3 se a v4 não existir no servidor — erro de negócio (ex.:
     // corrida em andamento) NÃO repete o pedido por outra função.
-    let { data: created, error } = await supabase.rpc("request_ride_v4", {
+    // Pacote 62 (B13): settle() nunca lança — falha de rede vira erro e o
+    // botão "Solicitar" sempre para de girar
+    let { data: created, error } = (await settle(supabase.rpc("request_ride_v4", {
       ...base,
       p_category: category,
       p_stops: stops,
       p_route_km: routeKm,
       p_route_minutes: routeMin,
-    });
+    }))) as { data: unknown; error: { message: string; code?: string } | null };
     if (error && (error.code === "PGRST202" || /request_ride_v4|PGRST202|function/i.test(error.message))) {
-      ({ data: created, error } = await supabase.rpc("request_ride_v3", { ...base, p_category: category, p_stops: stops }));
+      ({ data: created, error } = await settle(supabase.rpc("request_ride_v3", { ...base, p_category: category, p_stops: stops })));
     }
     // servidor sem o Velo 23 (paradas): pede pela v2, só se não houver parada
     if (error && /request_ride_v3|PGRST202|function/i.test(error.message) && !stops.length) {
-      ({ data: created, error } = await supabase.rpc("request_ride_v2", { ...base, p_category: category }));
+      ({ data: created, error } = await settle(supabase.rpc("request_ride_v2", { ...base, p_category: category })));
     }
     // servidor ainda sem a Velo 11: pede como Carro pela função antiga
     if (error && /request_ride_v2|PGRST202|function/i.test(error.message) && category === "carro") {
-      ({ data: created, error } = await supabase.rpc("request_ride", base));
+      ({ data: created, error } = await settle(supabase.rpc("request_ride", base)));
     }
     setBusy(false);
     // Pacote 53: "já tem uma corrida em andamento" nunca aparece seco.
@@ -688,11 +723,55 @@ export default function PassengerHome() {
     const t = setInterval(() => setSearchTick((n) => n + 1), 1000);
     return () => clearInterval(t);
   }, [searching, ride?.id]);
-  const searchElapsedS = searching && ride
-    ? Math.max(0, Math.floor((Date.now() - new Date(ride.created_at).getTime()) / 1000))
+  // Pacote 62 (B15): o relógio conta do estado real do pedido — o servidor
+  // renova requested_at ao "Continuar procurando" e quando o motorista
+  // desiste (Velo 53). Sem a coluna (servidor antigo), usa created_at e as
+  // renovações contadas no app.
+  const searchFrom = ride ? (ride.requested_at ?? ride.created_at) : null;
+  const searchExtUsed = ride?.requested_at ? 0 : searchExtensions;
+  const searchElapsedS = searching && searchFrom
+    ? Math.max(0, Math.floor((Date.now() - new Date(searchFrom).getTime()) / 1000))
     : 0;
-  const searchTimedOut = searching && searchElapsedS >= SEARCH_LIMIT_S * (searchExtensions + 1);
-  const searchClock = `${Math.floor(searchElapsedS / 60)}:${String(searchElapsedS % 60).padStart(2, "0")}`;
+  const searchTimedOut = searching && searchElapsedS >= SEARCH_LIMIT_S * (searchExtUsed + 1);
+  // Pacote 62 (Bug 2): 0–60 s procurando; 60–180 s "ainda procurando"
+  const searchSlow = searching && !searchTimedOut && searchElapsedS - SEARCH_LIMIT_S * searchExtUsed >= 60;
+
+  // Pacote 62 (B15): pedido que expirou sozinho (10 min sem motorista) não
+  // some em silêncio — avisa e devolve o destino para pedir de novo.
+  const lastRequested = useRef<typeof ride>(null);
+  useEffect(() => {
+    if (ride?.status === "requested") {
+      lastRequested.current = ride;
+      return;
+    }
+    const prev = lastRequested.current;
+    if (!prev || ride) return;
+    lastRequested.current = null;
+    let alive = true;
+    supabase
+      .from("rides")
+      .select("status, cancel_reason")
+      .eq("id", prev.id)
+      .maybeSingle()
+      .then(
+        ({ data }) => {
+          const r = data as { status?: string; cancel_reason?: string | null } | null;
+          if (!alive || r?.status !== "cancelled" || r.cancel_reason !== "sem_motorista_expirado") return;
+          setDestination({ lat: prev.dest_lat, lng: prev.dest_lng, address: prev.dest_address });
+          setStops(prev.stops ?? []);
+          if (prev.category) setCategory(prev.category);
+          setPayment(prev.payment_method);
+          Alert.alert(
+            "Pedido expirado",
+            "Nenhum motorista aceitou em 10 minutos, então o pedido foi encerrado sem custo. O destino continua preenchido para você pedir de novo.",
+          );
+        },
+        () => {},
+      );
+    return () => {
+      alive = false;
+    };
+  }, [ride]);
 
   const [cancelOpen, setCancelOpen] = useState(false);
   const [cancelBusy, setCancelBusy] = useState(false);
@@ -850,6 +929,25 @@ export default function PassengerHome() {
     ride?.driver?.lat != null && ride.driver.lng != null
       ? { lat: ride.driver.lat, lng: ride.driver.lng }
       : null;
+  // Pacote 62 (B17): idade da posição do motorista — quando ela para de
+  // mudar por mais de 1 min, a folha mostra "atualizada há X min" (sem
+  // alarmar; nenhuma chamada nova ao servidor, só um relógio local).
+  const driverPosAt = useRef(0);
+  const [driverPosStaleMin, setDriverPosStaleMin] = useState(0);
+  const tracking = ride?.status === "accepted" || ride?.status === "arriving" || ride?.status === "in_progress";
+  useEffect(() => {
+    driverPosAt.current = Date.now();
+    const t = setTimeout(() => setDriverPosStaleMin(0), 0);
+    return () => clearTimeout(t);
+  }, [driverPos?.lat, driverPos?.lng]);
+  useEffect(() => {
+    if (!tracking) return;
+    const t = setInterval(() => {
+      const min = driverPosAt.current ? Math.floor((Date.now() - driverPosAt.current) / 60000) : 0;
+      setDriverPosStaleMin(min);
+    }, 30000);
+    return () => clearInterval(t);
+  }, [tracking]);
   const firstName = (profile?.full_name ?? "").split(" ")[0];
   // Pacote 41: lista para a escolha da corrida (categorias novas só com motorista por perto)
   const fareRows: FareRow[] = (fares ?? (estimate ? [{
@@ -919,27 +1017,82 @@ export default function PassengerHome() {
       ? `${estimateMinutes} min de viagem · chega ${clockAt(estimateMinutes)}`
       : null;
 
+  // Pacote 62 (Bug 2): detalhes da corrida. Procurando motorista eles vão
+  // para a parte de "puxar para cima" da folha (o mapa fica protagonista);
+  // nos outros estados continuam no corpo da folha.
+  const rideDetails = ride ? (
+    <>
+              {Number(ride.coin_used_cents ?? 0) > 0 && (
+                <Row gap={8} style={styles.coinNote}>
+                  <Icon name="logo-bitcoin" size={16} color={colors.brand} />
+                  <T style={{ flex: 1, fontSize: 13, color: colors.text }}>
+                    {money(Number(ride.coin_used_cents))} pagos com Velo Coin. Você paga {money(ride.fare_cents - Number(ride.coin_used_cents))} ao motorista.
+                  </T>
+                </Row>
+              )}
+
+              <BenefitBadge />
+    </>
+  ) : null;
+  const rideTrip = ride ? (
+    <>
+              <ErrorBoundary
+                title="A gravação de áudio falhou"
+                message="A gravação de áudio não está disponível nesta corrida. O resto do app continua normal.">
+                <RideAudioRecorder rideId={ride.id} role="passenger" />
+              </ErrorBoundary>
+
+              <Card style={{ gap: 12 }}>
+                <Route
+                  from={shortAddress(ride.origin_address)}
+                  to={shortAddress(ride.dest_address)}
+                />
+                <Row style={{ justifyContent: "space-between" }}>
+                  <T v="caption">
+                    ~{ride.est_minutes} min · {paymentLabel[ride.payment_method]}
+                  </T>
+                  <T v="money" style={{ fontSize: 22 }}>
+                    {money(ride.fare_cents)}
+                  </T>
+                </Row>
+              </Card>
+    </>
+  ) : null;
+  const requestedMore =
+    ride?.status === "requested" ? (
+      <View style={{ gap: 14 }}>
+        {rideDetails}
+        {rideTrip}
+      </View>
+    ) : undefined;
+
   return (
     <KeyboardAvoidingView
       style={{ flex: 1, backgroundColor: colors.bg }}
       behavior="padding"
     >
       <View style={{ flex: 1 }}>
-        <RideMap
-          origin={mapOrigin}
-          destination={mapDest}
-          driver={driverPos}
-          route={mapRoute}
-          cars={!ride || ride.status === "requested" ? cars : null}
-          // Figma 19/12 (padrão Uber/99): radar pulsando no ponto de embarque enquanto procura motorista
-          radar={ride?.status === "requested" ? { lat: ride.origin_lat, lng: ride.origin_lng } : undefined}
-          look={prefs.mapType}
-          onLongPress={chooseOnMap}
-          stops={ride ? (ride.stops ?? []) : stops}
-          bottomInset={sheetVisible + 16}
-          centerSignal={centerSignal}
-          centerPoint={myPos ?? origin}
-        />
+        {/* Pacote 62 (Bug 1, item 6): um mapa por vez. Com a confirmação de
+            embarque aberta (ela tem o próprio mapa) o principal sai da tela,
+            junto com a animação dos carros a cada 100 ms. Destino, categoria
+            e preço ficam no estado desta tela e voltam intactos. */}
+        {!pickupStep && (
+          <RideMap
+            origin={mapOrigin}
+            destination={mapDest}
+            driver={driverPos}
+            route={mapRoute}
+            cars={!ride || ride.status === "requested" ? cars : null}
+            // Figma 19/12 (padrão Uber/99): radar pulsando no ponto de embarque enquanto procura motorista
+            radar={ride?.status === "requested" ? { lat: ride.origin_lat, lng: ride.origin_lng } : undefined}
+            look={prefs.mapType}
+            onLongPress={chooseOnMap}
+            stops={ride ? (ride.stops ?? []) : stops}
+            bottomInset={sheetVisible + 16}
+            centerSignal={centerSignal}
+            centerPoint={myPos ?? origin}
+          />
+        )}
 
         {/* barra superior flutuante — Pacote 36: engrenagem de Configuração
             visível na tela inicial, ao lado de "Olá, <nome>". Antes, a
@@ -1015,11 +1168,15 @@ export default function PassengerHome() {
       <DraggableSheet
         variant="blue"
         onVisibleHeight={setSheetVisible}
-        expandWhen={ride?.status ?? null}
+        // Pacote 62 (Bug 2): procurando não abre a folha sozinho (fica baixa);
+        // o cartão de decisão após 180 s abre.
+        expandWhen={ride?.status === "requested" ? (searchTimedOut ? "busca-sem-motorista" : null) : (ride?.status ?? null)}
+        hint={ride?.status === "requested" && !searchTimedOut ? "Puxe para cima para ver a corrida" : undefined}
         more={
-          choosing && fareRows.some((f) => f.active && !["carro", "moto"].includes(f.category)) ? (
+          requestedMore ??
+          (choosing && fareRows.some((f) => f.active && !["carro", "moto"].includes(f.category)) ? (
             <CategoryGroups fares={fareRows} selected={category} onSelect={setCategory} part="rest" onBlue />
-          ) : undefined
+          ) : undefined)
         }
         footer={
           choosing ? (
@@ -1060,36 +1217,81 @@ export default function PassengerHome() {
             <>
               <View style={{ gap: 10 }}>
                 <Row style={{ justifyContent: "space-between" }}>
-                  <T v="h2" style={{ flex: 1, color: "#FFFFFF" }}>{statusLabel[ride.status]}</T>
+                  <T v="h2" style={{ flex: 1, color: "#FFFFFF" }}>
+                    {ride.status === "requested"
+                      ? searchTimedOut
+                        ? "Nenhum motorista aceitou ainda"
+                        : searchSlow
+                          ? "Ainda procurando"
+                          : "Procurando um motorista perto de você…"
+                      : statusLabel[ride.status]}
+                  </T>
                   {/* Pacote 53: cancelar visível em TODOS os estados
                       (busca, aceita, a caminho e em viagem) */}
-                  <Pressable
-                    onPress={cancelRide}
-                    accessibilityRole="button"
-                    accessibilityLabel="Cancelar corrida"
-                    hitSlop={8}
-                    style={styles.cancelChip}
-                  >
-                    <Icon name="close-circle-outline" size={16} color={colors.danger} />
-                    <T style={{ color: colors.danger, fontFamily: fonts.semibold, fontSize: 13 }}>Cancelar</T>
-                  </Pressable>
+                  {/* Pacote 62 (B16): em viagem o servidor não cancela; o botão
+                      não promete o que não faz e vira "Ajuda" */}
+                  {ride.status === "in_progress" ? (
+                    <Pressable
+                      onPress={() => router.push("/suporte")}
+                      accessibilityRole="button"
+                      accessibilityLabel="Ajuda com esta corrida"
+                      hitSlop={8}
+                      style={styles.cancelChip}
+                    >
+                      <Icon name="help-circle-outline" size={16} color={colors.text} />
+                      <T style={{ color: colors.text, fontFamily: fonts.semibold, fontSize: 13 }}>Ajuda</T>
+                    </Pressable>
+                  ) : (
+                    <Pressable
+                      onPress={cancelRide}
+                      accessibilityRole="button"
+                      accessibilityLabel="Cancelar corrida"
+                      hitSlop={8}
+                      style={styles.cancelChip}
+                    >
+                      <Icon name="close-circle-outline" size={16} color={colors.danger} />
+                      <T style={{ color: colors.danger, fontFamily: fonts.semibold, fontSize: 13 }}>Cancelar</T>
+                    </Pressable>
+                  )}
                 </Row>
                 <CancelSheet
                   visible={cancelOpen}
                   title="Por que você quer cancelar?"
                   warning={
                     ride.status === "arriving"
-                      ? "O motorista já está no local de embarque."
-                      : ride.status === "in_progress"
-                        ? "Você já está em viagem. O motorista será avisado na hora."
-                        : "O motorista será avisado na hora."
+                      ? "O motorista já está no local de embarque. Ele será avisado na hora."
+                      : "O motorista será avisado na hora."
                   }
                   reasons={PASSENGER_REASONS}
                   busy={cancelBusy}
                   onClose={() => setCancelOpen(false)}
                   onConfirm={doCancel}
                 />
-                <RideSteps status={ride.status} />
+                {/* Pacote 62 (Bug 2): procurando = folha baixa, uma linha de
+                    status + apoio curto + barra fina; sem relógio, sem texto de
+                    problema, sem botões grandes (cancelar fica no chip) */}
+                {ride.status === "requested" && !searchTimedOut ? (
+                  <View style={{ gap: 10 }}>
+                    <T style={{ fontSize: 14, color: "rgba(255,255,255,0.85)" }}>
+                      {searchSlow ? "No piloto, pode demorar um pouco mais." : "Ele vê a rota e o ganho antes de aceitar."}
+                    </T>
+                    <SearchProgress />
+                    {searchSlow && (
+                      <Pressable
+                        onPress={cancelAndAdjust}
+                        disabled={cancelBusy}
+                        accessibilityRole="button"
+                        accessibilityLabel="Ajustar corrida"
+                        hitSlop={8}
+                        style={{ alignSelf: "flex-start", paddingVertical: 4 }}
+                      >
+                        <T style={{ fontSize: 14, fontFamily: fonts.semibold, color: "#00C490" }}>Ajustar corrida</T>
+                      </Pressable>
+                    )}
+                  </View>
+                ) : ride.status !== "requested" ? (
+                  <RideSteps status={ride.status} />
+                ) : null}
                 {/* Pacote 53: tempo + horário de chegada em destaque no
                     topo da folha (antes ficava dentro do cartão do
                     motorista, fácil de ficar escondido ao recolher) */}
@@ -1104,6 +1306,11 @@ export default function PassengerHome() {
                       {driverEta}
                     </T>
                   </Row>
+                )}
+                {tracking && driverPos && driverPosStaleMin >= 1 && (
+                  <T style={{ fontSize: 12, color: "rgba(255,255,255,0.75)" }}>
+                    Localização do motorista atualizada há {driverPosStaleMin} min{driverPosStaleMin >= 3 ? " · pode estar sem sinal" : ""}
+                  </T>
                 )}
               </View>
 
@@ -1186,16 +1393,7 @@ export default function PassengerHome() {
 
               {ride.status === "in_progress" && nearDest && <BelongingsReminder />}
 
-              {Number(ride.coin_used_cents ?? 0) > 0 && (
-                <Row gap={8} style={styles.coinNote}>
-                  <Icon name="logo-bitcoin" size={16} color={colors.brand} />
-                  <T style={{ flex: 1, fontSize: 13, color: colors.text }}>
-                    {money(Number(ride.coin_used_cents))} pagos com Velo Coin. Você paga {money(ride.fare_cents - Number(ride.coin_used_cents))} ao motorista.
-                  </T>
-                </Row>
-              )}
-
-              <BenefitBadge />
+              {ride.status !== "requested" && rideDetails}
               {["accepted", "arriving", "in_progress"].includes(ride.status) && (
                 <GuaranteeCard rideId={ride.id} role="passenger" rideStatus={ride.status} />
               )}
@@ -1211,90 +1409,32 @@ export default function PassengerHome() {
                 </Row>
               )}
 
-              {ride.status === "requested" && !searchTimedOut && (
-                <Card style={{ gap: 12 }}>
-                  <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-                    <ActivityIndicator color={colors.brand} />
-                    <View style={{ flex: 1, gap: 2 }}>
-                      <T v="caption">
-                        Avisando os motoristas mais próximos. O parceiro VELO
-                        confere a rota antes de aceitar.
-                      </T>
-                      <T v="caption" style={{ fontSize: 12 }}>
-                        Procurando há {searchClock}
-                        {searchElapsedS >= 60 ? " · ampliando a busca na sua região" : ""}
-                      </T>
-                    </View>
-                  </View>
-                  {/* Pacote 53 (sem trava): se algo deu errado, fechar e
-                      reabrir o app cai aqui — continuar, pedir outra ou
-                      cancelar, tudo visível e sem erro seco */}
-                  <T v="caption" style={{ fontSize: 13, lineHeight: 18 }}>
-                    Deu algum problema? Você pode pedir outra corrida:
-                    este pedido é cancelado e você planeja de novo, sem trava.
-                  </T>
-                  <Button
-                    title="Continuar procurando"
-                    icon="search-outline"
-                    onPress={keepSearching}
-                  />
-                  <Row>
-                    <Button
-                      title="Pedir outra corrida"
-                      variant="secondary"
-                      size="md"
-                      style={{ flex: 1 }}
-                      loading={cancelBusy}
-                      onPress={requestAnotherRide}
-                    />
-                    <Button
-                      title="Cancelar pedido"
-                      variant="ghost"
-                      size="md"
-                      style={{ flex: 1 }}
-                      loading={cancelBusy}
-                      onPress={() => doCancel("Desistiu antes do aceite")}
-                    />
-                  </Row>
-                </Card>
-              )}
-
+              {/* Pacote 62 (Bug 2): depois de 180 s, cartão de decisão. "Continuar
+                  procurando" só aparece aqui, porque é aqui que renova de verdade. */}
               {ride.status === "requested" && searchTimedOut && (
                 <Card style={{ gap: 10, borderColor: colors.warning }}>
+                  {/* o título "Nenhum motorista aceitou ainda" fica no topo da folha */}
                   <Row gap={10}>
                     <Icon name="time-outline" size={22} color={colors.warning} />
-                    <T v="h2" style={{ flex: 1 }}>Nenhum motorista aceitou ainda</T>
+                    <T v="caption" style={{ flex: 1, fontSize: 14, lineHeight: 20 }}>
+                      Continue procurando ou ajuste a corrida. Sem custo para cancelar.
+                    </T>
                   </Row>
-                  <T v="caption" style={{ fontSize: 14, lineHeight: 20 }}>
-                    Estamos no piloto e pode não haver motorista livre agora na
-                    sua região. Toque em continuar para renovar o pedido por
-                    mais alguns minutos; sem renovação, ele expira sozinho e
-                    não trava sua conta. Você também pode ajustar ou cancelar
-                    sem custo.
-                  </T>
+                  <Button title="Continuar procurando" icon="search-outline" onPress={keepSearching} />
                   <Button
-                    title="Continuar procurando"
-                    icon="search-outline"
-                    onPress={keepSearching}
+                    title="Ajustar corrida"
+                    variant="secondary"
+                    size="md"
+                    loading={cancelBusy}
+                    onPress={cancelAndAdjust}
                   />
-                  <Row>
-                    <Button
-                      title="Ajustar corrida"
-                      variant="secondary"
-                      size="md"
-                      style={{ flex: 1 }}
-                      loading={cancelBusy}
-                      onPress={cancelAndAdjust}
-                    />
-                    <Button
-                      title="Pedir outra corrida"
-                      variant="secondary"
-                      size="md"
-                      style={{ flex: 1 }}
-                      loading={cancelBusy}
-                      onPress={requestAnotherRide}
-                    />
-                  </Row>
+                  <Button
+                    title="Pedir outra corrida"
+                    variant="secondary"
+                    size="md"
+                    loading={cancelBusy}
+                    onPress={requestAnotherRide}
+                  />
                   <Button
                     title="Cancelar pedido"
                     variant="ghost"
@@ -1305,33 +1445,17 @@ export default function PassengerHome() {
                 </Card>
               )}
 
-              <ErrorBoundary
-                title="A gravação de áudio falhou"
-                message="A gravação de áudio não está disponível nesta corrida. O resto do app continua normal.">
-                <RideAudioRecorder rideId={ride.id} role="passenger" />
-              </ErrorBoundary>
+              {ride.status !== "requested" && rideTrip}
 
-              <Card style={{ gap: 12 }}>
-                <Route
-                  from={shortAddress(ride.origin_address)}
-                  to={shortAddress(ride.dest_address)}
-                />
-                <Row style={{ justifyContent: "space-between" }}>
-                  <T v="caption">
-                    ~{ride.est_minutes} min · {paymentLabel[ride.payment_method]}
-                  </T>
-                  <T v="money" style={{ fontSize: 22 }}>
-                    {money(ride.fare_cents)}
-                  </T>
-                </Row>
-              </Card>
-
-              <Button
-                title={ride.status === "requested" ? "Cancelar pedido" : "Cancelar corrida"}
-                variant="ghost"
-                size="md"
-                onPress={cancelRide}
-              />
+              {/* Pacote 62 (Bug 2): procurando, cancelar fica só no chip do topo */}
+              {(ride.status === "accepted" || ride.status === "arriving") && (
+                <Button title="Cancelar corrida" variant="ghost" size="md" onPress={cancelRide} />
+              )}
+              {ride.status === "in_progress" && (
+                <T v="caption" style={{ textAlign: "center", color: "rgba(255,255,255,0.8)" }}>
+                  Em viagem não dá para cancelar pelo app. Precisa de ajuda? Use o SOS ou toque em Ajuda.
+                </T>
+              )}
             </>
           ) : destination ? (
             /* ---------------- confirmar corrida ---------------- */
@@ -1484,6 +1608,12 @@ export default function PassengerHome() {
                   </T>
                 </Pressable>
               </Row>
+              {/* Pacote 62: GPS não respondeu e usamos a última posição conhecida */}
+              {posAgeMin > 0 && (
+                <T v="caption" style={{ fontSize: 12, color: colors.warning }}>
+                  Sua localização é de {posAgeMin} min atrás. Confira o embarque antes de pedir.
+                </T>
+              )}
               {recent.slice(0, 3).map((r) => (
                 <Pressable
                   key={`${r.lat},${r.lng}`}
@@ -1528,7 +1658,7 @@ export default function PassengerHome() {
       {/* Pacote 58: "Confirme o local de embarque" depois do destino */}
       {pickupStep && origin && (
         <PickupConfirm
-          key={`pickup-${tripKey}-${origin.lat.toFixed(5)},${origin.lng.toFixed(5)}-${pickupEdit ? 1 : 0}`}
+          key={`pickup-${tripKey}-${pickupNonce}-${pickupEdit ? 1 : 0}`}
           start={origin}
           myPos={myPos}
           look={prefs.mapType}
@@ -1639,4 +1769,38 @@ function distKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }
     Math.sin(((b.lat - a.lat) * r) / 2) ** 2 +
     Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(((b.lng - a.lng) * r) / 2) ** 2;
   return 12742 * Math.asin(Math.sqrt(h));
+}
+
+/** Pacote 62 (Bug 2): barra fina e calma enquanto procura motorista. */
+function SearchProgress() {
+  const [x] = useState(() => new Animated.Value(0));
+  const [w, setW] = useState(0);
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.timing(x, { toValue: 1, duration: 2200, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [x]);
+  const seg = Math.max(60, w * 0.3);
+  return (
+    <View
+      onLayout={(e) => setW(Math.round(e.nativeEvent.layout.width))}
+      style={{ height: 3, borderRadius: 2, overflow: "hidden", backgroundColor: "rgba(255,255,255,0.16)" }}
+      accessibilityRole="progressbar"
+      accessibilityLabel="Procurando motorista"
+    >
+      {w > 0 && (
+        <Animated.View
+          style={{
+            width: seg,
+            height: 3,
+            borderRadius: 2,
+            backgroundColor: "#17D386",
+            transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [-seg, w] }) }],
+          }}
+        />
+      )}
+    </View>
+  );
 }

@@ -37,3 +37,23 @@ export function errorMessage(e: unknown): string {
   }
   return 'Erro inesperado. Tente novamente.';
 }
+
+/**
+ * Pacote 62 (B13): espera uma chamada do Supabase sem nunca lançar exceção.
+ * Falha de rede vira `{ data: null, error }`, então o código que vem depois
+ * (desligar o "carregando", mostrar o erro) sempre roda — antes, uma
+ * exceção deixava o botão girando para sempre.
+ */
+export async function settle<T extends { error: unknown }>(
+  p: PromiseLike<T>,
+): Promise<T | { data: null; error: { message: string } }> {
+  try {
+    return await p;
+  } catch (e) {
+    const msg = errorMessage(e);
+    return {
+      data: null,
+      error: { message: msg === 'Erro inesperado. Tente novamente.' ? 'Sem conexão com o servidor. Confira a internet e tente de novo.' : msg },
+    };
+  }
+}

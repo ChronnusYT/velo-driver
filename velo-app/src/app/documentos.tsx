@@ -38,7 +38,7 @@ export default function Documentos() {
     setLoading(true);
     const { data, error } = await supabase.rpc('my_driver_summary');
     setLoading(false);
-    if (error) return Alert.alert('Documentos', 'Rode o SQL "Velo 12 - Menu do motorista" no Supabase para usar esta tela.');
+    if (error) return Alert.alert('Documentos', 'O envio de documentos não está disponível agora. Confira a internet e tente de novo; se continuar, fale com a VELO.');
     setS(data as DriverSummary);
   }, []);
 
@@ -112,8 +112,8 @@ export default function Documentos() {
     // de outra pessoa ou foto antiga). Documentos (CNH/CRLV) podem galeria.
     if (type === 'selfie') {
       Alert.alert(
-        'Foto de perfil',
-        'Tire a foto agora, com a câmera da frente. Óculos pode. Não pode balaclava nem rosto coberto, e tem que ser você.',
+        'Selfie de identificação',
+        'Tire a foto agora, com a câmera da frente. Óculos pode. Não pode balaclava nem rosto coberto, e tem que ser você. Ela serve para a equipe VELO conferir sua identidade com a CNH.',
         [
           { text: 'Tirar foto agora', onPress: () => pick(type, true) },
           { text: 'Cancelar', style: 'cancel' },
@@ -128,7 +128,9 @@ export default function Documentos() {
     ]);
   }
 
-  const done = DOCS.filter((d) => s?.documents?.[d.type]?.status === 'approved').length;
+  // Pacote 62 (B10): o progresso conta só os obrigatórios (os que o servidor exige)
+  const requiredDocs = DOCS.filter((d) => !d.optional);
+  const done = requiredDocs.filter((d) => s?.documents?.[d.type]?.status === 'approved').length;
 
   return (
     <ScrollView
@@ -138,12 +140,12 @@ export default function Documentos() {
       <View style={styles.progress}>
         <Row style={{ justifyContent: 'space-between' }}>
           <T v="strong">
-            {done} de {DOCS.length} aprovados
+            {done} de {requiredDocs.length} obrigatórios aprovados
           </T>
           <T v="caption">Fotos guardadas com segurança</T>
         </Row>
         <View style={styles.track}>
-          <View style={[styles.fill, { width: `${(done / DOCS.length) * 100}%` }]} />
+          <View style={[styles.fill, { width: `${(done / requiredDocs.length) * 100}%` }]} />
         </View>
       </View>
 
@@ -162,8 +164,9 @@ export default function Documentos() {
                 <Row style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
                   <T v="strong" style={{ flexShrink: 1 }}>
                     {d.title}
+                    {d.optional ? <T v="caption" style={{ fontSize: 12 }}> · opcional</T> : null}
                   </T>
-                  <Badge label={info.label} tone={info.tone} />
+                  <Badge label={st === 'missing' && d.optional ? 'Opcional' : info.label} tone={st === 'missing' && d.optional ? 'neutral' : info.tone} />
                 </Row>
                 <T v="caption" style={{ fontSize: 13 }}>
                   {d.hint}

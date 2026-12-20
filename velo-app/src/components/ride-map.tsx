@@ -123,8 +123,7 @@ function useAnimatedCars(cars: NearbyCarPoint[] | null | undefined): DisplayCar[
         clearInterval(timerRef.current);
         timerRef.current = null;
       }
-      displayedRef.current = [];
-      setDisplayed([]);
+      paint(); // sem animações: publica a lista vazia
       return;
     }
     const now = Date.now();
@@ -211,10 +210,13 @@ function useAnimatedDriver(driver: Point): { lat: number; lng: number } | null {
   const lng = driver?.lng;
 
   useEffect(() => {
+    const show = (v: { lat: number; lng: number } | null) => {
+      displayedRef.current = v;
+      setDisplayed(v);
+    };
     if (lat == null || lng == null) {
       animRef.current = null;
-      displayedRef.current = null;
-      setDisplayed(null);
+      show(null);
       return;
     }
     const now = Date.now();
@@ -363,6 +365,13 @@ export function RideMap({
 }) {
   const camera = useRef<CameraRef>(null);
   const [ready, setReady] = useState(false);
+  // Pacote 62 (Bug 1): a vista inicial é calculada uma vez só. Um objeto
+  // novo a cada render podia virar movimento de câmera.
+  const [initialView] = useState(() =>
+    pickerCenter
+      ? { center: [pickerCenter.lng, pickerCenter.lat] as [number, number], zoom: 17 }
+      : { center: (origin ? [origin.lng, origin.lat] : NATAL) as [number, number], zoom: 13 },
+  );
   const toLngLat = (p: Point): LngLat | null => (p ? [p.lng, p.lat] : null);
 
   const o = toLngLat(origin);
@@ -562,17 +571,15 @@ export function RideMap({
         // só interessa no modo selecionar no mapa: avisa o centro
         // quando o mapa para (soltou o arrasto / fim da inércia)
         if (!pickerCenter || !onCenterChange) return;
+        // Pacote 62 (Bug 1): só movimento feito com o dedo. Assentamento
+        // e câmera programada (centralizar, enquadrar) também disparam
+        // este evento e, sem a guarda, viravam um ciclo de busca de
+        // endereço sem ninguém tocar na tela.
+        if (!e.nativeEvent.userInteraction) return;
         const [lng, lat] = e.nativeEvent.center;
         onCenterChange({ lat, lng });
       }}>
-      <Camera
-        ref={camera}
-        initialViewState={
-          pickerCenter
-            ? { center: [pickerCenter.lng, pickerCenter.lat], zoom: 17 }
-            : { center: o ?? NATAL, zoom: 13 }
-        }
-      />
+      <Camera ref={camera} initialViewState={initialView} />
       <UserLocation />
 
       <GeoJSONSource id="areas" data={areas}>

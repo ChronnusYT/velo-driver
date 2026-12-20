@@ -1,13 +1,13 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, ScrollView, StyleSheet, View } from 'react-native';
 
 import { MenuRow, MenuSection } from '@/components/menu-list';
 import { PhotoAvatar } from '@/components/profile-header';
 import { Badge, Icon, Row, T, colors, fonts, radius } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { categoryLabel, money, paymentIn, paymentLabel, shortAddress, statusLabel } from '@/lib/format';
-import { supabase } from '@/lib/supabase';
+import { errorMessage, settle, supabase } from '@/lib/supabase';
 import type { Place, Ride, RideStatus } from '@/lib/types';
 
 /**
@@ -73,6 +73,9 @@ export default function CorridaDetalhe() {
   const [ride, setRide] = useState<FullRide | null>(null);
   const [rc, setRc] = useState<Receipt | null>(null);
   const [failed, setFailed] = useState(false);
+  // Pacote 62 (B19): "não pagou" já avisado nesta tela
+  const [unpaidSent, setUnpaidSent] = useState(false);
+  const [openedAt] = useState(() => Date.now());
 
   const load = useCallback(async () => {
     if (!id) return;
@@ -110,6 +113,26 @@ export default function CorridaDetalhe() {
   const coin = Number(ride.coin_used_cents ?? 0);
   const surge = Number(ride.surge_cents ?? 0) + Number(ride.dynamic_cents ?? 0);
   const done = ride.status === 'completed';
+  const unpaidWindowOpen = !!ride.completed_at && openedAt - new Date(ride.completed_at).getTime() < 3 * 3600 * 1000;
+  function confirmUnpaid() {
+    Alert.alert(
+      'O passageiro não pagou?',
+      'O valor será cobrado do saldo Velo Coin do passageiro e repassado a você no acerto semanal. A comissão desta corrida não será cobrada. Avisos falsos bloqueiam sua conta.',
+      [
+        { text: 'Voltar', style: 'cancel' },
+        {
+          text: 'Confirmar: não pagou',
+          style: 'destructive',
+          onPress: async () => {
+            const { error } = await settle(supabase.rpc('report_unpaid', { p_ride_id: ride!.id }));
+            if (error) return Alert.alert('Não foi possível registrar', errorMessage(error));
+            setUnpaidSent(true);
+            Alert.alert('Registrado', 'Vamos cobrar do passageiro. O valor aparece no seu acerto semanal.');
+          },
+        },
+      ],
+    );
+  }
   const cancelled = ride.status === 'cancelled';
   const pct = rc?.commission_pct ?? (fare > 0 ? Math.round((commission / fare) * 1000) / 10 : 0);
   const minutes =
@@ -242,6 +265,19 @@ export default function CorridaDetalhe() {
             ))}
         </View>
       </MenuSection>
+
+      {/* Pacote 62 (B19): "Não pagou" também pelo histórico, dentro do prazo de 3 h */}
+      {isDriver && done && ['cash', 'pix', 'card'].includes(ride.payment_method) && unpaidWindowOpen && !unpaidSent && (
+        <MenuSection footer="Avise em até 3 horas depois da corrida. Avisos falsos bloqueiam a conta.">
+          <MenuRow
+            icon="alert-circle-outline"
+            title="O passageiro não pagou"
+            subtitle="O valor é cobrado do passageiro e repassado no seu acerto"
+            onPress={confirmUnpaid}
+            last
+          />
+        </MenuSection>
+      )}
 
       <MenuSection>
         <MenuRow

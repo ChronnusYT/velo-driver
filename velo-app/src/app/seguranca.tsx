@@ -11,8 +11,8 @@ const SUPPORT_EMAIL = 'velodriver.adm@gmail.com';
 const FAQ_PASSENGER: { q: string; a: string }[] = [
   { q: 'Como escolho entre Carro, Premium e Moto?', a: 'Depois de marcar o destino, aparecem as categorias com preço e tempo de chegada. Toque na que preferir e confirme.' },
   { q: 'Como pago a corrida?', a: 'Por Pix ou em dinheiro direto ao motorista. Você escolhe antes de confirmar e pode deixar uma forma padrão em Configurações.' },
-  { q: 'Posso cancelar?', a: 'Pode, enquanto o motorista ainda não chegou. Toque em "Cancelar corrida" no painel da corrida.' },
-  { q: 'O motorista vê meu telefone?', a: 'Não. Vocês conversam pelo chat da corrida, sem expor o número.' },
+  { q: 'Posso cancelar?', a: 'Pode, até a viagem começar: toque em "Cancelar" no painel da corrida. Depois que a viagem começou, não dá para cancelar pelo app; se precisar de ajuda, use o SOS ou fale com a VELO.' },
+  { q: 'O motorista vê meu telefone?', a: 'O app do motorista não mostra o seu número. Vocês conversam pelo chat da corrida.' },
   { q: 'Como minha família acompanha a viagem?', a: 'Durante a corrida, toque em "Compartilhar". Quem receber o link vê o carro no mapa em tempo real.' },
 ];
 
@@ -33,7 +33,7 @@ const TIPS_DRIVER = [
 const FAQ_DRIVER: { q: string; a: string }[] = [
   { q: 'Quando recebo o acerto semanal?', a: 'A semana fecha no domingo. Na segunda você vê o valor em Ganhos: corridas, menos a comissão, menos as parcelas do Velo Carry.' },
   { q: 'Posso recusar corridas?', a: 'Pode. Ignorar uma oferta não gera multa. Cancelar depois de aceitar conta na sua taxa de conclusão, que aparece no seu perfil.' },
-  { q: 'O passageiro vê meu telefone?', a: 'Não. Vocês conversam pelo chat da corrida. O passageiro vê seu primeiro nome, foto, carro e placa.' },
+  { q: 'O passageiro vê meu telefone?', a: 'Não. O número aparece mascarado para o passageiro e vocês conversam pelo chat da corrida. O passageiro vê seu primeiro nome, foto, carro e placa.' },
   { q: 'Como subo de nível?', a: 'Os níveis Bronze, Prata, Ouro e Diamante dependem de corridas feitas, nota e tempo na VELO. Veja o que falta em Ganhos.' },
 ];
 
@@ -77,8 +77,8 @@ export default function Seguranca() {
           <MenuSection title="CÓDIGO DE EMBARQUE">
             <MenuRow
               icon="shield-checkmark-outline"
-              title="Código de 4 dígitos sempre ativo"
-              subtitle="Toda corrida tem um código de embarque: o passageiro mostra e o motorista digita para iniciar. Ele confirma que o passageiro certo entrou no carro certo e protege os dois lados contra chamada falsa. Por segurança, no piloto ele não pode ser desligado."
+              title="Código de embarque desligado no piloto"
+              subtitle="Por enquanto a corrida começa quando o motorista confirma o embarque, sem código. Antes de entrar, confira o nome, o carro e a placa no app; o motorista confere o seu nome."
               last
             />
           </MenuSection>

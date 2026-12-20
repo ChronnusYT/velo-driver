@@ -24,7 +24,7 @@ import {
   fonts,
 } from "@/components/ui";
 import { translateAuthError } from "@/lib/auth-errors";
-import { errorMessage, supabase } from "@/lib/supabase";
+import { errorMessage, settle, supabase } from "@/lib/supabase";
 import { formatCnpj, isValidCnpj, onlyDigits, type PersonType } from "@/lib/cnpj";
 import { TERMS_VERSION } from "@/lib/terms";
 
@@ -117,7 +117,7 @@ export default function Signup() {
       );
 
     setBusy(true);
-    const { data, error } = await supabase.auth.signUp({
+    const { data, error } = await settle(supabase.auth.signUp({
       email: email.trim(),
       password,
       options: {
@@ -135,7 +135,7 @@ export default function Signup() {
             : {}),
         },
       },
-    });
+    }));
     setBusy(false);
 
     if (error)

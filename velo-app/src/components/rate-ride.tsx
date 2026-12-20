@@ -20,12 +20,19 @@ export function RateRide({ ride, who, onDone, onBlue }: { ride: Ride; who: strin
 
   async function send() {
     setBusy(true);
-    const { error } = await supabase.rpc('rate_ride', {
-      p_ride_id: ride.id,
-      p_stars: stars,
-      p_comment: comment.trim() || null,
-    });
-    setBusy(false);
+    // Pacote 62 (B13): o botão sempre para de girar, com erro visível
+    let error: { message: string } | null = null;
+    try {
+      ({ error } = await supabase.rpc('rate_ride', {
+        p_ride_id: ride.id,
+        p_stars: stars,
+        p_comment: comment.trim() || null,
+      }));
+    } catch (e) {
+      error = { message: errorMessage(e) };
+    } finally {
+      setBusy(false);
+    }
     if (error && !/duplicate/i.test(error.message)) {
       Alert.alert('Não foi possível enviar', errorMessage(error));
       return;
@@ -49,13 +56,16 @@ export function RateRide({ ride, who, onDone, onBlue }: { ride: Ride; who: strin
         </View>
         <View style={{ flex: 1 }}>
           <T v="h2" style={{ color: titleColor }}>Corrida concluída</T>
-          <T v="caption" style={{ color: subColor }}>{isDriver ? 'Receba do passageiro' : 'Obrigado por viajar com a VELO'}</T>
+          <T v="caption" style={{ color: subColor }}>{isDriver ? 'Seu ganho nesta corrida' : 'Obrigado por viajar com a VELO'}</T>
         </View>
       </Row>
       {!isDriver && <BelongingsReminder compact />}
 
       <Row style={{ justifyContent: 'space-between' }}>
-        <T v="money" style={{ color: titleColor }}>{money(ride.fare_cents)}</T>
+        {/* Pacote 62 (B7): motorista vê só o ganho dele, nunca o total do passageiro */}
+        <T v="money" style={{ color: titleColor }}>
+          {money(isDriver ? Number(ride.fare_cents) - Number(ride.commission_cents ?? 0) : ride.fare_cents)}
+        </T>
         <Badge label={paymentLabel[ride.payment_method]} tone="cta" icon="wallet-outline" />
       </Row>
 

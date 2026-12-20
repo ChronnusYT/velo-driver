@@ -56,6 +56,8 @@ export interface Ride {
   commission_cents: number;
   payment_method: PaymentMethod;
   created_at: string;
+  /** Velo 53: quando o pedido entrou (ou voltou) na fila; renovado ao "Continuar procurando" */
+  requested_at?: string | null;
   accepted_at: string | null;
   started_at: string | null;
   completed_at: string | null;
